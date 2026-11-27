@@ -96,9 +96,6 @@ struct TaskFormView: View {
             .glassRow()
             Section {
                 repeatsRow
-                if let countedFrom = model.countedFrom {
-                    countedFromRow(countedFrom)
-                }
                 deadlineRow
             } header: {
                 FormSectionHeader(model.scheduleHeader)
@@ -113,6 +110,10 @@ struct TaskFormView: View {
             }
             .glassRow()
             subtasksSection
+            Section {
+                advancedRow
+            }
+            .glassRow()
             if let delete = model.delete {
                 Section {
                     ButtonView(delete)
@@ -179,6 +180,39 @@ struct TaskFormView: View {
             DetailRow(countedFrom.row)
         }
         .accessibilityIdentifier(ifPresent: countedFrom.row.accessibilityIdentifier)
+    }
+
+    private var advancedRow: some View {
+        let advanced = model.advanced
+        return NavigationLink {
+            FormPage(title: advanced.row.title) {
+                if let countedFrom = advanced.countedFrom {
+                    Section {
+                        countedFromRow(countedFrom)
+                    } header: {
+                        FormSectionHeader(advanced.scheduleHeader)
+                    }
+                    .glassRow()
+                }
+                Section {
+                    choiceRow(advanced.physical)
+                    choiceRow(advanced.mental)
+                    choiceRow(advanced.feeling)
+                } header: {
+                    FormSectionHeader(advanced.effortHeader)
+                } footer: {
+                    if let footer = advanced.footer {
+                        Text(footer)
+                            .tonyText(.bodySmall)
+                            .foregroundStyle(TonyColor.muted)
+                    }
+                }
+                .glassRow()
+            }
+        } label: {
+            DetailRow(advanced.row)
+        }
+        .accessibilityIdentifier(ifPresent: advanced.row.accessibilityIdentifier)
     }
 
     private var deadlineRow: some View {

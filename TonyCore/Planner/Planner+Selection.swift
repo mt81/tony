@@ -86,9 +86,6 @@ extension Planner {
         if let weather = conditions.weather, !requirements.neededWeather.isEmpty, !requirements.neededWeather.contains(weather) {
             return false
         }
-        if requirements.costsMoney && conditions.budgetIsTight {
-            return false
-        }
         let isAvailable =
             switch block.availability {
             case .free: true
@@ -117,13 +114,12 @@ extension Planner {
 }
 
 extension Requirements {
-    /// A step narrows its task's requirements: its own location, windows and weather win, and the costs add up.
+    /// A step narrows its task's requirements: its own location, windows and weather win.
     func merged(with step: Requirements) -> Requirements {
         Requirements(
             location: step.location ?? location,
             windows: step.windows.isEmpty ? windows : step.windows,
-            neededWeather: step.neededWeather.isEmpty ? neededWeather : step.neededWeather,
-            costsMoney: costsMoney || step.costsMoney
+            neededWeather: step.neededWeather.isEmpty ? neededWeather : step.neededWeather
         )
     }
 }

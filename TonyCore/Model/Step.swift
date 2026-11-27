@@ -15,4 +15,6 @@ public struct Step: Codable, Sendable, Hashable, Identifiable {
     public var duration: TimeInterval
     public var minimumGapToNextStep: TimeInterval = 0
     public var requirements: Requirements = Requirements()
+    /// Nil when the step is as hard as its task.
+    public var effort: Effort? = nil
 }

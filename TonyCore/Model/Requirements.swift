@@ -7,12 +7,11 @@ public struct Requirements: Codable, Sendable, Hashable {
     public var windows: Set<Window> = []
     /// The weather it can happen in; empty for any weather.
     public var neededWeather: Set<WeatherCondition> = []
-    public var costsMoney: Bool = false
 }
 
 extension Requirements {
     private enum CodingKeys: String, CodingKey {
-        case location, windows, neededWeather, costsMoney
+        case location, windows, neededWeather
     }
 
     /// Tasks saved before `neededWeather` existed have no such key; they read as any weather.
@@ -21,8 +20,7 @@ extension Requirements {
         self.init(
             location: try container.decodeIfPresent(Location.self, forKey: .location),
             windows: try container.decode(Set<Window>.self, forKey: .windows),
-            neededWeather: try container.decodeIfPresent(Set<WeatherCondition>.self, forKey: .neededWeather) ?? [],
-            costsMoney: try container.decode(Bool.self, forKey: .costsMoney)
+            neededWeather: try container.decodeIfPresent(Set<WeatherCondition>.self, forKey: .neededWeather) ?? []
         )
     }
 }

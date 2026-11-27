@@ -300,6 +300,23 @@
         }
       }
     },
+    "Advanced" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Advanced"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avancé"
+          }
+        }
+      }
+    },
     "Allow calendar access" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -770,6 +787,23 @@
         }
       }
     },
+    "Demanding" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demanding"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exigeant"
+          }
+        }
+      }
+    },
     "Describe your task" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -923,6 +957,23 @@
         }
       }
     },
+    "Effort" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effort"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effort"
+          }
+        }
+      }
+    },
     "Ends" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -936,6 +987,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fin"
+          }
+        }
+      }
+    },
+    "Enjoyable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enjoyable"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agréable"
           }
         }
       }
@@ -1318,6 +1386,23 @@
         }
       }
     },
+    "Feeling" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feeling"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ressenti"
+          }
+        }
+      }
+    },
     "Fixed schedule" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1348,6 +1433,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jours flexibles"
+          }
+        }
+      }
+    },
+    "Focused" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focused"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concentré"
           }
         }
       }
@@ -1414,6 +1516,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bravo, aujourd'hui tu as déjà fait %@."
+          }
+        }
+      }
+    },
+    "Hard" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hard"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intense"
           }
         }
       }
@@ -1612,6 +1731,23 @@
         }
       }
     },
+    "Light (effort)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Léger"
+          }
+        }
+      }
+    },
     "Mark %@ as done" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1642,6 +1778,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Marquer comme fait"
+          }
+        }
+      }
+    },
+    "Mental effort" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mental effort"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effort mental"
+          }
+        }
+      }
+    },
+    "Moderate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moderate"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modéré"
           }
         }
       }
@@ -1710,6 +1880,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nom"
+          }
+        }
+      }
+    },
+    "Neutral" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neutral"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neutre"
           }
         }
       }
@@ -1812,6 +1999,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucune"
+          }
+        }
+      }
+    },
+    "None (effort)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun"
           }
         }
       }
@@ -1980,6 +2184,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Partiellement nuageux"
+          }
+        }
+      }
+    },
+    "Physical effort" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Physical effort"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effort physique"
           }
         }
       }
@@ -2217,6 +2438,23 @@
         }
       }
     },
+    "Stressful" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stressful"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stressant"
+          }
+        }
+      }
+    },
     "Sub task" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2264,6 +2502,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tâches"
+          }
+        }
+      }
+    },
+    "Tedious" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tedious"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fastidieux"
           }
         }
       }
@@ -2465,6 +2720,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tony ne le planifie que les jours avec ce temps. Sans prévision, n’importe quel jour convient."
+          }
+        }
+      }
+    },
+    "Tony read these from what you wrote. Change them if they’re off." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tony read these from what you wrote. Change them if they’re off."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tony les a lus dans ce que tu as écrit. Change-les s’ils ne conviennent pas."
           }
         }
       }

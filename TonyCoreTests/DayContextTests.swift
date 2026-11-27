@@ -131,7 +131,7 @@ func statusSetsCapacityAndTravellingMovesTheDayAway(status: DayStatus, capacity:
 }
 
 @Test func conditionsArePassedThrough() throws {
-    let conditions = DayConditions(weather: .rain, budgetIsTight: true)
+    let conditions = DayConditions(weather: .rain)
 
     #expect(try context(conditions: conditions).conditions == conditions)
 }

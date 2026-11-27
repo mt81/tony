@@ -11,7 +11,6 @@ public enum DayStatus: String, Codable, Sendable, Hashable, CaseIterable {
 @MemberwiseInit(.public)
 public struct DayConditions: Codable, Sendable, Hashable {
     public var weather: WeatherCondition? = nil
-    public var budgetIsTight: Bool = false
 }
 
 /// One day as the planner sees it: time blocks in order, covering the whole day.

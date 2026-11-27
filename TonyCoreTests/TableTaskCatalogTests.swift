@@ -28,11 +28,11 @@ private let catalog = TableTaskCatalog(entries: [
 ])
 
 private func stepNames(_ name: String, _ locale: Locale = english) -> [String]? {
-    catalog.steps(forTaskNamed: name, locale: locale)?.map(\.name)
+    catalog.template(forTaskNamed: name, locale: locale)?.steps.map(\.name)
 }
 
 @Test func knownTaskGetsItsStepsWithModesAndDurations() {
-    let steps = catalog.steps(forTaskNamed: "Do the laundry", locale: english)
+    let steps = catalog.template(forTaskNamed: "Do the laundry", locale: english)?.steps
 
     #expect(steps == [
         StepTemplate(name: "Load", mode: .active, duration: 10 * 60),
@@ -90,13 +90,15 @@ func keywordsMatchAtTheStartOfAWord(name: String, expected: [String]?) {
         #expect(entry.keywords["en"]?.isEmpty == false)
         #expect(entry.keywords["fr"]?.isEmpty == false)
         #expect(!entry.steps.isEmpty)
+        #expect(entry.effort != nil)
         for step in entry.steps {
             #expect(step.name["en"]?.isEmpty == false)
             #expect(step.name["fr"]?.isEmpty == false)
             #expect(step.minutes > 0)
         }
     }
-    #expect(shipped.steps(forTaskNamed: "Laundry", locale: english)?.map(\.duration) == [600, 2700, 300, 3600, 3600])
-    #expect(shipped.steps(forTaskNamed: "Faire les courses", locale: french)?.map(\.name) == ["Faire les courses"])
-    #expect(shipped.steps(forTaskNamed: "Course à pied", locale: french)?.map(\.name) == ["Courir"])
+    #expect(shipped.template(forTaskNamed: "Laundry", locale: english)?.steps.map(\.duration) == [600, 2700, 300, 3600, 3600])
+    #expect(shipped.template(forTaskNamed: "Faire les courses", locale: french)?.steps.map(\.name) == ["Faire les courses"])
+    #expect(shipped.template(forTaskNamed: "Course à pied", locale: french)?.steps.map(\.name) == ["Courir"])
+    #expect(shipped.template(forTaskNamed: "Laundry", locale: english)?.effort == Effort(physical: .light, mental: .none, feeling: .tedious))
 }

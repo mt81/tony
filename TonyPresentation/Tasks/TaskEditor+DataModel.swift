@@ -80,13 +80,13 @@ extension TaskEditor {
             ),
             scheduleHeader: localized("Schedule", locale),
             repeats: repeats(state, context: context, edit: edit),
-            countedFrom: countedFrom(state, locale: locale, edit: edit),
             deadline: deadline(state, locale: locale, edit: edit),
             whenItFitsHeader: localized("When it fits", locale),
             location: location(task.requirements, locale: locale, edit: edit),
             timeOfDay: timeOfDay(task.requirements, locale: locale, edit: edit),
             weather: weather(task.requirements, locale: locale, edit: edit),
             subtasks: subtasks(state, locale: locale, edit: edit),
+            advanced: advanced(state, locale: locale, edit: edit),
             delete: state.isNew
                 ? nil
                 : ButtonDataModel(title: localized("Delete task", locale), role: .destructive, accessibilityIdentifier: "deleteTask", action: delete)
@@ -243,6 +243,105 @@ extension TaskEditor {
                 ? DatePickerDataModel(title: localized("Date", locale), date: state.deadline, onChange: TonyUIModels.Action(id: "deadlineChanged") { edit(.deadlineChanged($0)) })
                 : nil
         )
+    }
+
+    // MARK: Advanced
+
+    private static func advanced(_ state: State, locale: Locale, edit: @escaping @MainActor (Action) -> Void) -> AdvancedDataModel {
+        let effort = state.task.effort
+        let physical = effortChoice(
+            title: localized("Physical effort", locale),
+            systemImage: "figure.walk",
+            options: Effort.Physical.allCases.map { ($0.rawValue, text($0, locale: locale)) },
+            selected: effort.physical.rawValue,
+            identifier: "physicalEffort"
+        ) { id in Effort.Physical(rawValue: id).map { edit(.physicalEffortChanged($0)) } }
+        let mental = effortChoice(
+            title: localized("Mental effort", locale),
+            systemImage: "brain",
+            options: Effort.Mental.allCases.map { ($0.rawValue, text($0, locale: locale)) },
+            selected: effort.mental.rawValue,
+            identifier: "mentalEffort"
+        ) { id in Effort.Mental(rawValue: id).map { edit(.mentalEffortChanged($0)) } }
+        let feeling = effortChoice(
+            title: localized("Feeling", locale),
+            systemImage: "face.smiling",
+            options: Effort.Feeling.allCases.map { ($0.rawValue, text($0, locale: locale)) },
+            selected: effort.feeling.rawValue,
+            identifier: "feeling"
+        ) { id in Effort.Feeling(rawValue: id).map { edit(.feelingChanged($0)) } }
+
+        // The physical effort, then what stands out: a mental effort, a feeling.
+        var summary = [text(effort.physical, locale: locale)]
+        if effort.mental != .none {
+            summary.append(text(effort.mental, locale: locale))
+        }
+        if effort.feeling != .neutral {
+            summary.append(text(effort.feeling, locale: locale))
+        }
+        let title = localized("Advanced", locale)
+
+        return AdvancedDataModel(
+            row: DetailRowDataModel(systemImage: "slider.horizontal.3", title: title, value: summary.joined(separator: " · "), accessibilityIdentifier: "advanced"),
+            scheduleHeader: localized("Schedule", locale),
+            countedFrom: countedFrom(state, locale: locale, edit: edit),
+            effortHeader: localized("Effort", locale),
+            physical: physical,
+            mental: mental,
+            feeling: feeling,
+            footer: state.effortWasRead ? localized("Tony read these from what you wrote. Change them if they’re off.", locale) : nil
+        )
+    }
+
+    private static func effortChoice(
+        title: String,
+        systemImage: String,
+        options: [(id: String, title: String)],
+        selected: String,
+        identifier: String,
+        select: @escaping @MainActor (String) -> Void
+    ) -> ChoiceDataModel {
+        ChoiceDataModel(
+            row: DetailRowDataModel(
+                systemImage: systemImage,
+                title: title,
+                value: options.first { $0.id == selected }?.title ?? "",
+                accessibilityIdentifier: identifier
+            ),
+            choices: PickerDataModel(
+                title: title,
+                options: options.map { PickerDataModel.Option(id: $0.id, title: $0.title) },
+                selectedID: selected,
+                onSelect: TonyUIModels.Action(id: identifier, executionClosure: select)
+            )
+        )
+    }
+
+    static func text(_ physical: Effort.Physical, locale: Locale) -> String {
+        switch physical {
+        case .none: localized("None (effort)", locale)
+        case .light: localized("Light (effort)", locale)
+        case .moderate: localized("Moderate", locale)
+        case .hard: localized("Hard", locale)
+        }
+    }
+
+    static func text(_ mental: Effort.Mental, locale: Locale) -> String {
+        switch mental {
+        case .none: localized("None (effort)", locale)
+        case .light: localized("Light (effort)", locale)
+        case .focused: localized("Focused", locale)
+        case .demanding: localized("Demanding", locale)
+        }
+    }
+
+    static func text(_ feeling: Effort.Feeling, locale: Locale) -> String {
+        switch feeling {
+        case .neutral: localized("Neutral", locale)
+        case .tedious: localized("Tedious", locale)
+        case .stressful: localized("Stressful", locale)
+        case .enjoyable: localized("Enjoyable", locale)
+        }
     }
 
     // MARK: When it fits
@@ -429,7 +528,7 @@ extension TaskEditor {
         guard !name.isEmpty, let catalog else {
             return .stepsSuggested(forName: name, steps: nil)
         }
-        let templates = try? await catalog.steps(forTaskNamed: name, locale: locale)
-        return .stepsSuggested(forName: name, steps: templates?.map { $0.step(id: UUID()) })
+        let template = try? await catalog.template(forTaskNamed: name, locale: locale)
+        return .stepsSuggested(forName: name, steps: template?.steps.map { $0.step(id: UUID()) }, effort: template?.effort)
     }
 }

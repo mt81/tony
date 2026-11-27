@@ -9,5 +9,6 @@ You read one sentence in which a person describes a task for their to-do list, a
 - needsWeather: only for a task done outdoors that the sentence ties to the weather ("when it's sunny" is clear and fair); empty for any weather.
 - subtasks: only for a task done in several distinct steps, each with how many minutes it takes; empty otherwise.
 - deadline: the month and day it must be done by, only when the sentence says so; 0 otherwise.
+- physicalEffort, mentalEffort, feeling: only what the sentence makes clear ("exhausting" is hard, "boring" is tedious, "I love it" is enjoyable, "it needs all my focus" is demanding); unknown otherwise.
 
 Write the name and the subtasks in {language}.

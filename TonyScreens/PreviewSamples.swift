@@ -113,10 +113,6 @@ enum PreviewSamples {
                     row: row("repeat", "Repeats", "Every 2 weeks"),
                     choices: picker("Repeats", ["Never", "Every day", "Weekdays", "Every week", "Every 2 weeks", "Every month", "Every year", "Times a week", "Custom"], selected: "Every 2 weeks")
                 ),
-                countedFrom: CountedFromDataModel(
-                    row: row("checkmark.circle", "Counted from", "Last time done"),
-                    choices: picker("Counted from", ["Last time done", "Fixed schedule"], selected: "Last time done")
-                ),
                 deadline: DeadlineDataModel(
                     row: row("calendar", "Deadline", "None"),
                     toggle: ToggleDataModel(id: "deadline", title: "Must happen by a date", isOn: false, onChange: Action(id: "preview") { _ in })
@@ -140,6 +136,19 @@ enum PreviewSamples {
                     canDelete: true,
                     move: Action(id: "preview") { _ in },
                     delete: Action(id: "preview") { _ in }
+                ),
+                advanced: AdvancedDataModel(
+                    row: row("slider.horizontal.3", "Advanced", "Light · Tedious"),
+                    scheduleHeader: "Schedule",
+                    countedFrom: CountedFromDataModel(
+                        row: row("checkmark.circle", "Counted from", "Last time done"),
+                        choices: picker("Counted from", ["Last time done", "Fixed schedule"], selected: "Last time done")
+                    ),
+                    effortHeader: "Effort",
+                    physical: ChoiceDataModel(row: row("figure.walk", "Physical effort", "Light"), choices: picker("Physical effort", ["None", "Light", "Moderate", "Hard"], selected: "Light")),
+                    mental: ChoiceDataModel(row: row("brain", "Mental effort", "None"), choices: picker("Mental effort", ["None", "Light", "Focused", "Demanding"], selected: "None")),
+                    feeling: ChoiceDataModel(row: row("face.smiling", "Feeling", "Tedious"), choices: picker("Feeling", ["Neutral", "Tedious", "Stressful", "Enjoyable"], selected: "Tedious")),
+                    footer: "Tony read these from what you wrote. Change them if they’re off."
                 )
             ),
             cancel: ButtonDataModel(title: "Cancel", systemImage: "xmark", role: .cancel, action: noAction),

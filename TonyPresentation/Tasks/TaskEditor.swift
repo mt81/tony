@@ -44,6 +44,10 @@ public enum TaskEditor {
         /// The steps the task started with, which the catalogue may replace while they are untouched.
         public var initialSteps: [Step]
         public var suggestedSteps: [Step]?
+        /// The effort the sentence made clear, and the catalogue's, which fills in the rest while the user has not set it.
+        public var readEffort: EffortReading
+        public var catalogueEffort: Effort?
+        public var effortIsTouched: Bool
 
         /// An existing task opens on the form.
         public init(task: TonyTask, isNew: Bool, today: Date) {
@@ -56,6 +60,9 @@ public enum TaskEditor {
             deadline = task.mustHappenBy ?? today
             initialSteps = task.steps
             suggestedSteps = nil
+            readEffort = EffortReading()
+            catalogueEffort = nil
+            effortIsTouched = false
             countedFrom = .lastCompletion
             timesPerWeek = 3
             isCustom = false
@@ -100,6 +107,17 @@ public enum TaskEditor {
 
         public var stepsAreUntouched: Bool {
             task.steps == initialSteps || task.steps == suggestedSteps
+        }
+
+        /// Tony filled in the effort of a new task, from the sentence or the catalogue.
+        public var effortWasRead: Bool {
+            isNew && (!readEffort.isEmpty || catalogueEffort != nil)
+        }
+
+        fileprivate mutating func applyReadEffort() {
+            if !effortIsTouched {
+                task.effort = readEffort.filling(catalogueEffort ?? Effort())
+            }
         }
 
         public var repeats: Repeats {
@@ -168,7 +186,10 @@ public enum TaskEditor {
         case stepsMoved(from: IndexSet, to: Int)
         case stepsDeleted(IndexSet)
         /// The catalogue's answer for a name; nil when it does not know it.
-        case stepsSuggested(forName: String, steps: [Step]?)
+        case stepsSuggested(forName: String, steps: [Step]?, effort: Effort? = nil)
+        case physicalEffortChanged(Effort.Physical)
+        case mentalEffortChanged(Effort.Mental)
+        case feelingChanged(Effort.Feeling)
     }
 
     public enum Effect: Sendable, Equatable {
@@ -263,8 +284,11 @@ public enum TaskEditor {
             if state.task.steps.count > offsets.count {
                 state.task.steps.remove(atOffsets: offsets)
             }
-        case .stepsSuggested(let name, let steps):
-            guard state.isNew, name == state.trimmedName, state.stepsAreUntouched else { break }
+        case .stepsSuggested(let name, let steps, let effort):
+            guard state.isNew, name == state.trimmedName else { break }
+            state.catalogueEffort = effort
+            state.applyReadEffort()
+            guard state.stepsAreUntouched else { break }
             if let steps, !steps.isEmpty {
                 state.task.steps = steps
                 state.suggestedSteps = steps
@@ -272,6 +296,15 @@ public enum TaskEditor {
                 state.task.steps = state.initialSteps
                 state.suggestedSteps = nil
             }
+        case .physicalEffortChanged(let physical):
+            state.effortIsTouched = true
+            state.task.effort.physical = physical
+        case .mentalEffortChanged(let mental):
+            state.effortIsTouched = true
+            state.task.effort.mental = mental
+        case .feelingChanged(let feeling):
+            state.effortIsTouched = true
+            state.task.effort.feeling = feeling
         }
         return []
     }
@@ -309,6 +342,8 @@ public enum TaskEditor {
         }
         state.task.icon = draft.icon ?? state.task.icon
         state.task.requirements = draft.requirements
+        state.readEffort = draft.effort
+        state.applyReadEffort()
         if let deadline = draft.deadline {
             state.hasDeadline = true
             state.deadline = deadline

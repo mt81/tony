@@ -9,6 +9,7 @@ public struct TableTaskCatalog: TaskCatalog {
         /// Words that identify the task, by language code. A keyword matches at the start of a word of the task's name.
         public var keywords: [String: [String]]
         public var steps: [StepEntry]
+        public var effort: Effort? = nil
     }
 
     @MemberwiseInit(.public)
@@ -18,6 +19,8 @@ public struct TableTaskCatalog: TaskCatalog {
         public var mode: Step.Mode
         public var minutes: Int
         public var gapMinutes: Int = 0
+        /// Nil when the step is as hard as its task.
+        public var effort: Effort? = nil
     }
 
     static let fallbackLanguage = "en"
@@ -29,7 +32,7 @@ public struct TableTaskCatalog: TaskCatalog {
     }
 
     /// The entry whose longest matching keyword is the longest; the first such entry when two tie.
-    public func steps(forTaskNamed name: String, locale: Locale) -> [StepTemplate]? {
+    public func template(forTaskNamed name: String, locale: Locale) -> TaskTemplate? {
         let language = Self.language(of: locale)
         let words = " " + Self.normalised(name, locale: locale) + " "
 
@@ -48,14 +51,16 @@ public struct TableTaskCatalog: TaskCatalog {
             return nil
         }
 
-        return entry.steps.map { step in
+        let steps = entry.steps.map { step in
             StepTemplate(
                 name: step.name[language] ?? step.name[Self.fallbackLanguage] ?? "",
                 mode: step.mode,
                 duration: TimeInterval(step.minutes * 60),
-                minimumGapToNextStep: TimeInterval(step.gapMinutes * 60)
+                minimumGapToNextStep: TimeInterval(step.gapMinutes * 60),
+                effort: step.effort
             )
         }
+        return TaskTemplate(steps: steps, effort: entry.effort)
     }
 
     static func language(of locale: Locale) -> String {

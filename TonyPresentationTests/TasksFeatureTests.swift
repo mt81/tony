@@ -207,14 +207,14 @@ private func dataModel(_ state: TasksFeature.State, language: String = "en") thr
     #expect(english.name.text == "Plants")
     #expect(english.delete != nil)
     #expect(english.repeats.row.value == "Every 5 days")
-    #expect(english.countedFrom?.row.value == "Last time done")
+    #expect(english.advanced.countedFrom?.row.value == "Last time done")
     #expect(english.deadline.row.value == "None")
     #expect(english.location.row.value == "Anywhere")
     #expect(english.timeOfDay.row.value == "Any time")
     #expect(english.weather.row.value == "Any weather")
     #expect(english.subtasks.subtasks.map(\.duration.selectedID) == ["30"])
     #expect(french.repeats.row.value == "Tous les 5 jours")
-    #expect(french.countedFrom?.row.value == "La dernière fois")
+    #expect(french.advanced.countedFrom?.row.value == "La dernière fois")
     #expect(french.timeOfDay.row.value == "N’importe quand")
 }
 
@@ -246,7 +246,7 @@ private func dataModel(_ state: TasksFeature.State, language: String = "en") thr
     let form = try #require(model.editor?.form)
 
     form.repeats.choices.onSelect.execute(TaskEditor.Repeats.everyMonth.rawValue)
-    form.countedFrom?.choices.onSelect.execute("fixed")
+    form.advanced.countedFrom?.choices.onSelect.execute("fixed")
     form.location.choices.onSelect.execute("home")
     form.timeOfDay.items[1].onChange.execute(true)
     form.weather.any.onChange.execute(true)
@@ -280,7 +280,7 @@ private func dataModel(_ state: TasksFeature.State, language: String = "en") thr
     let onMondays = try #require(try dataModel(state).0.editor?.form?.repeats)
     #expect(onMondays.custom?.count == nil)
     #expect(onMondays.row.value == "Every Monday")
-    #expect(try dataModel(state).0.editor?.form?.countedFrom == nil)
+    #expect(try dataModel(state).0.editor?.form?.advanced.countedFrom == nil)
 }
 
 @MainActor
@@ -388,7 +388,7 @@ private func compose(_ sentence: String, language: String = "en", languageServic
     #expect(form.name.text == "Water the plants")
     #expect(form.repeats.row.value == "Every 5 days")
     #expect(form.repeats.choices.selectedID == TaskEditor.Repeats.custom.rawValue)
-    #expect(form.countedFrom?.row.value == "Last time done")
+    #expect(form.advanced.countedFrom?.row.value == "Last time done")
     #expect(store.dataModel(context: try Sample.context()).editor?.save.isEnabled == true)
     #expect(store.state.tasks.isEmpty)
 }
@@ -412,7 +412,7 @@ private func compose(_ sentence: String, language: String = "en", languageServic
     #expect(gym.repeats.row.value == "3 times a week")
     #expect(gymStore.state.editor?.editedTask.kind == .goal)
     #expect(passport.repeats.row.value == "Never")
-    #expect(passport.countedFrom == nil)
+    #expect(passport.advanced.countedFrom == nil)
     #expect(passportStore.state.editor?.editedTask.kind == .oneTime)
     #expect(laundry.repeats.choices.selectedID == TaskEditor.Repeats.everyTwoWeeks.rawValue)
     #expect(laundryStore.state.editor?.task.steps.map(\.name) == ["Load", "Wash"])

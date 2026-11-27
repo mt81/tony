@@ -46,14 +46,13 @@ public struct TaskFormDataModel: Equatable {
     public var name: TextFieldDataModel
     public var scheduleHeader: String
     public var repeats: RepeatsDataModel
-    /// Nil unless the task repeats at an interval.
-    public var countedFrom: CountedFromDataModel? = nil
     public var deadline: DeadlineDataModel
     public var whenItFitsHeader: String
     public var location: ChoiceDataModel
     public var timeOfDay: ChecklistDataModel
     public var weather: WeatherPickerDataModel
     public var subtasks: SubtasksSectionDataModel
+    public var advanced: AdvancedDataModel
     /// Nil for a task that is not saved yet.
     public var delete: ButtonDataModel? = nil
 }
@@ -85,6 +84,21 @@ public struct CountedFromDataModel: Equatable {
     public var choices: PickerDataModel
     /// Nil unless the task is on a fixed schedule.
     public var start: DatePickerDataModel? = nil
+}
+
+/// The Advanced row, and its page: Counted from and the effort.
+@MemberwiseInit(.public)
+public struct AdvancedDataModel: Equatable {
+    public var row: DetailRowDataModel
+    public var scheduleHeader: String
+    /// Nil unless the task repeats at an interval.
+    public var countedFrom: CountedFromDataModel? = nil
+    public var effortHeader: String
+    public var physical: ChoiceDataModel
+    public var mental: ChoiceDataModel
+    public var feeling: ChoiceDataModel
+    /// Says Tony filled the effort in; nil otherwise.
+    public var footer: String? = nil
 }
 
 @MemberwiseInit(.public)
