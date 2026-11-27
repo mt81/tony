@@ -19,7 +19,7 @@ extension Planner {
         context: DayContext,
         now: Date,
         calendar: Calendar,
-        configuration: PlannerConfiguration = PlannerConfiguration()
+        configuration: PlannerConfiguration
     ) -> [Candidate] {
         let ranked = candidates(
             tasks: tasks,
@@ -40,7 +40,7 @@ extension Planner {
         context: DayContext,
         now: Date,
         calendar: Calendar,
-        configuration: PlannerConfiguration = PlannerConfiguration()
+        configuration: PlannerConfiguration
     ) -> [Candidate] {
         let today = completions.filter { calendar.isDate($0.date, inSameDayAs: now) }
 

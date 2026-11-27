@@ -29,7 +29,8 @@ public actor PlanCoordinator {
     private let weatherSource: any WeatherSource
     private let calendar: Calendar
     private let now: @Sendable () -> Date
-    private let configuration: PlannerConfiguration
+    /// Nil when the shipped values cannot be read: then nothing is planned.
+    private let configuration: PlannerConfiguration?
 
     /// The latest plan; nil until the first one is ready.
     public private(set) var current: PlannedDay?
@@ -45,7 +46,7 @@ public actor PlanCoordinator {
         calendarSource: any CalendarSource,
         weatherSource: any WeatherSource,
         calendar: Calendar,
-        configuration: PlannerConfiguration = PlannerConfiguration(),
+        configuration: PlannerConfiguration? = try? .bundled(),
         now: @escaping @Sendable () -> Date
     ) {
         self.repository = repository
@@ -124,6 +125,7 @@ public actor PlanCoordinator {
         let now = now()
         let today = calendar.startOfDay(for: now)
         guard
+            let configuration,
             let tasks = try? await repository.tasks(),
             let completions = try? await repository.completions()
         else {

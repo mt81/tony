@@ -8,7 +8,7 @@ extension Planner {
         context: DayContext,
         now: Date,
         calendar: Calendar,
-        configuration: PlannerConfiguration = PlannerConfiguration()
+        configuration: PlannerConfiguration
     ) -> DayPlan {
         let remainingContext = context.remaining(from: now)
         let selected = select(

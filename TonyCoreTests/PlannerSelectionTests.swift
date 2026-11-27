@@ -10,7 +10,7 @@ private func selectedNames(
     day: Int = 7,
     status: DayStatus = .normal,
     conditions: DayConditions = DayConditions(),
-    configuration: PlannerConfiguration = PlannerConfiguration()
+    configuration: PlannerConfiguration? = nil
 ) throws -> [String] {
     Planner.select(
         tasks: tasks,
@@ -18,7 +18,7 @@ private func selectedNames(
         context: try Fixtures.dayContext(day: day, status: status, conditions: conditions),
         now: try Fixtures.november(day, hour: 7),
         calendar: Fixtures.calendar,
-        configuration: configuration
+        configuration: try configuration ?? Fixtures.configuration()
     )
     .map(\.task.name)
 }
@@ -60,7 +60,7 @@ func capacityCapsTheNumberOfTasks(status: DayStatus, expectedCount: Int) throws 
 }
 
 @Test func capsComeFromTheConfiguration() throws {
-    var configuration = PlannerConfiguration()
+    var configuration = try Fixtures.configuration()
     configuration.fullCapacityCap = 1
 
     #expect(try selectedNames(sixTasks(), configuration: configuration) == ["Task 1"])
@@ -79,7 +79,7 @@ func capacityCapsTheNumberOfTasks(status: DayStatus, expectedCount: Int) throws 
 @Test func goalPressureRisesAsTheWeekRunsOut() throws {
     let chore = try Fixtures.task(1, "Chore", rank: 0, cadence: .weekdays([.saturday]))
     let goal = try Fixtures.task(2, "Gym", rank: 3, cadence: .timesPerWeek(4))
-    var configuration = PlannerConfiguration()
+    var configuration = try Fixtures.configuration()
     configuration.fullCapacityCap = 1
 
     #expect(try selectedNames([chore, goal], day: 7, configuration: configuration) == ["Gym"])
@@ -157,7 +157,8 @@ func capacityCapsTheNumberOfTasks(status: DayStatus, expectedCount: Int) throws 
         completions: [washDone],
         context: try Fixtures.dayContext(day: 7),
         now: try Fixtures.november(7, hour: 7),
-        calendar: Fixtures.calendar
+        calendar: Fixtures.calendar,
+        configuration: try Fixtures.configuration()
     )
 
     #expect(candidates.first?.remainingSteps.map(\.name) == ["Dry", "Fold"])

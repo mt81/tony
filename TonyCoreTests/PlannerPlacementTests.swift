@@ -33,7 +33,8 @@ private struct LaundryDay {
             completions: completions,
             context: context,
             now: try Fixtures.november(2, hour: hour, minute: minute),
-            calendar: Fixtures.calendar
+            calendar: Fixtures.calendar,
+            configuration: try Fixtures.configuration()
         )
     }
 
@@ -146,7 +147,8 @@ private func time(_ hour: Int, _ minute: Int = 0) throws -> Date {
             completions: [],
             context: try Fixtures.dayContext(day: 7),
             now: try Fixtures.november(7, hour: 7),
-            calendar: Fixtures.calendar
+            calendar: Fixtures.calendar,
+            configuration: try Fixtures.configuration()
         )
         .items.map(\.interval.start)
     }
@@ -157,7 +159,7 @@ private func time(_ hour: Int, _ minute: Int = 0) throws -> Date {
 
 @Test func finishingATaskEarlyMakesRoomForTheNextCandidate() throws {
     let tasks = try (1...2).map { try Fixtures.task($0, "Task \($0)", rank: $0) }
-    var configuration = PlannerConfiguration()
+    var configuration = try Fixtures.configuration()
     configuration.fullCapacityCap = 1
 
     func plan(completions: [Completion]) throws -> DayPlan {

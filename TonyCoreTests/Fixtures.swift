@@ -106,3 +106,10 @@ enum Fixtures {
         )
     }
 }
+
+extension Fixtures {
+    /// The values shipped with the app.
+    static func configuration() throws -> PlannerConfiguration {
+        try PlannerConfiguration.bundled()
+    }
+}
