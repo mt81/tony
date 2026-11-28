@@ -143,3 +143,8 @@ extension TimeInterval {
         (self / 60).rounded(.up) * 60
     }
 }
+
+extension Tag {
+    /// The rule comes from what the code does where the spec is silent: Matteo verifies it before it counts as spec.
+    @Tag static var toVerify: Self
+}

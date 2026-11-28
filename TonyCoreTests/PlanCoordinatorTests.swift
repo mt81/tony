@@ -413,3 +413,40 @@ func theDaysWeatherDecidesWhetherATaskThatNeedsSomeIsPlanned(forecast: WeatherCo
     #expect(week.days.dropFirst().contains { day in day.plan.items.contains { $0.taskID == sheets.id } })
     #expect(today.items.allSatisfy { item in week.days[0].plan.items.contains { $0.stepID == item.stepID } })
 }
+
+// MARK: What each change leaves alone
+
+@Test func doneLeavesTheLaterDaysAsTheyAre() async throws {
+    let setup = try Setup()
+    await setup.coordinator.start()
+    let before = try await setup.current().week
+    let first = try #require(before.days[0].plan.items.first)
+
+    try await setup.coordinator.record(.done, on: first)
+
+    #expect(try await setup.current().week.days.dropFirst() == before.days.dropFirst())
+}
+
+@Test(.tags(.toVerify)) func aClashingTaskThatNoLongerFitsTodayIsDroppedAndTheLaterDaysStay() async throws {
+    let setup = try Setup()
+    await setup.coordinator.start()
+    let before = try await setup.current().week
+
+    let allDay = DateInterval(start: try Fixtures.november(7, hour: 8), end: try Fixtures.november(7, hour: 23))
+    setup.calendarSource.replaceEvents([CalendarEvent(interval: allDay, title: "Wedding")])
+    await setup.coordinator.calendarChanged()
+    let after = try await setup.current().week
+
+    #expect(!before.days[0].plan.items.isEmpty)
+    #expect(after.days[0].plan.items.isEmpty)
+    #expect(after.days.dropFirst() == before.days.dropFirst())
+}
+
+@Test func withoutYesterdaysSavedPlanTodayIsPlannedWithoutAsking() async throws {
+    let setup = try Setup(day: 8)
+
+    await setup.coordinator.start()
+
+    #expect(try await setup.current().unchecked.isEmpty)
+    #expect(try await !setup.current().plan.items.isEmpty)
+}

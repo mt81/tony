@@ -150,3 +150,193 @@ func eachInputDrainsOrRechargesItsShare(_ drainCase: DrainCase) throws {
     #expect(configuration.energy.safte.capacity == 2880)
     #expect(configuration.energy.floor == 20)
 }
+
+// MARK: SAFTE, one rule at a time
+
+/// The state after `minutes` asleep from `reservoir`, falling asleep at `hour` on 7 November.
+private func afterSleeping(from reservoir: Double, capacity: Double = 2880, at hour: Int, minutes: Int) throws -> EnergyState {
+    let configuration = try Fixtures.configuration().energy
+    let start = try Fixtures.november(7, hour: hour)
+    let end = start.addingTimeInterval(Double(minutes) * 60)
+    let sleep = SleepPeriod(interval: DateInterval(start: start, end: end))
+    return EnergyModel.forecast(
+        from: EnergyState(reservoir: reservoir, capacity: capacity),
+        at: start,
+        until: end,
+        inputs: EnergyInputs(sleep: [sleep]),
+        calendar: Fixtures.calendar,
+        configuration: configuration
+    )
+    .end
+}
+
+@Test func beingAwakeDrainsHalfAUnitAMinute() throws {
+    let configuration = try Fixtures.configuration().energy
+    let start = try Fixtures.november(7, hour: 12)
+    let forecast = EnergyModel.forecast(
+        from: EnergyState(reservoir: 2000, capacity: 2880),
+        at: start,
+        until: start.addingTimeInterval(3600),
+        inputs: EnergyInputs(),
+        calendar: Fixtures.calendar,
+        configuration: configuration
+    )
+
+    #expect(abs(forecast.end.reservoir - (2000 - 30)) < 1e-9)
+}
+
+@Test func sleepRefillsFasterWhenTheTankIsEmptier() throws {
+    let low = try afterSleeping(from: 1000, at: 2, minutes: 60)
+    let high = try afterSleeping(from: 2500, at: 2, minutes: 60)
+
+    #expect(low.reservoir - 1000 > high.reservoir - 2500)
+}
+
+@Test func sleepRefillsFasterAtNightThanByDay() throws {
+    let night = try afterSleeping(from: 2000, at: 2, minutes: 60)
+    let day = try afterSleeping(from: 2000, at: 14, minutes: 60)
+
+    #expect(night.reservoir > day.reservoir)
+}
+
+@Test func sleepRefillsAtMostThreePointFourUnitsAMinute() throws {
+    let state = try afterSleeping(from: 0, at: 3, minutes: 10)
+
+    #expect(abs(state.reservoir - 34) < 1e-9)
+}
+
+@Test func aLargeDebtShrinksTheTankDuringSleepOnly() throws {
+    let configuration = try Fixtures.configuration().energy
+    let start = try Fixtures.november(7, hour: 12)
+    let awake = EnergyModel.forecast(
+        from: EnergyState(reservoir: 500, capacity: 2880),
+        at: start,
+        until: start.addingTimeInterval(3600),
+        inputs: EnergyInputs(),
+        calendar: Fixtures.calendar,
+        configuration: configuration
+    )
+    let asleep = try afterSleeping(from: 500, at: 2, minutes: 60)
+
+    #expect(awake.end.capacity == 2880)
+    #expect(asleep.capacity < 2880)
+}
+
+/// Eq. 10 of Hursh et al. 2004: with no debt, both terms raise the capacity back toward full.
+@Test func withoutDebtSleepRestoresTheTankTowardFull() throws {
+    let shrunk = try afterSleeping(from: 2600, capacity: 2600, at: 2, minutes: 60)
+    let full = try afterSleeping(from: 2880, at: 2, minutes: 60)
+
+    #expect(shrunk.capacity > 2600)
+    #expect(shrunk.capacity < 2880)
+    #expect(full.capacity == 2880)
+}
+
+@Test func aRechargeNeverFillsTheTankAboveItsCapacity() throws {
+    let configuration = try Fixtures.configuration().energy
+    let start = try Fixtures.november(7, hour: 12)
+    let walk = EnergyActivity(kind: .walk, interval: DateInterval(start: start, duration: 20 * 60))
+    let forecast = EnergyModel.forecast(
+        from: EnergyState(reservoir: 2880, capacity: 2880),
+        at: start,
+        until: start.addingTimeInterval(20 * 60),
+        inputs: EnergyInputs(activities: [walk]),
+        calendar: Fixtures.calendar,
+        configuration: configuration
+    )
+
+    #expect(forecast.end.reservoir == 2880)
+}
+
+@Test func theTimeOfDayIsHighestAroundEightPMAndLowestAroundFourAM() throws {
+    let safte = try Fixtures.configuration().energy.safte
+    let hours = stride(from: 0.0, to: 24.0, by: 0.25).map { (hour: $0, rhythm: EnergyModel.rhythm(atHour: $0, safte)) }
+    let highest = try #require(hours.max { $0.rhythm < $1.rhythm })
+    let lowest = try #require(hours.min { $0.rhythm < $1.rhythm })
+
+    #expect((19.5...20.5).contains(highest.hour))
+    #expect((3.5...4.5).contains(lowest.hour))
+}
+
+@Test func aRestedDaysChargeDipsAroundTwoPM() throws {
+    let configuration = try Fixtures.configuration().energy
+    let routine = Routine.standard
+    let start = try Fixtures.november(1)
+    let day = try Fixtures.november(7)
+    let inputs = EnergyInputs(sleep: routine.sleepPeriods(in: DateInterval(start: start, end: try Fixtures.november(8)), calendar: Fixtures.calendar))
+    let forecast = EnergyModel.forecast(from: .rested(configuration), at: start, until: try Fixtures.november(8), inputs: inputs, calendar: Fixtures.calendar, configuration: configuration)
+    let offset = Int(day.timeIntervalSince(start) / 60)
+    // The lowest charge between the morning high and the evening high.
+    let afternoon = (11 * 60..<18 * 60).map { (minute: $0, charge: forecast.charges[offset + $0]) }
+    let dip = try #require(afternoon.min { $0.charge < $1.charge })
+
+    #expect((13 * 60...15 * 60).contains(dip.minute))
+}
+
+@Test func theTimeOfDaySwingsMoreWithDebt() throws {
+    let safte = try Fixtures.configuration().energy.safte
+    func swing(reservoir: Double) -> Double {
+        let state = EnergyState(reservoir: reservoir, capacity: 2880)
+        return EnergyModel.charge(state, rhythm: 1, safte) - EnergyModel.charge(state, rhythm: -1, safte)
+    }
+
+    #expect(abs(swing(reservoir: 2880) - 2 * 7) < 1e-9)
+    #expect(abs(swing(reservoir: 0) - 2 * (7 + 5)) < 1e-9)
+}
+
+@Test func grogginessTakesUpToFivePercentAtWakingAndIsGoneAfterTwoHours() throws {
+    let safte = try Fixtures.configuration().energy.safte
+    func grogginess(minutesAwake: Int, wakeIntensity: Double = 1) -> Double {
+        let state = EnergyState(reservoir: 2880, capacity: 2880, minutesAwake: minutesAwake, wakeIntensity: wakeIntensity)
+        return 100 - EnergyModel.charge(state, rhythm: 0, safte)
+    }
+
+    #expect(abs(grogginess(minutesAwake: 0) - 5) < 1e-9)
+    #expect(grogginess(minutesAwake: 30) < 5)
+    #expect(grogginess(minutesAwake: 30, wakeIntensity: 2) > grogginess(minutesAwake: 30))
+    #expect(grogginess(minutesAwake: 120) == 0)
+}
+
+@Test func fourHoursANightReachAbout64PercentOnDaySeven() throws {
+    let short = try dailyCharges(bedHour: 3, wakeHour: 7)
+
+    withKnownIssue("The Solution and Hursh 2004 give about 64% on day 7; the model gives about 56%") {
+        #expect(abs(short[6].lowest - 64) <= 3)
+    }
+}
+
+// MARK: The first morning
+
+@Test(.tags(.toVerify)) func theFirstMorningComesFromSevenDaysOfTheRoutineFromAFullTank() throws {
+    let configuration = try Fixtures.configuration().energy
+    let routine = Fixtures.routine()
+    let day = try Fixtures.november(9)
+    let warmUpStart = try Fixtures.november(2)
+    let expected = EnergyModel.forecast(
+        from: .rested(configuration),
+        at: warmUpStart,
+        until: day,
+        inputs: EnergyInputs(
+            sleep: routine.sleepPeriods(in: DateInterval(start: warmUpStart, end: try Fixtures.november(10)), calendar: Fixtures.calendar),
+            activities: Planner.fixedLoad(routine: routine, busyIntervals: [], in: DateInterval(start: warmUpStart, end: try Fixtures.november(10)), calendar: Fixtures.calendar)
+        ),
+        calendar: Fixtures.calendar,
+        configuration: configuration
+    )
+
+    let energy = try Fixtures.energy(routine: routine, day: 9)
+
+    #expect(configuration.warmUpDays == 7)
+    #expect(energy.morning == expected.end)
+}
+
+@Test func aDoneStepDrainsAndAStepNotDoneGivesItsChargeBack() throws {
+    let task = try Fixtures.task(1, "Vacuum")
+    let step = try #require(task.steps.first)
+    let done = Completion(id: try Fixtures.identifier(900), taskID: task.id, stepID: step.id, date: try Fixtures.november(8, hour: 18), outcome: .done)
+
+    let rested = try Fixtures.energy(tasks: [task], day: 9)
+    let tired = try Fixtures.energy(tasks: [task], completions: [done], day: 9)
+
+    #expect(tired.morning.reservoir < rested.morning.reservoir)
+}

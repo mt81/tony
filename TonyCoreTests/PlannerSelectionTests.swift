@@ -151,3 +151,56 @@ private func sixTasks() throws -> [TonyTask] {
 
     #expect(candidates.first?.remainingSteps.map(\.name) == ["Dry", "Fold"])
 }
+
+// MARK: Score
+
+/// The score of each task as a candidate on the day, by name.
+private func scores(_ tasks: [TonyTask], day: Int) throws -> [String: Double] {
+    let candidates = Planner.candidates(
+        tasks: tasks,
+        completions: [],
+        context: try Fixtures.dayContext(day: day),
+        now: try Fixtures.november(day, hour: 7),
+        calendar: Fixtures.calendar,
+        configuration: try Fixtures.configuration()
+    )
+    return Dictionary(uniqueKeysWithValues: candidates.map { ($0.task.name, $0.score) })
+}
+
+@Test(.tags(.toVerify)) func rankZeroIsTheTopAndANegativeRankCountsAsZero() throws {
+    // Due on the day they were created: no neglect, no goal.
+    let tasks = [
+        try Fixtures.task(1, "First", rank: 0),
+        try Fixtures.task(2, "Second", rank: 1),
+        try Fixtures.task(3, "Below zero", rank: -3),
+    ]
+
+    let scores = try scores(tasks, day: 1)
+
+    #expect(scores == ["First": 1, "Second": 0.5, "Below zero": 1])
+}
+
+@Test func neglectIsCappedAtTen() throws {
+    let daily = try Fixtures.task(1, "Supplements", rank: 0, cadence: .every(1, .day))
+
+    // Created on 1 November, never done: 29 days overdue on the 30th.
+    let scores = try scores([daily], day: 30)
+
+    let score = try #require(scores["Supplements"])
+    #expect(score == 1 + 10)
+}
+
+@Test(.tags(.toVerify)) func goalPressureIsWhatIsLeftOverTheDaysLeftTodayIncluded() throws {
+    let gym = try Fixtures.task(1, "Gym", rank: 0, cadence: .timesPerWeek(3))
+
+    // Monday 2 November: 7 days left; Sunday 8 November: the last one.
+    #expect(try scores([gym], day: 2)["Gym"] == 1 + 3.0 / 7)
+    #expect(try scores([gym], day: 8)["Gym"] == 1 + 3)
+}
+
+@Test(.tags(.toVerify)) func equalScoresAreOrderedByTaskID() throws {
+    let tasks = [try Fixtures.task(1, "One", rank: 1), try Fixtures.task(2, "Two", rank: 1)]
+
+    #expect(try selectedNames(tasks, day: 1) == ["Two", "One"])
+    #expect(try selectedNames(tasks.reversed(), day: 1) == ["Two", "One"])
+}
