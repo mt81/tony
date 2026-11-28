@@ -623,6 +623,93 @@ private func dayWithGymOnSaturday() async throws -> (day: Day, plants: TonyTask,
     #expect(viewModel.taskItems.map(\.title) == before)
 }
 
+// MARK: Already done?
+
+/// Adds the gym to today from the sheet, and returns its time in the timeline.
+@MainActor
+private func addGym(_ day: Day, _ viewModel: TodayViewModel) async throws -> String {
+    viewModel.add.items[1].action.execute()
+    try #require(viewModel.addExisting?.sections.first?.rows.first).pick.action.execute()
+    await day.store.settle()
+    return try #require(viewModel.taskItems.first { $0.title == "Gym" }).time
+}
+
+@MainActor
+@Test func noQuestionBeforeATaskIsAdded() async throws {
+    let (day, _, _) = try await dayWithGymOnSaturday()
+
+    #expect(await day.open().alreadyDone == nil)
+}
+
+@MainActor
+@Test func afterAddingATaskTonyAsksIfItIsAlreadyDone() async throws {
+    let (day, _, _) = try await dayWithGymOnSaturday()
+    let viewModel = await day.open()
+
+    let time = try await addGym(day, viewModel)
+
+    let question = try #require(viewModel.alreadyDone)
+    #expect(question.title == "Already done?")
+    #expect(question.text == "You added Gym to today, at \(time). Did you already do it?")
+    #expect(question.answer.title == "Done")
+    #expect(question.close.title == "Close")
+}
+
+@MainActor
+@Test func theAlreadyDoneQuestionSpeaksFrench() async throws {
+    let (day, _, _) = try await dayWithGymOnSaturday()
+    let time = try await addGym(day, await day.open())
+
+    let question = try #require(day.viewModel(language: "fr_FR").alreadyDone)
+
+    #expect(question.title == "Déjà fait\u{202F}?")
+    #expect(question.text == "Tu as ajouté Gym à aujourd’hui, à \(time). L’as-tu déjà fait\u{202F}?")
+    #expect(question.answer.title == "Fait")
+    #expect(question.close.title == "Fermer")
+}
+
+@MainActor
+@Test func doneCountsTheAddedTaskDoneNowAndTakesItOffThePlan() async throws {
+    let (day, _, gym) = try await dayWithGymOnSaturday()
+    let viewModel = await day.open()
+    _ = try await addGym(day, viewModel)
+
+    try #require(viewModel.alreadyDone).answer.action.execute()
+    await day.store.settle()
+
+    let now = try Sample.november(10, hour: 8)
+    let completions = await day.repository.completions()
+    #expect(completions.contains { $0.taskID == gym.id && $0.stepID == nil && $0.outcome == .done && $0.date == now })
+    #expect(try day.items().contains { $0.taskID == gym.id } == false)
+    #expect(viewModel.alreadyDone == nil)
+}
+
+@MainActor
+@Test func closingTheQuestionKeepsTheAddedTaskPlanned() async throws {
+    let (day, _, gym) = try await dayWithGymOnSaturday()
+    let viewModel = await day.open()
+    _ = try await addGym(day, viewModel)
+
+    try #require(viewModel.alreadyDone).close.action.execute()
+
+    #expect(viewModel.alreadyDone == nil)
+    #expect(try day.items().contains { $0.taskID == gym.id })
+    let today = try Sample.november(10)
+    #expect(await day.repository.completions().contains { $0.taskID == gym.id && $0.date >= today } == false)
+}
+
+@MainActor
+@Test func theQuestionGoesOnceTheAddedTaskIsCheckedInTheTimeline() async throws {
+    let (day, _, gym) = try await dayWithGymOnSaturday()
+    let viewModel = await day.open()
+    _ = try await addGym(day, viewModel)
+
+    let item = try #require(try day.items().first { $0.taskID == gym.id })
+    await day.store.check(item)
+
+    #expect(viewModel.alreadyDone == nil)
+}
+
 // MARK: Next days
 
 extension TodayViewModel {

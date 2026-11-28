@@ -50,7 +50,7 @@ final class TodayTabUITests: XCTestCase {
         XCTAssertTrue(planAroundEvents.exists)
     }
 
-    /// Today's + opens a menu; Add an existing task opens the sheet, and picking a task closes it with the task in today.
+    /// Today's + opens a menu; Add an existing task opens the sheet, picking a task closes it with the task in today, and Done to Already done? takes it off.
     @MainActor
     func testAddAnExistingTaskFromThePlusMenu() {
         continueAfterFailure = false
@@ -72,7 +72,14 @@ final class TodayTabUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
         XCTAssertTrue(row.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.descendants(matching: .any)["today-item-\(name)"].waitForExistence(timeout: 5))
+        let item = app.descendants(matching: .any)["today-item-\(name)"]
+        XCTAssertTrue(item.waitForExistence(timeout: 5))
+
+        // Tony asks if it is already done; Done takes it off today.
+        let alreadyDone = app.buttons["alreadyDone"]
+        XCTAssertTrue(alreadyDone.waitForExistence(timeout: 5))
+        alreadyDone.tap()
+        XCTAssertTrue(item.waitForNonExistence(timeout: 5))
 
         tasks.openTasks()
         tasks.delete(name)

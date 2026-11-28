@@ -449,6 +449,22 @@
         }
       }
     },
+    "Already done?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already done?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déjà fait ?"
+          }
+        }
+      }
+    },
     "Already today" : {
       "localizations" : {
         "en" : {
@@ -3431,6 +3447,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toi"
+          }
+        }
+      }
+    },
+    "You added %@ to today, at %@. Did you already do it?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You added %1$@ to today, at %2$@. Did you already do it?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu as ajouté %1$@ à aujourd’hui, à %2$@. L’as-tu déjà fait ?"
           }
         }
       }

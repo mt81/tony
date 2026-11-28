@@ -48,6 +48,8 @@ public struct TodayViewModel {
     public var alert: AlertDataModel? { Self.alert(store.state, context: context, store: store) }
     /// The + : a new task, or an existing one added to today.
     public var add: FloatingMenuDataModel { Self.add(store.state, context: context, store: store) }
+    /// Asks if the task just added is already done.
+    public var alreadyDone: QuestionCardDataModel? { Self.alreadyDone(store.state, context: context, store: store) }
     /// The sheet that adds an existing task to today, while it is open.
     public var addExisting: AddToTodayDataModel? { Self.addExisting(store.state, context: context, store: store) }
 
@@ -299,6 +301,34 @@ public struct TodayViewModel {
                 ),
             ],
             accessibilityIdentifier: "addTask"
+        )
+    }
+
+    /// Asks if the task just added is already done, while it is still in today's plan.
+    static func alreadyDone(_ state: TodayState, context: PresentationContext, store: TodayStore) -> QuestionCardDataModel? {
+        guard
+            let taskID = state.addedTaskID,
+            let planned = state.planned,
+            let task = planned.tasks.first(where: { $0.id == taskID }),
+            let item = planned.plan.items.first(where: { $0.taskID == taskID })
+        else { return nil }
+        let locale = context.locale
+        let time = item.interval.start.formatted(context.timeStyle)
+        return QuestionCardDataModel(
+            title: localized("Already done?", locale),
+            text: localized("You added \(task.name) to today, at \(time). Did you already do it?", locale),
+            answer: ButtonDataModel(
+                title: localized("Done", locale),
+                accessibilityIdentifier: "alreadyDone",
+                action: Action(id: "already_done") { _ in store.answerAlreadyDone() }
+            ),
+            close: ButtonDataModel(
+                title: localized("Close", locale),
+                systemImage: "xmark",
+                accessibilityIdentifier: "closeAlreadyDone",
+                action: Action(id: "close_already_done") { _ in store.closeAlreadyDone() }
+            ),
+            accessibilityIdentifier: "alreadyDoneQuestion"
         )
     }
 

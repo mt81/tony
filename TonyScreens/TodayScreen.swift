@@ -99,12 +99,18 @@ private struct TodayYesterday: View {
 
 private struct TodayTimeline: View {
     let viewModel: TodayViewModel
+    /// Lines the question up with the timeline items' text, past their rail.
+    @ScaledMetric(relativeTo: .body) private var railWidth = TonySize.iconCircle
 
     var body: some View {
         let timeline = viewModel.timeline
         if !timeline.isEmpty {
             VStack(alignment: .leading, spacing: TonySpacing.large) {
                 TodaySectionTitle(title: viewModel.timelineTitle)
+                if let alreadyDone = viewModel.alreadyDone {
+                    QuestionCard(alreadyDone)
+                        .padding(.leading, railWidth + TonySpacing.medium)
+                }
                 VStack(spacing: 0) {
                     ForEach(timeline) { entry in
                         TimelineItem(entry.item)
@@ -191,6 +197,11 @@ private struct TodaySectionTitle: View {
     TodayScreen(.preview())
         .tonyPreview(padding: 0)
         .dynamicTypeSize(.accessibility5)
+}
+
+#Preview("Today, already done?") {
+    TodayScreen(.preview(justAdded: true))
+        .tonyPreview(padding: 0)
 }
 
 #Preview("Today, answer not saved") {

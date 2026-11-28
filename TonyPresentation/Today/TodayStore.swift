@@ -133,13 +133,38 @@ public final class TodayStore {
         }
     }
 
-    /// Waits until the task picked last is in today's plan.
+    /// Waits until the task picked last is in today's plan, or counted done.
     func settle() async {
         await addingWork?.value
     }
 
     private func addToToday(_ taskID: UUID) async {
         await coordinator.addToToday(taskID)
+        state.addedTaskID = taskID
+        await show(await coordinator.current)
+    }
+
+    /// The task just added is already done: it counts as done now and leaves the plan.
+    func answerAlreadyDone() {
+        guard let taskID = state.addedTaskID else { return }
+        state.addedTaskID = nil
+        addingWork = Task { [weak self] in
+            await self?.markDone(taskID)
+        }
+    }
+
+    /// The task just added stays planned.
+    func closeAlreadyDone() {
+        state.addedTaskID = nil
+    }
+
+    private func markDone(_ taskID: UUID) async {
+        do {
+            try await coordinator.markDone(taskID)
+        } catch {
+            state.failure = .answer
+            return
+        }
         await show(await coordinator.current)
     }
 

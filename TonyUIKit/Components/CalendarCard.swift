@@ -20,20 +20,7 @@ public struct CalendarCard: View {
                 .foregroundStyle(TonyColor.ink)
                 .accessibilityIdentifier(ifPresent: model.textAccessibilityIdentifier)
             if let allow = model.allow {
-                Button {
-                    allow.action.execute()
-                } label: {
-                    // Not a chip: a chip stays on one line, and this title must wrap at large text sizes.
-                    Text(allow.title)
-                        .tonyText(.labelLarge)
-                        .foregroundStyle(TonyColor.onCta)
-                        .padding(.horizontal, TonySpacing.page)
-                        .padding(.vertical, TonySpacing.snug)
-                        .frame(minHeight: TonySize.touchTarget)
-                        .background(TonyColor.cta, in: .capsule)
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier(ifPresent: allow.accessibilityIdentifier)
+                CtaButton(allow)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

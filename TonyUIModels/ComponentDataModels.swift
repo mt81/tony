@@ -149,6 +149,17 @@ public struct CalendarCardDataModel: Equatable {
     public var allow: ButtonDataModel?
 }
 
+/// A question Tony asks inline: a title, a ✕ that dismisses it, the question, and the answer button.
+@MemberwiseInit(.public)
+public struct QuestionCardDataModel: Equatable {
+    public var title: String
+    public var text: String
+    public var answer: ButtonDataModel
+    /// Its title is the VoiceOver label of the ✕.
+    public var close: ButtonDataModel
+    public var accessibilityIdentifier: String? = nil
+}
+
 /// A large drawing that says what a screen is about.
 public enum Illustration: Sendable, CaseIterable {
     case tony
