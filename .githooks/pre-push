@@ -1,6 +1,10 @@
 #!/bin/sh
 # Never push red: the unit tests pass and the app builds without warnings.
 set -e
+# Git sets GIT_DIR and others for hooks; they break the package checkouts xcodebuild makes.
+for variable in $(git rev-parse --local-env-vars); do
+    unset "$variable"
+done
 build_log=$(mktemp)
 trap 'rm -f "$build_log"' EXIT
 make test
