@@ -49,8 +49,16 @@ public enum TimelineItemDataModel: Equatable {
         public var accessibilityIdentifier: String? = nil
     }
 
-    /// What is already done today, above the rest of the day.
-    case done(text: String)
+    /// A step done or a meeting over, dimmed with a checkmark.
+    @MemberwiseInit(.public)
+    public struct PastItem: Equatable {
+        public var time: String
+        public var title: String
+        /// The title and that it is done or over.
+        public var accessibilityLabel: String
+    }
+
+    case past(PastItem)
     case now(text: String)
     case task(TaskItem, isLast: Bool)
     case meetings(time: String, title: String, detail: String)
@@ -116,6 +124,15 @@ public struct ComposerDataModel: Equatable {
     public var send: ButtonDataModel
     /// The sentence was sent and its answer has not come back.
     public var isSending: Bool
+}
+
+/// Yesterday's tasks that were not checked off, to tick, and the button that plans today.
+@MemberwiseInit(.public)
+public struct YesterdayCardDataModel: Equatable {
+    public var title: String
+    public var text: String
+    public var items: [ToggleDataModel]
+    public var plan: ButtonDataModel
 }
 
 /// Where calendar access stands, and the button that asks for it, if any.

@@ -34,6 +34,40 @@
         }
       }
     },
+    "%@, %@, done" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@, done"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@, fait"
+          }
+        }
+      }
+    },
+    "%@, %@, over" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@, over"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@, terminé"
+          }
+        }
+      }
+    },
     "%lld days since last time" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -112,6 +146,23 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld more"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld de plus"
           }
         }
       }
@@ -436,6 +487,47 @@
         }
       }
     },
+    "Before Tony plans today, %lld things from yesterday are still open." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Before Tony plans today, one thing from yesterday is still open."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Before Tony plans today, %lld things from yesterday are still open."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Avant que Tony planifie aujourd’hui, une chose d’hier reste ouverte."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Avant que Tony planifie aujourd’hui, %lld choses d’hier restent ouvertes."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Before your %@ meetings." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -449,6 +541,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Avant tes réunions de %@."
+          }
+        }
+      }
+    },
+    "Busy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Busy"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Occupé"
           }
         }
       }
@@ -1520,6 +1629,40 @@
         }
       }
     },
+    "Good morning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Good morning"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bonjour"
+          }
+        }
+      }
+    },
+    "Good morning, %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Good morning, %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bonjour, %@"
+          }
+        }
+      }
+    },
     "Hard" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2288,6 +2431,23 @@
         }
       }
     },
+    "Plan today" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan today"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planifier aujourd’hui"
+          }
+        }
+      }
+    },
     "Rain" : {
       "localizations" : {
         "en" : {
@@ -2620,6 +2780,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Orage"
+          }
+        }
+      }
+    },
+    "Tick what got done." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tick what got done."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coche ce qui a été fait."
           }
         }
       }
@@ -3076,6 +3253,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tous les ans"
+          }
+        }
+      }
+    },
+    "Yesterday" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yesterday"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier"
           }
         }
       }

@@ -8,6 +8,7 @@ actor PreviewRepository: Repository {
     private var storedCompletions: [Completion]
     private var storedRoutine: Routine?
     private var storedPreferences: [Preference]
+    private var storedPlan: SavedPlan?
 
     init(tasks: [TonyTask] = [], completions: [Completion] = [], routine: Routine? = nil, preferences: [Preference] = []) {
         storedTasks = tasks
@@ -32,13 +33,15 @@ actor PreviewRepository: Repository {
         storedPreferences.removeAll { $0.key == preference.key }
         storedPreferences.append(preference)
     }
+    func savedPlan() -> SavedPlan? { storedPlan }
+    func save(_ plan: SavedPlan) { storedPlan = plan }
 }
 
-/// A calendar with fixed busy times, none by default. Previews only.
+/// A calendar with fixed events, none by default. Previews only.
 struct PreviewCalendarSource: CalendarSource {
-    var busy: [DateInterval] = []
+    var events: [CalendarEvent] = []
 
-    func busyIntervals(in interval: DateInterval) -> [DateInterval] { busy }
+    func events(in interval: DateInterval) -> [CalendarEvent] { events }
     func changes() -> AsyncStream<Void> { AsyncStream { _ in } }
 }
 

@@ -214,7 +214,8 @@ extension Planner {
             }
             let next = forecast(stepActivities)
 
-            if !isWithinBudget(next), let later = cheapestLaterDay(for: task, after: index, days: days, week: week, calendar: calendar, configuration: configuration) {
+            if !isWithinBudget(next),
+               let later = cheapestLaterDay(for: task, after: index, days: days, completions: week.completions, movedCost: week.movedCost, calendar: calendar, configuration: configuration) {
                 week.movedTo[task.id] = later
                 week.movedCost[later, default: 0] += cost(of: task, on: days[later].interval.start, calendar: calendar, configuration: configuration.energy)
                 continue
@@ -250,7 +251,7 @@ extension Planner {
     }
 
     /// Places the task's steps at the speed of the charge they start with: a step takes its duration ÷ the charge, to the minute.
-    private static func placeAtTheirSpeed(
+    static func placeAtTheirSpeed(
         _ candidate: Candidate,
         completions: [Completion],
         context: DayContext,
@@ -274,11 +275,12 @@ extension Planner {
     }
 
     /// The later day with the lightest load on which the task is still due, fits, and meets its deadline; nil when there is none.
-    private static func cheapestLaterDay(
+    static func cheapestLaterDay(
         for task: TonyTask,
         after index: Int,
         days: [DayContext],
-        week: WeekState,
+        completions: [Completion],
+        movedCost: [Int: Double] = [:],
         calendar: Calendar,
         configuration: PlannerConfiguration
     ) -> Int? {
@@ -290,21 +292,21 @@ extension Planner {
             if let lastDay, day > lastDay {
                 return false
             }
-            return task.isDue(completions: week.completions, on: day, calendar: calendar)
+            return task.isDue(completions: completions, on: day, calendar: calendar)
                 && task.steps.allSatisfy { step in context.blocks.contains { fits(step, of: task, in: $0, conditions: context.conditions) } }
         }
         return options.min { first, second in
-            let firstLoad = load(of: days[first], week: week, index: first, calendar: calendar, configuration: configuration.energy)
-            let secondLoad = load(of: days[second], week: week, index: second, calendar: calendar, configuration: configuration.energy)
+            let firstLoad = load(of: days[first], calendar: calendar, configuration: configuration.energy) + movedCost[first, default: 0]
+            let secondLoad = load(of: days[second], calendar: calendar, configuration: configuration.energy) + movedCost[second, default: 0]
             return (firstLoad, first) < (secondLoad, second)
         }
     }
 
-    /// What a day's work, meetings and the tasks already moved to it cost, in %.
-    private static func load(of context: DayContext, week: WeekState, index: Int, calendar: Calendar, configuration: EnergyConfiguration) -> Double {
+    /// What a day's work and meetings cost, in %.
+    private static func load(of context: DayContext, calendar: Calendar, configuration: EnergyConfiguration) -> Double {
         let busy = context.blocks.filter { $0.availability == .busy }.map { EnergyActivity(kind: .meeting, interval: $0.interval) }
         let work = context.blocks.filter { $0.availability == .partiallyAvailable }.map { EnergyActivity(kind: .work, interval: $0.interval) }
-        return cost(of: busy + work, over: context.interval, calendar: calendar, configuration: configuration) + week.movedCost[index, default: 0]
+        return cost(of: busy + work, over: context.interval, calendar: calendar, configuration: configuration)
     }
 
     /// What the task's steps cost back to back from the start of the day, in %.
@@ -376,7 +378,7 @@ extension Planner {
         return nil
     }
 
-    private static func isActive(_ item: DayPlan.Item, in tasks: [TonyTask]) -> Bool {
+    static func isActive(_ item: DayPlan.Item, in tasks: [TonyTask]) -> Bool {
         tasks.first { $0.id == item.taskID }?.steps.first { $0.id == item.stepID }?.mode == .active
     }
 }

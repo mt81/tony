@@ -42,11 +42,13 @@ extension TodayViewModel {
             completions: hasTasks ? [Completion(id: UUID(), taskID: plants.id, date: lastWatered, outcome: .done)] : [],
             preferences: [Preference(key: Preference.userNameKey, value: "Matteo", sourceSentence: "", date: .now)]
         )
-        let meetings = [0, 20, 40].map { DateInterval(start: time(10, $0), duration: 20 * 60) }
+        let meetings = [(0, "Daily scrum"), (20, "Weekly sync"), (40, "Design review")].map { minute, title in
+            CalendarEvent(interval: DateInterval(start: time(10, minute), duration: 20 * 60), title: title)
+        }
         let now = time(8)
         let coordinator = PlanCoordinator(
             repository: repository,
-            calendarSource: PreviewCalendarSource(busy: meetings),
+            calendarSource: PreviewCalendarSource(events: meetings),
             weatherSource: PreviewWeatherSource(),
             calendar: calendar
         ) { now }

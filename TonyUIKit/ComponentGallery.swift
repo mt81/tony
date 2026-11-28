@@ -52,6 +52,18 @@ public struct ComponentGallery: View {
                     )
                 )
 
+                YesterdayCard(
+                    YesterdayCardDataModel(
+                        title: "Yesterday",
+                        text: "Tick what got done.",
+                        items: [
+                            ToggleDataModel(id: "plants", title: "Water the plants", isOn: true, onChange: Action(id: "preview") { _ in }),
+                            ToggleDataModel(id: "laundry", title: "Fold the laundry", isOn: false, onChange: Action(id: "preview") { _ in }),
+                        ],
+                        plan: ButtonDataModel(title: "Plan today", action: Action(id: "preview") { _ in })
+                    )
+                )
+
                 IllustrationView(.tony)
                     .frame(maxWidth: .infinity)
 
@@ -78,7 +90,7 @@ public struct ComponentGallery: View {
     private var timeline: [TimelineItemDataModel] {
         let check = ButtonDataModel(title: "Mark as done", action: Action(id: "preview") { _ in })
         return [
-            .done(text: "Good job, today you already did Supplements and Grocery."),
+            .past(.init(time: "7:40", title: "Empty the dishwasher", accessibilityLabel: "7:40, Empty the dishwasher, done")),
             .task(
                 .init(
                     icon: "🧺",
@@ -91,7 +103,7 @@ public struct ComponentGallery: View {
                 ),
                 isLast: false
             ),
-            .meetings(time: "10:00", title: "3 meetings, back to back", detail: "Daily scrum · Weekly sync · 1 more · until 11:00"),
+            .meetings(time: "10:00", title: "Daily scrum · Weekly sync · 1 more", detail: "until 11:00"),
             .task(.init(icon: "🧺", time: "11:15", title: "Move laundry to the dryer", reason: "Right after your last morning meeting", check: check), isLast: false),
             .task(.init(icon: "🏋️", time: "Evening", title: "Gym", reason: "2 of 4 this week, or tomorrow. Your call.", check: check), isLast: true),
         ]

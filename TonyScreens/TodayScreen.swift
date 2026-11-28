@@ -17,6 +17,7 @@ public struct TodayScreen: View {
                 TodayHeader(viewModel: viewModel)
                 TodayBriefing(viewModel: viewModel)
                 TodayCalendar(viewModel: viewModel)
+                TodayYesterday(viewModel: viewModel)
                 TodayTimeline(viewModel: viewModel)
                 TodayTiles(viewModel: viewModel)
             }
@@ -79,15 +80,28 @@ private struct TodayCalendar: View {
     }
 }
 
+private struct TodayYesterday: View {
+    let viewModel: TodayViewModel
+
+    var body: some View {
+        if let yesterday = viewModel.yesterday {
+            YesterdayCard(yesterday)
+        }
+    }
+}
+
 private struct TodayTimeline: View {
     let viewModel: TodayViewModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: TonySpacing.large) {
-            TodaySectionTitle(title: viewModel.timelineTitle)
-            VStack(spacing: 0) {
-                ForEach(viewModel.timeline) { entry in
-                    TimelineItem(entry.item)
+        let timeline = viewModel.timeline
+        if !timeline.isEmpty {
+            VStack(alignment: .leading, spacing: TonySpacing.large) {
+                TodaySectionTitle(title: viewModel.timelineTitle)
+                VStack(spacing: 0) {
+                    ForEach(timeline) { entry in
+                        TimelineItem(entry.item)
+                    }
                 }
             }
         }

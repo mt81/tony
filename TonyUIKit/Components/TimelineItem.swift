@@ -1,9 +1,8 @@
 import SwiftUI
 import TonyUIModels
 
-/// One entry of the Today timeline: what is done, now, a task, or meetings. A rail on the left joins the entries;
-/// what is done stands above it, stepped back.
-/// A task's ring marks it done; its other actions are in its context menu.
+/// One entry of the Today timeline: something done or over, now, a task, or meetings. A rail on the left joins the entries;
+/// what is done or over is dimmed, with a checkmark. A task's ring marks it done; its other actions are in its context menu.
 public struct TimelineItem: View {
     private let model: TimelineItemDataModel
     @ScaledMetric(relativeTo: .body) private var railWidth = TonySize.iconCircle
@@ -15,9 +14,7 @@ public struct TimelineItem: View {
 
     public var body: some View {
         HStack(alignment: .top, spacing: TonySpacing.medium) {
-            if !isDone {
-                rail
-            }
+            rail
             content
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.bottom, isLast ? 0 : TonySpacing.timeline)
@@ -48,8 +45,9 @@ public struct TimelineItem: View {
 
     @ViewBuilder private var marker: some View {
         switch model {
-        case .done:
-            EmptyView()
+        case .past:
+            CheckMarker(isChecked: true)
+                .opacity(TonyOpacity.done)
         case .now:
             ring(TonyColor.accentText)
                 .frame(height: TonySize.nowMarkerHeight)
@@ -86,11 +84,15 @@ public struct TimelineItem: View {
 
     @ViewBuilder private var content: some View {
         switch model {
-        case .done(let text):
-            Text(text)
-                .tonyText(.bodySmall)
-                .foregroundStyle(TonyColor.ink)
-                .opacity(TonyOpacity.done)
+        case .past(let item):
+            VStack(alignment: .leading, spacing: TonySpacing.textGap) {
+                Text(item.time).tonyText(.labelSmall)
+                Text(item.title).tonyText(.labelLarge)
+            }
+            .foregroundStyle(TonyColor.ink)
+            .opacity(TonyOpacity.done)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(item.accessibilityLabel)
         case .now(let text):
             Text(text)
                 .tonyText(.label)
@@ -131,13 +133,13 @@ public struct TimelineItem: View {
         }
     }
 
-    private var isDone: Bool {
-        if case .done = model { true } else { false }
-    }
-
-    /// Tasks start with a stretch of rail, so their ring lines up with their name; the task to do now does not.
+    /// Tasks and what is past start with a stretch of rail, so their marker lines up with their name; the task to do now does not.
     private var hasLineAbove: Bool {
-        if case .task(let item, _) = model { item.now == nil } else { false }
+        switch model {
+        case .task(let item, _): item.now == nil
+        case .past: true
+        default: false
+        }
     }
 
     private var isLast: Bool {
@@ -149,7 +151,8 @@ public struct TimelineItem: View {
 #Preview("Timeline items") {
     let check = ButtonDataModel(title: "Mark as done", action: Action(id: "preview") { _ in })
     let items: [TimelineItemDataModel] = [
-        .done(text: "Good job, today you already did Supplements and Grocery."),
+        .past(.init(time: "7:15", title: "Sync with the Paris team", accessibilityLabel: "7:15, Sync with the Paris team, over")),
+        .past(.init(time: "7:40", title: "Empty the dishwasher", accessibilityLabel: "7:40, Empty the dishwasher, done")),
         .task(
             .init(
                 icon: "🧺",
@@ -162,7 +165,8 @@ public struct TimelineItem: View {
             ),
             isLast: false
         ),
-        .meetings(time: "10:00", title: "3 meetings, back to back", detail: "Daily scrum · Weekly sync · 1 more · until 11:00"),
+        .meetings(time: "10:00", title: "Daily scrum · Weekly sync · 1 more", detail: "until 11:00"),
+        .meetings(time: "13:00", title: "Planning review", detail: "1 hr"),
         .task(.init(icon: "🪴", time: "3:30", title: "Water the plants", reason: "5 days since last time", check: check, isNeglected: true), isLast: false),
         .task(.init(icon: "🏋️", time: "18:00", title: "Gym", reason: "Kept for the evening.", check: check), isLast: true),
     ]

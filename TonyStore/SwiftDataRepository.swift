@@ -16,7 +16,7 @@ public actor SwiftDataRepository: Repository {
 
     static func container(_ configuration: ModelConfiguration) throws -> ModelContainer {
         try ModelContainer(
-            for: TaskRecord.self, CompletionRecord.self, RoutineRecord.self, PreferenceRecord.self,
+            for: TaskRecord.self, CompletionRecord.self, RoutineRecord.self, PreferenceRecord.self, PlanRecord.self,
             configurations: configuration
         )
     }
@@ -112,6 +112,23 @@ public actor SwiftDataRepository: Repository {
             record.json = json
         } else {
             modelContext.insert(PreferenceRecord(key: preference.key, json: json))
+        }
+        try modelContext.save()
+    }
+
+    // MARK: Plan
+
+    public func savedPlan() throws -> SavedPlan? {
+        try modelContext.fetch(FetchDescriptor<PlanRecord>()).first
+            .map { try JSONDecoder().decode(SavedPlan.self, from: $0.json) }
+    }
+
+    public func save(_ plan: SavedPlan) throws {
+        let json = try JSONEncoder().encode(plan)
+        if let record = try modelContext.fetch(FetchDescriptor<PlanRecord>()).first {
+            record.json = json
+        } else {
+            modelContext.insert(PlanRecord(json: json))
         }
         try modelContext.save()
     }

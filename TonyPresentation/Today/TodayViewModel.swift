@@ -34,6 +34,8 @@ public struct TodayViewModel {
     public var briefing: String { Self.briefing(store.state, context: context) }
     /// Asks for the calendar while Tony cannot read it; nil once he can.
     public var calendar: CalendarCardDataModel? { Self.calendar(store.state, context: context, store: store) }
+    /// Yesterday's tasks to tick; while they wait, there is no timeline.
+    public var yesterday: YesterdayCardDataModel? { Self.yesterday(store.state, context: context, store: store) }
     public var timelineTitle: String { localized("Your day", context.locale) }
     public var timeline: [TimelineEntry] { Self.timeline(store.state, context: context, store: store) }
     public var tilesTitle: String { localized("How things are", context.locale) }
@@ -78,14 +80,56 @@ public struct TodayViewModel {
         )
     }
 
+    /// What is done or over, now, the tasks to do and the meetings to come, in time order. Empty while yesterday's list waits.
     static func timeline(_ state: TodayState, context: PresentationContext, store: TodayStore) -> [TimelineEntry] {
         let locale = context.locale
         let wording = wording(state, context: context)
-        let items = state.planned?.plan.items ?? []
-        let firstItemID = items.first?.id
+        guard let planned = state.planned, wording.unchecked.isEmpty else { return [] }
+        let items = planned.plan.items
+        let firstItemID = items.first { $0.interval.end > context.now }?.id
         let nowItemID = wording.nowItem?.id
 
-        var entries: [(start: Date, entry: TimelineEntry)] = []
+        /// Entries at the same time: what is past, then now, then the rest.
+        var entries: [(start: Date, order: Int, entry: TimelineEntry)] = []
+
+        // Steps done today, where they were checked.
+        let doneToday = planned.completions.filter {
+            $0.outcome == .done && $0.stepID != nil && context.calendar.isDate($0.date, inSameDayAs: context.now)
+        }
+        for completion in doneToday {
+            guard
+                let task = planned.tasks.first(where: { $0.id == completion.taskID }),
+                let step = task.steps.first(where: { $0.id == completion.stepID })
+            else { continue }
+            let time = completion.date.formatted(context.timeStyle)
+            let title = wording.title(of: step, in: task)
+            let past = TimelineItemDataModel.PastItem(time: time, title: title, accessibilityLabel: localized("\(time), \(title), done", locale))
+            entries.append((completion.date, 0, TimelineEntry(id: "done-\(completion.id.uuidString)", item: .past(past))))
+        }
+
+        // Meetings over, one by one; meetings to come, those in a row together.
+        let events = planned.events
+        for event in events where event.interval.end <= context.now {
+            let time = event.interval.start.formatted(context.timeStyle)
+            let title = wording.eventTitle(event)
+            let past = TimelineItemDataModel.PastItem(time: time, title: title, accessibilityLabel: localized("\(time), \(title), over", locale))
+            entries.append((event.interval.start, 0, TimelineEntry(id: "event-\(event.interval.start.timeIntervalSinceReferenceDate)-\(title)", item: .past(past))))
+        }
+        var groups: [[CalendarEvent]] = []
+        for event in events where event.interval.end > context.now {
+            if let last = groups.last, let end = last.map(\.interval.end).max(), event.interval.start <= end {
+                groups[groups.count - 1].append(event)
+            } else {
+                groups.append([event])
+            }
+        }
+        for group in groups {
+            guard let start = group.first?.interval.start else { continue }
+            let (title, detail) = wording.meetings(group)
+            let item = TimelineItemDataModel.meetings(time: start.formatted(context.timeStyle), title: title, detail: detail)
+            entries.append((start, 2, TimelineEntry(id: "meetings-\(start.timeIntervalSinceReferenceDate)", item: item)))
+        }
+
         for item in items {
             guard let task = wording.task(of: item), let step = task.steps.first(where: { $0.id == item.stepID }) else { continue }
             let title = wording.title(of: step, in: task)
@@ -124,30 +168,41 @@ public struct TodayViewModel {
                 now: item.id == nowItemID ? localized("\(time) · a good moment to start", locale) : nil,
                 accessibilityIdentifier: "today-item-\(title)"
             )
-            entries.append((item.interval.start, TimelineEntry(id: item.stepID.uuidString, item: .task(taskItem, isLast: false))))
-        }
-        for block in wording.busyBlocks {
-            let start = block.interval.start
-            let item = TimelineItemDataModel.meetings(
-                time: start.formatted(context.timeStyle),
-                title: localized("\(block.eventCount) meetings, back to back", locale),
-                detail: wording.meetingsDetail(for: block)
-            )
-            entries.append((start, TimelineEntry(id: "meetings-\(start.timeIntervalSinceReferenceDate)", item: item)))
-        }
-
-        var timeline: [TimelineEntry] = []
-        if let done = wording.done {
-            timeline.append(TimelineEntry(id: "done", item: .done(text: done)))
+            entries.append((item.interval.start, 2, TimelineEntry(id: item.stepID.uuidString, item: .task(taskItem, isLast: false))))
         }
         if nowItemID == nil {
-            timeline.append(TimelineEntry(id: "now", item: .now(text: localized("Now", locale))))
+            entries.append((context.now, 1, TimelineEntry(id: "now", item: .now(text: localized("Now", locale)))))
         }
-        timeline += entries.sorted { $0.start < $1.start }.map(\.entry)
+
+        var timeline = entries.sorted { ($0.start, $0.order) < ($1.start, $1.order) }.map(\.entry)
         if let last = timeline.indices.last, case .task(let item, _) = timeline[last].item {
             timeline[last].item = .task(item, isLast: true)
         }
         return timeline
+    }
+
+    /// Yesterday's tasks to tick before today is planned; nil once there are none.
+    static func yesterday(_ state: TodayState, context: PresentationContext, store: TodayStore) -> YesterdayCardDataModel? {
+        let unchecked = state.planned?.unchecked ?? []
+        guard !unchecked.isEmpty else { return nil }
+        let locale = context.locale
+        return YesterdayCardDataModel(
+            title: localized("Yesterday", locale),
+            text: localized("Tick what got done.", locale),
+            items: unchecked.map { task in
+                ToggleDataModel(
+                    id: task.id.uuidString,
+                    title: task.name,
+                    isOn: state.ticked.contains(task.id),
+                    onChange: Action(id: "tick_yesterday", parameters: task.id) { taskID, isDone in store.tickYesterday(taskID, isDone: isDone) }
+                )
+            },
+            plan: ButtonDataModel(
+                title: localized("Plan today", locale),
+                accessibilityIdentifier: "planToday",
+                action: Action(id: "plan_today") { _ in Task { await store.planToday() } }
+            )
+        )
     }
 
     static func tiles(_ state: TodayState, context: PresentationContext) -> [IdentifiedTile] {

@@ -78,9 +78,29 @@ public final class TodayStore {
         let access = await permissions.request(.calendar)
         state.calendarAccess = access
         if access == .granted {
-            await coordinator.refresh()
+            await coordinator.calendarChanged()
             await show(await coordinator.current)
         }
+    }
+
+    func tickYesterday(_ taskID: UUID, isDone: Bool) {
+        if isDone {
+            state.ticked.insert(taskID)
+        } else {
+            state.ticked.remove(taskID)
+        }
+    }
+
+    /// Answers yesterday's list with the ticked tasks, and has today planned.
+    func planToday() async {
+        do {
+            try await coordinator.answerYesterday(done: state.ticked)
+        } catch {
+            state.failure = .answer
+            return
+        }
+        state.ticked = []
+        await show(await coordinator.current)
     }
 
     /// Opens the task form on the composer.
@@ -115,7 +135,7 @@ public final class TodayStore {
             state.failure = .task
             return
         }
-        await coordinator.refresh()
+        await coordinator.tasksChanged()
         await show(await coordinator.current)
     }
 
@@ -137,7 +157,8 @@ public final class TodayStore {
     func show(_ planned: PlannedDay?) async {
         guard let planned else { return }
         state.planned = planned
-        guard state.briefing?.plan != planned.plan, wordingPlan != planned.plan else { return }
+        // While yesterday's list waits for an answer, there is no plan to word.
+        guard planned.unchecked.isEmpty, state.briefing?.plan != planned.plan, wordingPlan != planned.plan else { return }
         wordingPlan = planned.plan
         let context = PresentationContext(now: planned.plannedAt, calendar: calendar, locale: locale)
         let request = TodayWording(planned: planned, userName: nil, context: context).briefingRequest

@@ -113,6 +113,14 @@ actor FakeRepository: Repository {
         storedPreferences.removeAll { $0.key == preference.key }
         storedPreferences.append(preference)
     }
+
+    private var storedPlan: SavedPlan?
+
+    func savedPlan() -> SavedPlan? { storedPlan }
+    func save(_ plan: SavedPlan) throws {
+        if failsOnSave { throw CocoaError(.fileWriteUnknown) }
+        storedPlan = plan
+    }
 }
 
 struct FakeCatalog: TaskCatalog {
@@ -129,9 +137,18 @@ struct FakeCatalog: TaskCatalog {
 }
 
 struct FakeCalendarSource: CalendarSource {
-    var busyIntervals: [DateInterval] = []
+    var events: [CalendarEvent] = []
 
-    func busyIntervals(in interval: DateInterval) -> [DateInterval] { busyIntervals }
+    /// Busy events without titles.
+    init(busyIntervals: [DateInterval] = []) {
+        events = busyIntervals.map { CalendarEvent(interval: $0) }
+    }
+
+    init(events: [CalendarEvent]) {
+        self.events = events
+    }
+
+    func events(in interval: DateInterval) -> [CalendarEvent] { events }
     func changes() -> AsyncStream<Void> { AsyncStream { _ in } }
 }
 

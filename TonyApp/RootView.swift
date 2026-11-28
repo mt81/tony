@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import TonyUIKit
 import TonyPresentation
 import TonyScreens
@@ -65,6 +66,11 @@ struct RootView: View {
             if scenePhase == .active, let stores {
                 Task { await stores.today.load() }
             }
+        }
+        // Midnight: a new day gets its plan, or yesterday's list.
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            guard let stores else { return }
+            Task { await stores.today.load() }
         }
     }
 

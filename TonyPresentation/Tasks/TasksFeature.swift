@@ -48,6 +48,8 @@ public enum TasksFeature: Feature {
         public var calendar: Calendar
         /// How long typing must pause before the catalogue is asked.
         public var suggestionDelay: Duration = .milliseconds(400)
+        /// Told when the tasks change, so the next days are planned again; nil when nothing follows the plan.
+        public var coordinator: PlanCoordinator? = nil
     }
 
     static let kinds: [TonyTask.Kind] = [.recurring, .goal, .oneTime]
@@ -116,11 +118,11 @@ public enum TasksFeature: Feature {
         case .load:
             return await load(from: repository)
         case .save(let task):
-            return await change(repository) { try await repository.save(task) }
+            return await change(repository, coordinator: environment.coordinator) { try await repository.save(task) }
         case .delete(let id):
-            return await change(repository) { try await repository.deleteTask(id: id) }
+            return await change(repository, coordinator: environment.coordinator) { try await repository.deleteTask(id: id) }
         case .reorder(let orderedIDs):
-            return await change(repository) { try await repository.reorderTasks(orderedIDs) }
+            return await change(repository, coordinator: environment.coordinator) { try await repository.reorderTasks(orderedIDs) }
         case .editor(.suggestSteps(let name)):
             let action = await TaskEditor.suggestSteps(
                 forName: name,
@@ -146,12 +148,13 @@ public enum TasksFeature: Feature {
     }
 
     /// Applies a change, then reads everything back so the screen shows what the store holds.
-    private static func change(_ repository: any Repository, _ change: () async throws -> Void) async -> Action {
+    private static func change(_ repository: any Repository, coordinator: PlanCoordinator?, _ change: () async throws -> Void) async -> Action {
         do {
             try await change()
         } catch {
             return .failed
         }
+        await coordinator?.tasksChanged()
         return await load(from: repository)
     }
 

@@ -120,13 +120,13 @@ public final class YouStore {
             state.hasFailed = true
             return
         }
-        await coordinator.refresh()
+        await coordinator.tasksChanged()
         await load()
     }
 
     func allowCalendar() async {
         _ = await permissions.request(.calendar)
-        await coordinator.refresh()
+        await coordinator.calendarChanged()
         await load()
     }
 

@@ -25,4 +25,6 @@ final class TodayState {
     var calendarAccess: PermissionStatus?
     var editor: TaskEditor.State?
     var failure: Failure?
+    /// Yesterday's tasks ticked as done in the list, before today is planned.
+    var ticked: Set<UUID> = []
 }
