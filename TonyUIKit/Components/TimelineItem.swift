@@ -106,8 +106,8 @@ public struct TimelineItem: View {
             VStack(alignment: .leading, spacing: TonySpacing.textGap) {
                 if let now = item.now {
                     Text(now).tonyText(.label).foregroundStyle(TonyColor.accentText)
-                } else {
-                    Text(item.time).tonyText(.labelSmall).foregroundStyle(TonyColor.ink)
+                } else if let time = item.time {
+                    Text(time).tonyText(.labelSmall).foregroundStyle(TonyColor.ink)
                 }
                 Text(verbatim: "\(item.icon) \(item.title)").tonyText(.labelLarge).foregroundStyle(TonyColor.ink)
                 Text(item.reason).tonyText(.bodySmall).foregroundStyle(item.isNeglected ? TonyColor.warning : TonyColor.ink)

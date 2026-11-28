@@ -83,6 +83,12 @@ extension TodayViewModel {
         }
     }
 
+    fileprivate var taskItemIDs: [String] {
+        timeline.compactMap { entry in
+            if case .task = entry.item { entry.id } else { nil }
+        }
+    }
+
     fileprivate var meetings: [String] {
         timeline.compactMap { entry in
             if case .meetings(let time, let title, let detail) = entry.item { "\(time) \(title) \(detail)" } else { nil }
@@ -142,15 +148,31 @@ private func morningMeetings() throws -> [CalendarEvent] {
     day.clock.set(try Sample.november(10, hour: 14))
     let afternoon = await day.open()
 
-    // The second task waits for the lunch break: before work, the first one leaves no room for it.
-    #expect(morningItems.map(\.time) == ["8:00", "12:30"])
+    // Both fit before work: at a good charge, tasks keep their length.
+    #expect(morningItems.map(\.time) == ["8:00", "8:30"])
     #expect(morningItems.map(\.now) == ["8:00 · a good moment to start", nil])
     #expect(morningMeetings == ["10:00 Daily scrum · Weekly sync · 1 more until 11:00"])
-    #expect(afternoon.taskItems.map(\.time) == ["8:00", "12:30"])
+    // The morning's tasks, not done, wait without a time after the meetings that are over, just before now.
+    #expect(afternoon.taskItems.map(\.title) == ["Plants", "Vacuum"])
+    #expect(afternoon.taskItems.map(\.time) == [nil, nil])
     #expect(afternoon.taskItems.allSatisfy { $0.now == nil })
     #expect(afternoon.meetings.isEmpty)
     #expect(afternoon.past.map { "\($0.time) \($0.title)" } == ["10:00 Daily scrum", "10:20 Weekly sync", "10:40 Design review"])
-    #expect(afternoon.timeline.last?.item == .now(text: "Now"))
+    #expect(afternoon.timeline.suffix(3).map(\.id) == afternoon.taskItemIDs + ["now"])
+}
+
+@MainActor
+@Test func aTaskWhoseTimeHasPassedWaitsWithoutATimeBeforeTheTaskToDoNow() async throws {
+    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants"), try Sample.task(2, "Vacuum")])
+    _ = await day.open()
+    day.clock.set(try Sample.november(10, hour: 8).addingTimeInterval(40 * 60))
+
+    let viewModel = await day.open()
+
+    #expect(viewModel.taskItems.map(\.title) == ["Plants", "Vacuum"])
+    #expect(viewModel.taskItems.map(\.time) == [nil, "8:30"])
+    #expect(viewModel.taskItems.map(\.now) == [nil, "8:30 · a good moment to start"])
+    #expect(viewModel.timeline.map(\.id) == viewModel.taskItemIDs)
 }
 
 @MainActor
@@ -170,9 +192,9 @@ private func morningMeetings() throws -> [CalendarEvent] {
     await day.store.check(try day.items()[0])
 
     #expect(before.map(\.title) == ["Plants", "Vacuum"])
-    #expect(before.map(\.time) == ["8:00", "12:30"])
+    #expect(before.map(\.time) == ["8:00", "8:30"])
     #expect(viewModel.taskItems.map(\.title) == ["Vacuum"])
-    #expect(viewModel.taskItems.map(\.time) == ["12:30"])
+    #expect(viewModel.taskItems.map(\.time) == ["8:30"])
     #expect(viewModel.past.map(\.accessibilityLabel) == ["8:00, Plants, done"])
     #expect(day.viewModel(language: "fr_FR").past.map(\.accessibilityLabel) == ["8:00, Plants, fait"])
     #expect(await day.repository.completions().map(\.outcome) == [.done, .done])
@@ -213,7 +235,7 @@ private func morningMeetings() throws -> [CalendarEvent] {
 
     await day.store.postpone(try day.items()[0])
     #expect(viewModel.taskItems.map(\.title) == ["Vacuum", "Plants"])
-    #expect(viewModel.taskItems.map(\.time) == ["12:30", "17:00"])
+    #expect(viewModel.taskItems.map(\.time) == ["8:30", "12:30"])
 
     await day.store.refuse(try day.items()[0])
     #expect(viewModel.taskItems.map(\.title) == ["Plants"])
@@ -257,7 +279,7 @@ private func morningMeetings() throws -> [CalendarEvent] {
     #expect(service.requests.first?.plan == """
         Tuesday 10 November
         8:00 Plants. The first moment that fits.
-        12:30 Vacuum. The first moment that fits.
+        8:30 Vacuum. The first moment that fits.
         Busy from 10:00 to 10:20
         Busy from 10:20 to 10:40
         Busy from 10:40 to 11:00
@@ -302,8 +324,8 @@ private func morningMeetings() throws -> [CalendarEvent] {
     // Opening twice asks once. The new plan is asked twice: the answer still names Plants, now done, so it is retried, then dropped.
     #expect(first == "Les Plants d'abord, puis le Vacuum.")
     #expect(service.requests.count == 3)
-    #expect(service.requests.first?.plan == "mardi 10 novembre\n8:00 Plants. Le premier moment qui convient.\n12:30 Vacuum. Le premier moment qui convient.")
-    #expect(service.requests.last?.plan == "mardi 10 novembre\n12:30 Vacuum. Le premier moment qui convient.")
+    #expect(service.requests.first?.plan == "mardi 10 novembre\n8:00 Plants. Le premier moment qui convient.\n8:30 Vacuum. Le premier moment qui convient.")
+    #expect(service.requests.last?.plan == "mardi 10 novembre\n8:30 Vacuum. Le premier moment qui convient.")
     #expect(day.viewModel(language: "fr_FR").briefingText == "Une chose serait bien aujourd'hui : Vacuum.")
     #expect(service.requests.first?.instructions.contains("Write in French") == true)
 }
@@ -649,7 +671,7 @@ private func addGym(_ day: Day, _ viewModel: TodayViewModel) async throws -> Str
     viewModel.add.items[1].action.execute()
     try #require(viewModel.addExisting?.sections.first?.rows.first).pick.action.execute()
     await day.store.settle()
-    return try #require(viewModel.taskItems.first { $0.title == "Gym" }).time
+    return try #require(viewModel.taskItems.first { $0.title == "Gym" }?.time)
 }
 
 @MainActor

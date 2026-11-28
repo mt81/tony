@@ -38,7 +38,8 @@ public enum TimelineItemDataModel: Equatable {
     @MemberwiseInit(.public)
     public struct TaskItem: Equatable {
         public var icon: String
-        public var time: String
+        /// Nil for a task whose planned time has passed: it waits just before now.
+        public var time: String?
         public var title: String
         public var reason: String
         public var actions: [ButtonDataModel] = []

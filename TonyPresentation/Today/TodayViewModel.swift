@@ -92,7 +92,7 @@ public struct TodayViewModel {
         )
     }
 
-    /// What is done or over, now, the tasks to do and the meetings to come, in time order. Empty while yesterday's list waits.
+    /// What is done or over, the tasks whose time has passed, now, the tasks to do and the meetings to come, in time order. Empty while yesterday's list waits.
     static func timeline(_ state: TodayState, context: PresentationContext, store: TodayStore) -> [TimelineEntry] {
         let locale = context.locale
         let wording = wording(state, context: context)
@@ -100,8 +100,10 @@ public struct TodayViewModel {
         let items = planned.plan.items
         let firstItemID = items.first { $0.interval.end > context.now }?.id
         let nowItemID = wording.nowItem?.id
+        // Tasks whose time has passed wait, without a time, just before now.
+        let waiting = min(context.now, wording.nowItem?.interval.start ?? context.now)
 
-        /// Entries at the same time: what is past, then now, then the rest.
+        /// Entries at the same time: what is past, then what waits, then now, then the rest.
         var entries: [(start: Date, order: Int, entry: TimelineEntry)] = []
 
         // Steps done today, where they were checked.
@@ -139,7 +141,7 @@ public struct TodayViewModel {
             guard let start = group.first?.interval.start else { continue }
             let (title, detail) = wording.meetings(group)
             let item = TimelineItemDataModel.meetings(time: start.formatted(context.timeStyle), title: title, detail: detail)
-            entries.append((start, 2, TimelineEntry(id: "meetings-\(start.timeIntervalSinceReferenceDate)", item: item)))
+            entries.append((start, 3, TimelineEntry(id: "meetings-\(start.timeIntervalSinceReferenceDate)", item: item)))
         }
 
         for item in items {
@@ -164,13 +166,14 @@ public struct TodayViewModel {
                     )
                 }
             }
+            let hasPassed = item.interval.start < context.now && item.id != nowItemID
             var time = item.interval.start.formatted(context.timeStyle)
             if store.flags.showsCharge, let charge = item.charge {
                 time += " · " + (charge / 100).formatted(.percent.precision(.fractionLength(0)).locale(locale))
             }
             let taskItem = TimelineItemDataModel.TaskItem(
                 icon: task.icon,
-                time: time,
+                time: hasPassed ? nil : time,
                 title: title,
                 reason: wording.reason(for: item, step: step, task: task),
                 actions: actions,
@@ -183,13 +186,17 @@ public struct TodayViewModel {
                 now: item.id == nowItemID ? localized("\(time) · a good moment to start", locale) : nil,
                 accessibilityIdentifier: "today-item-\(title)"
             )
-            entries.append((item.interval.start, 2, TimelineEntry(id: item.stepID.uuidString, item: .task(taskItem, isLast: false))))
+            let entry = TimelineEntry(id: item.stepID.uuidString, item: .task(taskItem, isLast: false))
+            entries.append(hasPassed ? (waiting, 1, entry) : (item.interval.start, 3, entry))
         }
         if nowItemID == nil {
-            entries.append((context.now, 1, TimelineEntry(id: "now", item: .now(text: localized("Now", locale)))))
+            entries.append((context.now, 2, TimelineEntry(id: "now", item: .now(text: localized("Now", locale)))))
         }
 
-        var timeline = entries.sorted { ($0.start, $0.order) < ($1.start, $1.order) }.map(\.entry)
+        // Ties keep the order added in: the waiting tasks stay in their planned order.
+        var timeline = entries.enumerated()
+            .sorted { ($0.element.start, $0.element.order, $0.offset) < ($1.element.start, $1.element.order, $1.offset) }
+            .map(\.element.entry)
         if let last = timeline.indices.last, case .task(let item, _) = timeline[last].item {
             timeline[last].item = .task(item, isLast: true)
         }
