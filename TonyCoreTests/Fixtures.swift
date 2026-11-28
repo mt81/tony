@@ -93,13 +93,11 @@ enum Fixtures {
         day: Int,
         routine: Routine = routine(),
         busyIntervals: [DateInterval] = [],
-        status: DayStatus = .normal,
         conditions: DayConditions = DayConditions()
     ) throws -> DayContext {
         DayContext(
             routine: routine,
             busyIntervals: busyIntervals,
-            status: status,
             conditions: conditions,
             day: try november(day),
             calendar: calendar

@@ -9,14 +9,13 @@ private func selectedNames(
     _ tasks: [TonyTask],
     completions: [Completion] = [],
     day: Int = 7,
-    status: DayStatus = .normal,
     conditions: DayConditions = DayConditions(),
     configuration: PlannerConfiguration? = nil
 ) throws -> [String] {
     Planner.candidates(
         tasks: tasks,
         completions: completions,
-        context: try Fixtures.dayContext(day: day, status: status, conditions: conditions),
+        context: try Fixtures.dayContext(day: day, conditions: conditions),
         now: try Fixtures.november(day, hour: 7),
         calendar: Fixtures.calendar,
         configuration: try configuration ?? Fixtures.configuration()

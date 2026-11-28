@@ -14,13 +14,11 @@ private func interval(day: Int = 2, _ startHour: Int, _ startMinute: Int, _ endH
 private func context(
     day: Int = 2,
     busyIntervals: [DateInterval] = [],
-    status: DayStatus = .normal,
     conditions: DayConditions = DayConditions()
 ) throws -> DayContext {
     DayContext(
         routine: Fixtures.routine(),
         busyIntervals: busyIntervals,
-        status: status,
         conditions: conditions,
         day: try Fixtures.november(day, hour: 8),
         calendar: Fixtures.calendar
@@ -122,16 +120,6 @@ func eventsStaySeparateUnlessTheyOverlap(gapInMinutes: Int, expectedBusyBlocks: 
     #expect(blocks.map(\.window) == [.night, .morning, .workday, .evening, .night])
 }
 
-@Test(arguments: [
-    (status: DayStatus.normal, location: Location.office),
-    (status: DayStatus.travelling, location: Location.away),
-])
-func travellingMovesTheDayAway(status: DayStatus, location: Location) throws {
-    let dayContext = try context(day: 3, status: status)
-
-    #expect(dayContext.blocks.allSatisfy { $0.location == location })
-}
-
 // MARK: Lunch
 
 @Test func lunchIsAFreeBreakInsideTheWorkday() throws {
@@ -147,7 +135,7 @@ func travellingMovesTheDayAway(status: DayStatus, location: Location) throws {
     var routine = Fixtures.routine()
     routine.lunchStart = DateComponents(hour: 16, minute: 30)
     routine.lunchEnd = DateComponents(hour: 18, minute: 0)
-    let dayContext = DayContext(routine: routine, busyIntervals: [], status: .normal, conditions: DayConditions(), day: try Fixtures.november(2), calendar: Fixtures.calendar)
+    let dayContext = DayContext(routine: routine, busyIntervals: [], conditions: DayConditions(), day: try Fixtures.november(2), calendar: Fixtures.calendar)
 
     let free = dayContext.blocks.filter { $0.window == .workday && $0.availability == .free }
 
@@ -178,7 +166,6 @@ func travellingMovesTheDayAway(status: DayStatus, location: Location) throws {
     let dayContext = DayContext(
         routine: routine,
         busyIntervals: [],
-        status: .normal,
         conditions: DayConditions(),
         day: try Fixtures.november(2),
         calendar: Fixtures.calendar
@@ -189,7 +176,7 @@ func travellingMovesTheDayAway(status: DayStatus, location: Location) throws {
 }
 
 @Test func dayContextRoundTrips() throws {
-    let dayContext = try context(busyIntervals: [try interval(10, 0, 11, 0)], status: .sick)
+    let dayContext = try context(busyIntervals: [try interval(10, 0, 11, 0)])
 
     let data = try JSONEncoder().encode(dayContext)
 

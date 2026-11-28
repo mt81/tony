@@ -1,13 +1,6 @@
 import Foundation
 import MemberwiseInit
 
-public enum DayStatus: String, Codable, Sendable, Hashable, CaseIterable {
-    case normal
-    case offDay
-    case sick
-    case travelling
-}
-
 @MemberwiseInit(.public)
 public struct DayConditions: Codable, Sendable, Hashable {
     public var weather: WeatherCondition? = nil

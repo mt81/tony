@@ -40,6 +40,10 @@ public actor PlanCoordinator {
         case tasksChanged
         /// Today is planned again from now.
         case replanToday
+        /// The user added a task to today.
+        case added(UUID)
+        /// The user said a task added to today is already done.
+        case doneNow(UUID)
     }
 
     private let repository: any Repository
@@ -56,7 +60,6 @@ public actor PlanCoordinator {
     /// The latest plan; nil until the first one is ready.
     public private(set) var current: PlannedDay?
 
-    private var status: (day: Date, value: DayStatus)?
     private var changes: [Change] = []
     private var needsUpdate = false
     private var updating: Task<Void, Never>?
@@ -111,12 +114,6 @@ public actor PlanCoordinator {
         await update()
     }
 
-    /// Sets how the user is today, and plans today again. It lasts until the end of the day.
-    public func setStatus(_ status: DayStatus) async {
-        self.status = (calendar.startOfDay(for: now()), status)
-        await update(.replanToday)
-    }
-
     /// Records the user's answer to a planned item and changes only what it touches:
     /// done takes the step off the plan, later places the task again after the current block, not today moves it to a later day.
     public func record(_ action: PlanAction, on item: DayPlan.Item) async throws {
@@ -125,6 +122,27 @@ public actor PlanCoordinator {
             try await repository.save(completion)
         }
         await update(.recorded(action, item))
+    }
+
+    /// Puts an existing task in today's plan, even over budget, and takes it off the later days.
+    public func addToToday(_ taskID: UUID) async {
+        await update(.added(taskID))
+    }
+
+    /// Counts the task done now, every step not done yet, and takes it off today's plan.
+    public func markDone(_ taskID: UUID) async throws {
+        guard let task = current?.tasks.first(where: { $0.id == taskID }) else { return }
+        let date = now()
+        let doneStepIDs = Set(
+            try await repository.completions()
+                .filter { $0.taskID == taskID && $0.outcome == .done && calendar.isDate($0.date, inSameDayAs: date) }
+                .compactMap(\.stepID)
+        )
+        for step in task.steps where !doneStepIDs.contains(step.id) {
+            try await repository.save(Completion(id: UUID(), taskID: taskID, stepID: step.id, date: date, outcome: .done))
+        }
+        try await repository.save(Completion(id: UUID(), taskID: taskID, date: date, outcome: .done))
+        await update(.doneNow(taskID))
     }
 
     /// Answers yesterday's list: the ticked tasks count as done, the others give their charge back. Then today is planned.
@@ -194,12 +212,11 @@ public actor PlanCoordinator {
                 nil
             }
 
-        // Only today's weather and status are known.
+        // Only today's weather is known.
         let days = (0..<Self.dayCount).map { offset in
             DayContext(
                 routine: routine,
                 busyIntervals: busyIntervals,
-                status: offset == 0 && status?.day == today ? status?.value ?? .normal : .normal,
                 conditions: DayConditions(weather: offset == 0 ? weather : nil),
                 day: calendar.date(byAdding: .day, value: offset, to: today) ?? today,
                 calendar: calendar
@@ -246,6 +263,10 @@ public actor PlanCoordinator {
                     if !clashing.isEmpty {
                         week.days[0].plan = Planner.placeAgain(clashing, in: week.days[0].plan, tasks: tasks, completions: completions, context: days[0], now: now, energy: energy, calendar: calendar, configuration: configuration)
                     }
+                case .added(let taskID):
+                    week = Planner.addToToday(taskID, in: week, tasks: tasks, completions: completions, context: days[0], now: now, energy: energy, calendar: calendar, configuration: configuration)
+                case .doneNow(let taskID):
+                    week.days[0].plan = Planner.removeDone(task: taskID, from: week.days[0].plan)
                 case .recorded(.done, let item):
                     week.days[0].plan = Planner.removeDone(item, from: week.days[0].plan)
                 case .recorded(.later, let item):

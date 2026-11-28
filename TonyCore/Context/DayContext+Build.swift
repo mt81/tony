@@ -4,7 +4,6 @@ extension DayContext {
     public init(
         routine: Routine,
         busyIntervals: [DateInterval],
-        status: DayStatus,
         conditions: DayConditions,
         day: Date,
         calendar: Calendar
@@ -15,8 +14,7 @@ extension DayContext {
         let isOfficeDay = routine.officeDays.contains(weekday)
         let isWorkingDay = isOfficeDay || routine.homeDays.contains(weekday)
 
-        let location: Location =
-            if status == .travelling { .away } else if isOfficeDay { .office } else { .home }
+        let location: Location = isOfficeDay ? .office : .home
         let windowStarts = Self.windowStarts(routine: routine, dayInterval: dayInterval, calendar: calendar)
         let lunch = isWorkingDay ? Self.lunch(routine: routine, windowStarts: windowStarts, dayInterval: dayInterval, calendar: calendar) : nil
 

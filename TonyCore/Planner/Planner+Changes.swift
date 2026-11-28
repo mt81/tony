@@ -20,18 +20,8 @@ extension Planner {
         let remainingContext = context.remaining(from: from)
         var items = plan.items.filter { !taskIDs.contains($0.taskID) }
         var occupied = items.filter { isActive($0, in: tasks) }.map(\.interval)
-        let sleep = energy.sleep.filter { $0.interval.end > day.start && $0.interval.start < day.end }
-        var activities = energy.activities.filter { $0.interval.end > day.start && $0.interval.start < day.end }
-            + items.compactMap { activity(of: $0, in: tasks) }
         func forecast() -> EnergyForecast {
-            EnergyModel.forecast(
-                from: energy.morning,
-                at: day.start,
-                until: day.end,
-                inputs: EnergyInputs(sleep: sleep, activities: activities),
-                calendar: calendar,
-                configuration: configuration.energy
-            )
+            dayForecast(items, tasks: tasks, day: day, energy: energy, calendar: calendar, configuration: configuration)
         }
 
         let todays = completions.filter { calendar.isDate($0.date, inSameDayAs: from) }
@@ -55,17 +45,104 @@ extension Planner {
             )
             items += placed
             occupied += placed.filter { isActive($0, in: tasks) }.map(\.interval)
-            activities += placed.compactMap { activity(of: $0, in: tasks) }
         }
+        return charged(DayPlan(items: items, rests: plan.rests), tasks: tasks, day: day, energy: energy, calendar: calendar, configuration: configuration)
+    }
 
-        let final = forecast()
+    /// Puts the task in today's first slot that fits its windows, or else in the first free slot, around the rest of the plan,
+    /// and takes it off the later days. The task need not be due, and the budget is not checked: the user asked for it.
+    public static func addToToday(
+        _ taskID: UUID,
+        in week: WeekPlan,
+        tasks: [TonyTask],
+        completions: [Completion],
+        context: DayContext,
+        now: Date,
+        energy: EnergyContext,
+        calendar: Calendar,
+        configuration: PlannerConfiguration
+    ) -> WeekPlan {
+        guard let task = tasks.first(where: { $0.id == taskID }), !week.days.isEmpty else { return week }
+        var week = week
+        for index in week.days.indices.dropFirst() {
+            week.days[index].plan.items.removeAll { $0.taskID == taskID }
+        }
+        let plan = week.days[0].plan
+        guard !plan.items.contains(where: { $0.taskID == taskID }) else { return week }
+
+        let day = context.interval
+        let from = min(max(now, day.start), day.end)
+        let remainingContext = context.remaining(from: from)
+        let occupied = plan.items.filter { isActive($0, in: tasks) }.map(\.interval)
+        let todays = completions.filter { $0.taskID == taskID && calendar.isDate($0.date, inSameDayAs: from) }
+        let doneStepIDs = Set(todays.filter { $0.outcome == .done }.compactMap(\.stepID))
+        let forecast = dayForecast(plan.items, tasks: tasks, day: day, energy: energy, calendar: calendar, configuration: configuration)
+        func placed(_ task: TonyTask) -> [DayPlan.Item] {
+            let candidate = Candidate(
+                task: task,
+                remainingSteps: task.steps.filter { !doneStepIDs.contains($0.id) },
+                score: 0,
+                hasDeadline: task.mustHappenBy != nil
+            )
+            return placeAtTheirSpeed(candidate, completions: todays, context: context, remainingContext: remainingContext, occupied: occupied, now: from, forecast: forecast)
+        }
+        var inAnyWindow = task
+        inAnyWindow.requirements.windows = []
+        for index in inAnyWindow.steps.indices {
+            inAnyWindow.steps[index].requirements.windows = []
+        }
+        let items = placed(task).nonEmpty ?? placed(inAnyWindow)
+        week.days[0].plan = charged(
+            DayPlan(items: plan.items + items, rests: plan.rests),
+            tasks: tasks,
+            day: day,
+            energy: energy,
+            calendar: calendar,
+            configuration: configuration
+        )
+        return week
+    }
+
+    /// The plan in time order, each item with the charge it starts with; a rest stays only before its step, still at its time.
+    private static func charged(
+        _ plan: DayPlan,
+        tasks: [TonyTask],
+        day: DateInterval,
+        energy: EnergyContext,
+        calendar: Calendar,
+        configuration: PlannerConfiguration
+    ) -> DayPlan {
+        var items = plan.items
+        let final = dayForecast(items, tasks: tasks, day: day, energy: energy, calendar: calendar, configuration: configuration)
         items.sort { ($0.interval.start, $0.stepID.uuidString) < ($1.interval.start, $1.stepID.uuidString) }
         for index in items.indices {
             items[index].charge = final.charge(at: items[index].interval.start)
         }
-        // A rest stays only before the step it was proposed for, still at its time.
         let rests = plan.rests.filter { rest in items.contains { $0.stepID == rest.beforeStepID && $0.interval.start == rest.interval.end } }
         return DayPlan(items: items, rests: rests)
+    }
+
+    /// The day's charge with its fixed load and the items given.
+    private static func dayForecast(
+        _ items: [DayPlan.Item],
+        tasks: [TonyTask],
+        day: DateInterval,
+        energy: EnergyContext,
+        calendar: Calendar,
+        configuration: PlannerConfiguration
+    ) -> EnergyForecast {
+        EnergyModel.forecast(
+            from: energy.morning,
+            at: day.start,
+            until: day.end,
+            inputs: EnergyInputs(
+                sleep: energy.sleep.filter { $0.interval.end > day.start && $0.interval.start < day.end },
+                activities: energy.activities.filter { $0.interval.end > day.start && $0.interval.start < day.end }
+                    + items.compactMap { activity(of: $0, in: tasks) }
+            ),
+            calendar: calendar,
+            configuration: configuration.energy
+        )
     }
 
     /// The tasks of the plan with an active step that a busy block now overlaps.
@@ -163,6 +240,15 @@ extension Planner {
         return WeekPlan(days: [first] + later)
     }
 
+    /// Takes a task off the plan once it is done, all its steps at once.
+    public static func removeDone(task taskID: UUID, from plan: DayPlan) -> DayPlan {
+        var plan = plan
+        let stepIDs = Set(plan.items.filter { $0.taskID == taskID }.map(\.stepID))
+        plan.items.removeAll { $0.taskID == taskID }
+        plan.rests.removeAll { stepIDs.contains($0.beforeStepID) }
+        return plan
+    }
+
     /// Takes a step off the plan once it is done: the timeline shows it where it was checked, from its completion.
     public static func removeDone(_ item: DayPlan.Item, from plan: DayPlan) -> DayPlan {
         var plan = plan
@@ -204,5 +290,12 @@ extension Planner {
     static func activity(of item: DayPlan.Item, in tasks: [TonyTask]) -> EnergyActivity? {
         guard let task = tasks.first(where: { $0.id == item.taskID }), let step = task.steps.first(where: { $0.id == item.stepID }) else { return nil }
         return EnergyActivity(kind: activityKind(of: step, in: task), interval: item.interval)
+    }
+}
+
+extension Array {
+    /// Nil when empty.
+    var nonEmpty: Self? {
+        isEmpty ? nil : self
     }
 }

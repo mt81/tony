@@ -169,19 +169,6 @@ private struct Setup {
     #expect(try await setup.current().completions.contains { $0.taskID == first.taskID && $0.outcome == .done })
 }
 
-@Test func aStatusChangeYieldsANewPlanAndLastsOnlyThatDay() async throws {
-    let setup = try Setup()
-    await setup.coordinator.start()
-
-    await setup.coordinator.setStatus(.travelling)
-    #expect(try await setup.current().context.blocks.allSatisfy { $0.location == .away })
-
-    setup.clock.set(try Fixtures.november(8, hour: 8))
-    try await setup.coordinator.answerYesterday(done: [])
-    #expect(try await setup.current().context.blocks.allSatisfy { $0.location == .home })
-    #expect(try await setup.current().plan.items.count == 2)
-}
-
 @Test func aCalendarChangeYieldsANewPlan() async throws {
     let setup = try Setup()
     await setup.coordinator.start()
@@ -449,4 +436,99 @@ func theDaysWeatherDecidesWhetherATaskThatNeedsSomeIsPlanned(forecast: WeatherCo
 
     #expect(try await setup.current().unchecked.isEmpty)
     #expect(try await !setup.current().plan.items.isEmpty)
+}
+
+// MARK: Add an existing task
+
+/// Due only on Sundays, from Sunday 8 November: planned on a later day, not today.
+private func mealPrep(windows: Set<Window> = [], effort: Effort = Effort(), hours: Double = 0.5) throws -> TonyTask {
+    let step = Step(id: try Fixtures.identifier(900), name: "Meal prep", mode: .active, duration: hours * 3600, requirements: Requirements(windows: windows))
+    var task = try Fixtures.task(9, "Meal prep", rank: 2, cadence: .weekdays([.sunday]), steps: [step])
+    task.createdAt = try Fixtures.november(8)
+    task.effort = effort
+    return task
+}
+
+private func plannedToday(_ taskID: UUID, in planned: PlannedDay) -> [DayPlan.Item] {
+    planned.week.days[0].plan.items.filter { $0.taskID == taskID }
+}
+
+@Test func anAddedTaskLeavesItsLaterDayAndTakesTodaysFirstFreeSlot() async throws {
+    let setup = try Setup()
+    let task = try mealPrep()
+    await setup.repository.save(task)
+    await setup.coordinator.start()
+    let before = try await setup.current()
+    #expect(before.week.days.dropFirst().contains { $0.plan.items.contains { $0.taskID == task.id } })
+
+    await setup.coordinator.addToToday(task.id)
+    let after = try await setup.current()
+
+    let added = try #require(plannedToday(task.id, in: after).first)
+    let others = after.plan.items.filter { $0.taskID != task.id }
+    #expect(!after.week.days.dropFirst().contains { $0.plan.items.contains { $0.taskID == task.id } })
+    #expect(added.interval.start == others.map(\.interval.end).max())
+    #expect(others == before.plan.items)
+}
+
+@Test func anAddedTaskTakesTheFirstSlotThatFitsItsWindows() async throws {
+    let setup = try Setup()
+    let task = try mealPrep(windows: [.evening])
+    await setup.repository.save(task)
+    await setup.coordinator.start()
+
+    await setup.coordinator.addToToday(task.id)
+
+    #expect(plannedToday(task.id, in: try await setup.current()).first?.interval.start == (try Fixtures.november(7, hour: 17)))
+}
+
+@Test func anAddedTaskWithNoSlotInItsWindowsTakesTheFirstFreeSlot() async throws {
+    let setup = try Setup()
+    let task = try mealPrep(windows: [.evening])
+    let evening = DateInterval(start: try Fixtures.november(7, hour: 17), end: try Fixtures.november(7, hour: 23))
+    setup.calendarSource.replaceEvents([CalendarEvent(interval: evening, title: "Wedding")])
+    await setup.repository.save(task)
+    await setup.coordinator.start()
+
+    await setup.coordinator.addToToday(task.id)
+    let planned = try await setup.current()
+
+    let added = try #require(plannedToday(task.id, in: planned).first)
+    let eight = try Fixtures.november(7, hour: 8)
+    let firstFree = planned.plan.items.filter { $0.taskID != task.id }.map(\.interval.end).max() ?? eight
+    #expect(added.interval.start == firstFree)
+}
+
+@Test func anAddedTaskCountsInTheForecastEvenOverBudget() async throws {
+    let setup = try Setup()
+    let task = try mealPrep(effort: Effort(physical: .hard, mental: .demanding, feeling: .stressful), hours: 6)
+    await setup.repository.save(task)
+    await setup.coordinator.start()
+    let before = try await setup.current().plan
+
+    await setup.coordinator.addToToday(task.id)
+    let after = try await setup.current().plan
+
+    let added = try #require(after.items.first { $0.taskID == task.id })
+    let lastBefore = try #require(before.items.last)
+    let lastAfter = try #require(after.items.first { $0.stepID == lastBefore.stepID })
+    #expect(added.charge != nil)
+    #expect((lastAfter.charge ?? 100) <= (lastBefore.charge ?? 100))
+}
+
+@Test func doneRightAfterAddingCountsTheTaskDoneNowAndTakesItOffThePlan() async throws {
+    let setup = try Setup()
+    let task = try mealPrep()
+    await setup.repository.save(task)
+    await setup.coordinator.start()
+    await setup.coordinator.addToToday(task.id)
+    setup.clock.set(try Fixtures.november(7, hour: 8, minute: 5))
+
+    try await setup.coordinator.markDone(task.id)
+    let planned = try await setup.current()
+
+    let now = try Fixtures.november(7, hour: 8, minute: 5)
+    #expect(plannedToday(task.id, in: planned).isEmpty)
+    #expect(planned.completions.contains { $0.taskID == task.id && $0.stepID == nil && $0.outcome == .done && $0.date == now })
+    #expect(planned.completions.contains { $0.taskID == task.id && $0.stepID == task.steps[0].id && $0.outcome == .done && $0.date == now })
 }
