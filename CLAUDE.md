@@ -15,13 +15,14 @@ This file is how to work. What to build and how the app is built live elsewhere,
 - Replies to Matteo and PR descriptions: short, to the point. No reasoning or background unless asked.
 - PR description: what changed (bullets), tests run, device checks left, questions. The chunk's "Done when" with one line of proof each. Screenshots for visual changes.
 - Report at completion: what changed, tests run, tests not run and why (device checks included), decisions for Matteo.
+- Docs, specs and plans: write only what a source says. Keep open questions open; ask about every gap or contradiction before publishing.
 
 ## Working on a chunk
 
-1. Read the issue, its dependencies, the Notion pages it points to and the code around the change. Start only after its dependencies are merged.
-2. Ask Matteo about anything ambiguous, missing or contradictory. Never fill a gap with a guess.
+1. Read the issue, its dependencies, the Solution Document's Design section, the Notion pages the issue points to and the code around the change. Start only after its dependencies are merged.
+2. Ask Matteo about any requirement that is ambiguous, missing or contradictory. Never fill a requirement gap with a guess.
 3. Before code that calls a system framework or external service, check names, types and behaviour in its official documentation. The documentation wins over the issue; flag the conflict.
-4. Tests first. Write the chunk's tests from the spec, compiling and failing, then show Matteo a table: # · suite · test · happy, edge or error. Commit them and implement only after he approves.
+4. Tests first, per part when the chunk has parts. Write the tests from the spec, compiling and failing, then show Matteo a table: # · suite · test · happy, edge or error. Commit them, unpushed, and implement only after he approves.
 5. Implement the simplest thing that makes them pass.
 6. Check everything in "Before every push", then open the PR.
 7. Report.
@@ -45,7 +46,8 @@ This file is how to work. What to build and how the app is built live elsewhere,
 - A test target links every framework its tests import.
 - Frameworks load resources with `#bundle`, never `Bundle.main`.
 - Debug builds take `-now HH:mm` to freeze the clock today.
-- Claude can't use a real iPhone. `needs device` checks are Matteo's: list what to check, never report it as verified.
+- Claude can build, install and launch on Matteo's connected iPhone (`xcrun devicectl`), but can't use it. `needs device` checks are Matteo's: list what to check, never report it as verified.
+- Once per clone: `git config core.hooksPath .githooks`. The pre-push hook runs `make test` and `make build` and stops a push with failures or warnings.
 
 ## Git
 
@@ -84,7 +86,8 @@ Never push red.
 ## Tests
 
 - Swift Testing, except XCTest for UI tests. New behaviour comes with a test.
-- Tests follow the spec, not the code. Planner behaviour: fixtures and table-driven tests.
+- Tests follow the spec, not the code. Where the spec is silent and only the code answers, tag the test `toVerify` and list it for Matteo. A spec test the code fails gets `withKnownIssue` with the reason.
+- Planner behaviour: fixtures and table-driven tests.
 - Test each layer against fakes of the one below; UI tests check wiring only. Don't test infrastructure: schema, migrations, plists, framework wiring.
 - No test-only code in shipping code: no test branches, hooks or flags. Fakes live in the test targets.
 - Fixtures use invented data, never Matteo's real records.
