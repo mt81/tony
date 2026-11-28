@@ -75,8 +75,8 @@ final class TodayTabUITests: XCTestCase {
         let item = app.descendants(matching: .any)["today-item-\(name)"]
         XCTAssertTrue(item.waitForExistence(timeout: 5))
 
-        // Tony asks if it is already done; Done takes it off today.
-        let alreadyDone = app.buttons["alreadyDone"]
+        // A popup asks if it is already done; Done takes it off today.
+        let alreadyDone = app.alerts.buttons["Done"].firstMatch
         XCTAssertTrue(alreadyDone.waitForExistence(timeout: 5))
         alreadyDone.tap()
         XCTAssertTrue(item.waitForNonExistence(timeout: 5))

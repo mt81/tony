@@ -48,8 +48,6 @@ public struct TodayViewModel {
     public var alert: AlertDataModel? { Self.alert(store.state, context: context, store: store) }
     /// The + : a new task, or an existing one added to today.
     public var add: FloatingMenuDataModel { Self.add(store.state, context: context, store: store) }
-    /// Asks if the task just added is already done.
-    public var alreadyDone: QuestionCardDataModel? { Self.alreadyDone(store.state, context: context, store: store) }
     /// The sheet that adds an existing task to today, while it is open.
     public var addExisting: AddToTodayDataModel? { Self.addExisting(store.state, context: context, store: store) }
 
@@ -264,8 +262,9 @@ public struct TodayViewModel {
         }
     }
 
+    /// A failure, otherwise the question whether the task just added is already done.
     static func alert(_ state: TodayState, context: PresentationContext, store: TodayStore) -> AlertDataModel? {
-        guard let failure = state.failure else { return nil }
+        guard let failure = state.failure else { return alreadyDone(state, context: context, store: store) }
         let locale = context.locale
         let title =
             switch failure {
@@ -305,7 +304,7 @@ public struct TodayViewModel {
     }
 
     /// Asks if the task just added is already done, while it is still in today's plan.
-    static func alreadyDone(_ state: TodayState, context: PresentationContext, store: TodayStore) -> QuestionCardDataModel? {
+    private static func alreadyDone(_ state: TodayState, context: PresentationContext, store: TodayStore) -> AlertDataModel? {
         guard
             let taskID = state.addedTaskID,
             let planned = state.planned,
@@ -314,21 +313,21 @@ public struct TodayViewModel {
         else { return nil }
         let locale = context.locale
         let time = item.interval.start.formatted(context.timeStyle)
-        return QuestionCardDataModel(
+        return AlertDataModel(
             title: localized("Already done?", locale),
-            text: localized("You added \(task.name) to today, at \(time). Did you already do it?", locale),
-            answer: ButtonDataModel(
-                title: localized("Done", locale),
-                accessibilityIdentifier: "alreadyDone",
-                action: Action(id: "already_done") { _ in store.answerAlreadyDone() }
-            ),
-            close: ButtonDataModel(
-                title: localized("Close", locale),
-                systemImage: "xmark",
-                accessibilityIdentifier: "closeAlreadyDone",
-                action: Action(id: "close_already_done") { _ in store.closeAlreadyDone() }
-            ),
-            accessibilityIdentifier: "alreadyDoneQuestion"
+            message: localized("You added \(task.name) to today, at \(time). Did you already do it?", locale),
+            actions: [
+                ButtonDataModel(
+                    title: localized("Done", locale),
+                    accessibilityIdentifier: "alreadyDone",
+                    action: Action(id: "already_done") { _ in store.answerAlreadyDone() }
+                ),
+            ],
+            dismiss: ButtonDataModel(
+                title: localized("Not yet", locale),
+                accessibilityIdentifier: "notDoneYet",
+                action: Action(id: "not_done_yet") { _ in store.closeAlreadyDone() }
+            )
         )
     }
 

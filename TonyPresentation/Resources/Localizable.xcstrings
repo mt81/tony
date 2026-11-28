@@ -2359,6 +2359,22 @@
         }
       }
     },
+    "Not yet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not yet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas encore"
+          }
+        }
+      }
+    },
     "Nothing is planned today." : {
       "extractionState" : "stale",
       "localizations" : {

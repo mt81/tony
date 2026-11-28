@@ -108,16 +108,19 @@ public struct TimePickerView: View {
 extension View {
     /// Shows the alert while the data model is there.
     public func alert(_ model: AlertDataModel?) -> some View {
-        alert(
-            model?.title ?? "",
-            isPresented: Binding(get: { model != nil }, set: { isPresented in
-                if !isPresented, let model {
-                    model.dismiss.action.execute()
-                }
-            })
-        ) {
+        // Each button's action closes the alert by clearing its data model, so closing it here would run the dismiss after another button.
+        alert(model?.title ?? "", isPresented: Binding(get: { model != nil }, set: { _ in })) {
             if let model {
-                Button(model.dismiss.title, role: .cancel) {}
+                ForEach(Array(model.actions.enumerated()), id: \.offset) { _, action in
+                    Button(action.title, role: action.role.buttonRole) { action.action.execute() }
+                        .accessibilityIdentifier(ifPresent: action.accessibilityIdentifier)
+                }
+                Button(model.dismiss.title, role: .cancel) { model.dismiss.action.execute() }
+                    .accessibilityIdentifier(ifPresent: model.dismiss.accessibilityIdentifier)
+            }
+        } message: {
+            if let message = model?.message {
+                Text(message)
             }
         }
     }
@@ -177,6 +180,19 @@ extension View {
 #Preview("Alert") {
     TonyColor.canvas
         .alert(AlertDataModel(title: "Your tasks could not be saved", dismiss: ButtonDataModel(title: "OK", role: .cancel, action: Action(id: "preview") { _ in })))
+        .tonyPreview(padding: 0)
+}
+
+#Preview("Alert with a question") {
+    TonyColor.canvas
+        .alert(
+            AlertDataModel(
+                title: "Already done?",
+                message: "You added Groceries to today, at 4:30. Did you already do it?",
+                actions: [ButtonDataModel(title: "Done", action: Action(id: "preview") { _ in })],
+                dismiss: ButtonDataModel(title: "Not yet", role: .cancel, action: Action(id: "preview") { _ in })
+            )
+        )
         .tonyPreview(padding: 0)
 }
 #endif
