@@ -102,11 +102,14 @@ func onlyTimedEventsTheUserKeepsAreBusy(showsAs: CalendarEvent.ShowsAs, isAllDay
     let context = try Fixtures.dayContext(day: 2, busyIntervals: source.busyIntervals(in: try monday()))
     let busyBlocks = context.blocks.filter { $0.availability == .busy }
 
+    // Each event stays its own block.
     #expect(busyBlocks.map(\.interval) == [
-        DateInterval(start: try Fixtures.november(2, hour: 10), end: try Fixtures.november(2, hour: 11)),
+        DateInterval(start: try Fixtures.november(2, hour: 10), duration: 20 * 60),
+        DateInterval(start: try Fixtures.november(2, hour: 10, minute: 20), duration: 20 * 60),
+        DateInterval(start: try Fixtures.november(2, hour: 10, minute: 40), duration: 20 * 60),
         DateInterval(start: try Fixtures.november(2, hour: 13), duration: 30 * 60),
     ])
-    #expect(busyBlocks.map(\.eventCount) == [3, 1])
+    #expect(busyBlocks.map(\.eventCount) == [1, 1, 1, 1])
 }
 
 @Test(arguments: [PermissionStatus.notDetermined, .denied])

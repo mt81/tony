@@ -2,6 +2,7 @@ import Foundation
 import Testing
 @testable import TonyCore
 
+/// The tasks that are due and fit the day, best score first. The energy budget then takes them in this order (see PlannerWeekTests).
 /// Days are days of November 2026: the 3rd is an office day, the 6th a home working day,
 /// the 7th a Saturday that is free all day at home.
 private func selectedNames(
@@ -12,7 +13,7 @@ private func selectedNames(
     conditions: DayConditions = DayConditions(),
     configuration: PlannerConfiguration? = nil
 ) throws -> [String] {
-    Planner.select(
+    Planner.candidates(
         tasks: tasks,
         completions: completions,
         context: try Fixtures.dayContext(day: day, status: status, conditions: conditions),
@@ -37,33 +38,20 @@ private func sixTasks() throws -> [TonyTask] {
     #expect(try selectedNames(tasks, day: 7) == ["Vacuum", "Call the bank"])
 }
 
-@Test func offStatusYieldsNone() throws {
-    #expect(try selectedNames(sixTasks(), status: .offDay).isEmpty)
-}
-
-@Test func deadlineTasksBypassTheCap() throws {
+@Test func deadlineTasksAreMarkedAndAllDueTasksAreCandidates() throws {
     let deadline = try Fixtures.task(7, "Tax return", rank: 9, cadence: nil, mustHappenBy: try Fixtures.november(8))
     let tasks = try sixTasks() + [deadline]
+    let candidates = Planner.candidates(
+        tasks: tasks,
+        completions: [],
+        context: try Fixtures.dayContext(day: 7),
+        now: try Fixtures.november(7, hour: 7),
+        calendar: Fixtures.calendar,
+        configuration: try Fixtures.configuration()
+    )
 
-    #expect(try selectedNames(tasks, status: .offDay) == ["Tax return"])
-    #expect(try selectedNames(tasks) == ["Tax return", "Task 1", "Task 2", "Task 3", "Task 4"])
-}
-
-@Test(arguments: [
-    (status: DayStatus.normal, expectedCount: 4),
-    (status: DayStatus.sick, expectedCount: 2),
-    (status: DayStatus.travelling, expectedCount: 2),
-    (status: DayStatus.offDay, expectedCount: 0),
-])
-func capacityCapsTheNumberOfTasks(status: DayStatus, expectedCount: Int) throws {
-    #expect(try selectedNames(sixTasks(), status: status).count == expectedCount)
-}
-
-@Test func capsComeFromTheConfiguration() throws {
-    var configuration = try Fixtures.configuration()
-    configuration.fullCapacityCap = 1
-
-    #expect(try selectedNames(sixTasks(), configuration: configuration) == ["Task 1"])
+    #expect(candidates.count == 7)
+    #expect(candidates.filter(\.hasDeadline).map(\.task.name) == ["Tax return"])
 }
 
 @Test func neglectOutweighsRank() throws {
@@ -79,15 +67,13 @@ func capacityCapsTheNumberOfTasks(status: DayStatus, expectedCount: Int) throws 
 @Test func goalPressureRisesAsTheWeekRunsOut() throws {
     let chore = try Fixtures.task(1, "Chore", rank: 0, cadence: .weekdays([.saturday]))
     let goal = try Fixtures.task(2, "Gym", rank: 3, cadence: .timesPerWeek(4))
-    var configuration = try Fixtures.configuration()
-    configuration.fullCapacityCap = 1
 
-    #expect(try selectedNames([chore, goal], day: 7, configuration: configuration) == ["Gym"])
+    #expect(try selectedNames([chore, goal], day: 7).first == "Gym")
 
     let threeSessions = try [2, 3, 4].map { day in
         Completion(id: UUID(), taskID: goal.id, date: try Fixtures.november(day), outcome: .done)
     }
-    #expect(try selectedNames([chore, goal], completions: threeSessions, day: 7, configuration: configuration) == ["Chore"])
+    #expect(try selectedNames([chore, goal], completions: threeSessions, day: 7).first == "Chore")
 }
 
 @Test func notTodayExcludesATaskUnlessItHasADeadline() throws {
@@ -118,16 +104,19 @@ func capacityCapsTheNumberOfTasks(status: DayStatus, expectedCount: Int) throws 
     #expect(try selectedNames(tasks, conditions: DayConditions()) == ["Run", "Haircut", "Walk"])
 }
 
+/// During work hours, active steps fit only the lunch break; background steps fit any time.
 @Test func activeStepsNeedFreeTimeAndBackgroundStepsFitWorkHours() throws {
     let duringWork = Requirements(windows: [.workday])
-    let active = Step(id: try Fixtures.identifier(100), name: "Vacuum", mode: .active, duration: 30 * 60)
+    let longerThanLunch = Step(id: try Fixtures.identifier(100), name: "Vacuum", mode: .active, duration: 90 * 60)
+    let duringLunch = Step(id: try Fixtures.identifier(300), name: "Call", mode: .active, duration: 30 * 60)
     let background = Step(id: try Fixtures.identifier(200), name: "Wash", mode: .background, duration: 30 * 60)
     let tasks = [
-        try Fixtures.task(1, "Vacuum", rank: 0, requirements: duringWork, steps: [active]),
+        try Fixtures.task(1, "Vacuum", rank: 0, requirements: duringWork, steps: [longerThanLunch]),
         try Fixtures.task(2, "Laundry", rank: 1, requirements: duringWork, steps: [background]),
+        try Fixtures.task(3, "Call the bank", rank: 2, requirements: duringWork, steps: [duringLunch]),
     ]
 
-    #expect(try selectedNames(tasks, day: 6) == ["Laundry"])
+    #expect(try selectedNames(tasks, day: 6) == ["Laundry", "Call the bank"])
 }
 
 @Test func stepsDoNotFitTheNightOrABlockThatIsTooShort() throws {

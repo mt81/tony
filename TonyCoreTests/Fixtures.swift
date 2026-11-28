@@ -113,3 +113,33 @@ extension Fixtures {
         try PlannerConfiguration.bundled()
     }
 }
+
+extension Fixtures {
+    /// The energy of the week starting on `day`, after the routine's nights and nothing else.
+    static func energy(
+        routine: Routine = routine(),
+        busyIntervals: [DateInterval] = [],
+        tasks: [TonyTask] = [],
+        completions: [Completion] = [],
+        day: Int,
+        dayCount: Int = 1
+    ) throws -> EnergyContext {
+        Planner.energyContext(
+            routine: routine,
+            busyIntervals: busyIntervals,
+            tasks: tasks,
+            completions: completions,
+            from: try november(day),
+            dayCount: dayCount,
+            calendar: calendar,
+            configuration: try configuration().energy
+        )
+    }
+}
+
+extension TimeInterval {
+    /// Steps are planned to the minute.
+    var roundedUpToTheMinute: TimeInterval {
+        (self / 60).rounded(.up) * 60
+    }
+}

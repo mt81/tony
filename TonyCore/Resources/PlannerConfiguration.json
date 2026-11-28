@@ -1,7 +1,4 @@
 {
-  "fullCapacityCap": 4,
-  "reducedCapacityCap": 2,
-  "offCapacityCap": 0,
   "rankWeight": 1,
   "neglectWeight": 1,
   "goalPressureWeight": 1,

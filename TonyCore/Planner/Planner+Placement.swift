@@ -1,44 +1,6 @@
 import Foundation
 
 extension Planner {
-    /// Plans the rest of the day from `now`. Nothing is placed before `now`, and steps done today are not placed again.
-    public static func plan(
-        tasks: [TonyTask],
-        completions: [Completion],
-        context: DayContext,
-        now: Date,
-        calendar: Calendar,
-        configuration: PlannerConfiguration
-    ) -> DayPlan {
-        let remainingContext = context.remaining(from: now)
-        let selected = select(
-            tasks: tasks,
-            completions: completions,
-            context: remainingContext,
-            now: now,
-            calendar: calendar,
-            configuration: configuration
-        )
-        let today = completions.filter { calendar.isDate($0.date, inSameDayAs: now) }
-
-        var items: [DayPlan.Item] = []
-        var occupied: [DateInterval] = []
-        for candidate in selected {
-            let placed = place(
-                candidate,
-                completions: today.filter { $0.taskID == candidate.task.id },
-                context: context,
-                remainingContext: remainingContext,
-                occupied: occupied,
-                now: now
-            )
-            let activeStepIDs = Set(candidate.task.steps.filter { $0.mode == .active }.map(\.id))
-            occupied += placed.filter { activeStepIDs.contains($0.stepID) }.map(\.interval)
-            items += placed
-        }
-        return DayPlan(items: items.sorted { ($0.interval.start, $0.stepID.uuidString) < ($1.interval.start, $1.stepID.uuidString) })
-    }
-
     /// The completions to record when the user answers an item. Plan again with them to get the new day.
     public static func completions(for action: PlanAction, on item: DayPlan.Item, of task: TonyTask, at now: Date) -> [Completion] {
         switch action {
@@ -54,22 +16,36 @@ extension Planner {
     }
 
     /// Places every remaining step of one task, or none of them when they cannot all fit in order.
-    private static func place(
+    /// A step lasts as long as `durations` says, or its own duration when it says nothing.
+    static func place(
         _ candidate: Candidate,
         completions: [Completion],
         context: DayContext,
         remainingContext: DayContext,
         occupied: [DateInterval],
-        now: Date
+        now: Date,
+        durations: [UUID: TimeInterval] = [:]
     ) -> [DayPlan.Item] {
         let task = candidate.task
         let steps = candidate.remainingSteps
+        let remainingIDs = Set(steps.map(\.id))
+        func duration(_ step: Step) -> TimeInterval {
+            durations[step.id] ?? step.duration
+        }
 
         func slots(for step: Step) -> [DateInterval] {
-            remainingContext.blocks
-                .filter { fits(step, of: task, in: $0, conditions: context.conditions) }
+            // Blocks next to each other in the same window are one slot: the lunch break does not stop a washing machine.
+            let fitting = remainingContext.blocks.filter { fits(step, of: task, in: $0, conditions: context.conditions, minimumDuration: 0) }
+            let joined = fitting.reduce(into: [(interval: DateInterval, window: Window)]()) { slots, block in
+                if let last = slots.last, last.window == block.window, last.interval.end == block.interval.start {
+                    slots[slots.count - 1].interval = DateInterval(start: last.interval.start, end: block.interval.end)
+                } else {
+                    slots.append((block.interval, block.window))
+                }
+            }
+            return joined
                 .flatMap { step.mode == .active ? $0.interval.subtracting(occupied) : [$0.interval] }
-                .filter { $0.duration >= step.duration }
+                .filter { $0.duration >= duration(step) }
         }
 
         // Backward: the latest start of each step that leaves room for the steps after it.
@@ -78,7 +54,7 @@ extension Planner {
         for (index, step) in steps.enumerated().reversed() {
             let latestStart = slots(for: step)
                 .compactMap { slot -> Date? in
-                    let start = min(slot.end, bound).addingTimeInterval(-step.duration)
+                    let start = min(slot.end, bound).addingTimeInterval(-duration(step))
                     return start >= slot.start ? start : nil
                 }
                 .max()
@@ -94,11 +70,11 @@ extension Planner {
         var cursor = now
         for step in task.steps {
             if let done = completions.last(where: { $0.stepID == step.id && $0.outcome == .done }) {
-                let runsOnItsOwn = step.mode == .background ? step.duration : 0
+                let runsOnItsOwn = step.mode == .background ? duration(step) : 0
                 cursor = max(cursor, done.date.addingTimeInterval(runsOnItsOwn + step.minimumGapToNextStep))
                 continue
             }
-            guard steps.contains(step), let latestStart = latestStarts[step.id] else { continue }
+            guard remainingIDs.contains(step.id), let latestStart = latestStarts[step.id] else { continue }
 
             let postponedUntil = completions
                 .last { $0.stepID == step.id && $0.outcome == .later }
@@ -108,12 +84,12 @@ extension Planner {
             let start = slots(for: step)
                 .compactMap { slot -> Date? in
                     let start = max(slot.start, notBefore)
-                    return start.addingTimeInterval(step.duration) <= slot.end ? start : nil
+                    return start.addingTimeInterval(duration(step)) <= slot.end ? start : nil
                 }
                 .min()
             guard let start, start <= latestStart else { return [] }
 
-            let interval = DateInterval(start: start, duration: step.duration)
+            let interval = DateInterval(start: start, duration: duration(step))
             items.append(
                 DayPlan.Item(
                     taskID: task.id,

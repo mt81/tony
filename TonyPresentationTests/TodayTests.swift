@@ -126,11 +126,12 @@ private func morningMeetings() throws -> [DateInterval] {
     day.clock.set(try Sample.november(10, hour: 14))
     let afternoon = await day.open()
 
-    #expect(morningItems.map(\.time) == ["8:00", "8:30"])
+    // The second task waits for the lunch break: before work, the first one leaves no room for it.
+    #expect(morningItems.map(\.time) == ["8:00", "12:30"])
     #expect(morningItems.map(\.now) == ["8:00 · a good moment to start", nil])
-    #expect(morningMeetings == ["10:00 3 meetings, back to back until 11:00"])
-    #expect(afternoon.taskItems.map(\.time) == ["17:00", "17:30"])
-    #expect(afternoon.taskItems.map(\.now) == [nil, nil])
+    #expect(morningMeetings == ["10:00 1 meeting until 10:20", "10:20 1 meeting until 10:40", "10:40 1 meeting until 11:00"])
+    #expect(afternoon.taskItems.first?.time == "17:00")
+    #expect(afternoon.taskItems.allSatisfy { $0.now == nil })
     #expect(afternoon.timeline.first?.item == .now(text: "Now"))
     #expect(afternoon.meetings.isEmpty)
 }
@@ -145,7 +146,7 @@ private func morningMeetings() throws -> [DateInterval] {
     await day.store.check(try day.items()[0])
 
     #expect(before.map(\.title) == ["Plants", "Vacuum"])
-    #expect(before.map(\.time) == ["8:00", "8:30"])
+    #expect(before.map(\.time) == ["8:00", "12:30"])
     #expect(viewModel.taskItems.map(\.title) == ["Vacuum"])
     #expect(viewModel.taskItems.map(\.time) == ["8:00"])
     #expect(doneBefore != .done(text: "Good job, today you already did Plants."))
@@ -189,7 +190,7 @@ private func morningMeetings() throws -> [DateInterval] {
 
     await day.store.postpone(try day.items()[0])
     #expect(viewModel.taskItems.map(\.title) == ["Vacuum", "Plants"])
-    #expect(viewModel.taskItems.map(\.time) == ["8:00", "17:00"])
+    #expect(viewModel.taskItems.map(\.time) == ["8:00", "12:30"])
 
     await day.store.refuse(try day.items()[0])
     #expect(viewModel.taskItems.map(\.title) == ["Plants"])
@@ -233,8 +234,10 @@ private func morningMeetings() throws -> [DateInterval] {
     #expect(service.requests.first?.plan == """
         Tuesday 10 November
         8:00 Plants. The first moment that fits.
-        8:30 Vacuum. The first moment that fits.
-        Busy from 10:00 to 11:00
+        12:30 Vacuum. The first moment that fits.
+        Busy from 10:00 to 10:20
+        Busy from 10:20 to 10:40
+        Busy from 10:40 to 11:00
         """)
     #expect(service.requests.first?.instructions.contains("Write in English") == true)
 }
@@ -263,7 +266,7 @@ private func morningMeetings() throws -> [DateInterval] {
     // Opening twice asks once. The new plan is asked twice: the answer still names Plants, now done, so it is retried, then dropped.
     #expect(first == "Les Plants d'abord, puis le Vacuum.")
     #expect(service.requests.count == 3)
-    #expect(service.requests.first?.plan == "mardi 10 novembre\n8:00 Plants. Le premier moment qui convient.\n8:30 Vacuum. Le premier moment qui convient.")
+    #expect(service.requests.first?.plan == "mardi 10 novembre\n8:00 Plants. Le premier moment qui convient.\n12:30 Vacuum. Le premier moment qui convient.")
     #expect(service.requests.last?.plan == "mardi 10 novembre\n8:00 Vacuum. Le premier moment qui convient.")
     #expect(day.viewModel(language: "fr_FR").briefing == "Une chose serait bien aujourd'hui : Vacuum.")
     #expect(service.requests.first?.instructions.contains("Write in French") == true)
@@ -416,7 +419,7 @@ private func morningMeetings() throws -> [DateInterval] {
     #expect(french.date == "mardi 10 novembre")
     #expect(String(french.headline.characters) == "Une journée légère")
     #expect(french.briefing == "2 choses seraient bien aujourd'hui : Plants et Vacuum. Il te reste 3 réunions aujourd'hui, la prochaine à 10:00.")
-    #expect(french.meetings == ["10:00 3 réunions à la suite jusqu'à 11:00"])
+    #expect(french.meetings == ["10:00 1 réunion jusqu'à 10:20", "10:20 1 réunion jusqu'à 10:40", "10:40 1 réunion jusqu'à 11:00"])
     #expect(french.taskItems[0].now == "8:00 · un bon moment pour commencer")
 }
 

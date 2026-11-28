@@ -73,7 +73,6 @@ func completionRoundTrips(outcome: Completion.Outcome) throws {
 @Test func contextDimensionsRoundTrip() throws {
     try expectRoundTrip(Location.allCases)
     try expectRoundTrip(Availability.allCases)
-    try expectRoundTrip(Capacity.allCases)
     try expectRoundTrip(Window.allCases)
     try expectRoundTrip(WeatherCondition.allCases)
 }

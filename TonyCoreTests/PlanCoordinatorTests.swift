@@ -168,13 +168,12 @@ private struct Setup {
     let setup = try Setup()
     await setup.coordinator.start()
 
-    await setup.coordinator.setStatus(.offDay)
-    #expect(try await setup.current().context.capacity == .off)
-    #expect(try await setup.current().plan.items.isEmpty)
+    await setup.coordinator.setStatus(.travelling)
+    #expect(try await setup.current().context.blocks.allSatisfy { $0.location == .away })
 
     setup.clock.set(try Fixtures.november(8, hour: 8))
     await setup.coordinator.refresh()
-    #expect(try await setup.current().context.capacity == .full)
+    #expect(try await setup.current().context.blocks.allSatisfy { $0.location == .home })
     #expect(try await setup.current().plan.items.count == 2)
 }
 

@@ -8,29 +8,8 @@ extension Planner {
         /// The task's steps that were not done today, in order.
         public var remainingSteps: [Step]
         public var score: Double
-        /// A task with a deadline is suggested whatever the capacity (D7).
-        public var bypassesCap: Bool
-    }
-
-    /// The tasks to suggest: every feasible deadline task, then the best-scored others up to the capacity cap.
-    public static func select(
-        tasks: [TonyTask],
-        completions: [Completion],
-        context: DayContext,
-        now: Date,
-        calendar: Calendar,
-        configuration: PlannerConfiguration
-    ) -> [Candidate] {
-        let ranked = candidates(
-            tasks: tasks,
-            completions: completions,
-            context: context,
-            now: now,
-            calendar: calendar,
-            configuration: configuration
-        )
-        let cap = configuration.cap(for: context.capacity)
-        return ranked.filter(\.bypassesCap) + ranked.filter { !$0.bypassesCap }.prefix(cap)
+        /// A task with a deadline is never dropped (D7).
+        public var hasDeadline: Bool
     }
 
     /// Due tasks that fit somewhere in the day, best score first.
@@ -66,14 +45,14 @@ extension Planner {
                     task: task,
                     remainingSteps: remainingSteps,
                     score: score(task, completions: completions, now: now, calendar: calendar, configuration: configuration),
-                    bypassesCap: hasDeadline
+                    hasDeadline: hasDeadline
                 )
             }
             .sorted { ($0.score, $1.task.rank, $0.task.id.uuidString) > ($1.score, $0.task.rank, $1.task.id.uuidString) }
     }
 
-    /// Whether the block meets the step's requirements and is long enough for it.
-    static func fits(_ step: Step, of task: TonyTask, in block: DayContext.Block, conditions: DayConditions) -> Bool {
+    /// Whether the block meets the step's requirements and is long enough for it, or for `minimumDuration` when given.
+    static func fits(_ step: Step, of task: TonyTask, in block: DayContext.Block, conditions: DayConditions, minimumDuration: TimeInterval? = nil) -> Bool {
         let requirements = task.requirements.merged(with: step.requirements)
 
         if let location = requirements.location, location != block.location {
@@ -92,7 +71,7 @@ extension Planner {
             case .partiallyAvailable: step.mode == .background
             case .busy: false
             }
-        return isAvailable && block.interval.duration >= step.duration
+        return isAvailable && block.interval.duration >= (minimumDuration ?? step.duration)
     }
 
     private static func score(

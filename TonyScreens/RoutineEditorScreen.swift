@@ -40,6 +40,16 @@ public struct RoutineEditorScreen: View {
                         Text(footer)
                     }
                 }
+                Section {
+                    TimePickerView(model.lunchStart)
+                    TimePickerView(model.lunchEnd)
+                } header: {
+                    Text(model.lunchHeader)
+                } footer: {
+                    if let footer = model.lunchFooter {
+                        Text(footer)
+                    }
+                }
                 Section(model.sleepHeader) {
                     TimePickerView(model.wakeTime)
                     TimePickerView(model.bedtime)

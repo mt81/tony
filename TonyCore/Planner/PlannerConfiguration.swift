@@ -2,10 +2,6 @@ import Foundation
 
 /// Every tunable value of the planner, read from `PlannerConfiguration.json` so it can be changed without touching code.
 public struct PlannerConfiguration: Codable, Sendable, Hashable {
-    public var fullCapacityCap: Int
-    public var reducedCapacityCap: Int
-    public var offCapacityCap: Int
-
     public var rankWeight: Double
     public var neglectWeight: Double
     public var goalPressureWeight: Double
@@ -20,13 +16,5 @@ public struct PlannerConfiguration: Codable, Sendable, Hashable {
             throw CocoaError(.fileNoSuchFile)
         }
         return try JSONDecoder().decode(PlannerConfiguration.self, from: Data(contentsOf: url))
-    }
-
-    public func cap(for capacity: Capacity) -> Int {
-        switch capacity {
-        case .full: fullCapacityCap
-        case .reduced: reducedCapacityCap
-        case .off: offCapacityCap
-        }
     }
 }

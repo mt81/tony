@@ -10,12 +10,6 @@ public enum Availability: String, Codable, Sendable, Hashable, CaseIterable {
     case busy
 }
 
-public enum Capacity: String, Codable, Sendable, Hashable, CaseIterable {
-    case full
-    case reduced
-    case off
-}
-
 public enum Window: String, Codable, Sendable, Hashable, CaseIterable {
     case morning
     case workday

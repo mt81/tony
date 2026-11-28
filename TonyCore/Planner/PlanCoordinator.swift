@@ -4,7 +4,9 @@ import Foundation
 public struct PlannedDay: Sendable, Hashable {
     public var plannedAt: Date
     public var context: DayContext
+    /// Today's plan, the first day of the week's.
     public var plan: DayPlan
+    public var week: WeekPlan
     public var tasks: [TonyTask]
     public var completions: [Completion]
 }
@@ -31,6 +33,9 @@ public actor PlanCoordinator {
     private let now: @Sendable () -> Date
     /// Nil when the shipped values cannot be read: then nothing is planned.
     private let configuration: PlannerConfiguration?
+
+    /// Today and the next 6 days.
+    static let dayCount = 7
 
     /// The latest plan; nil until the first one is ready.
     public private(set) var current: PlannedDay?
@@ -132,8 +137,9 @@ public actor PlanCoordinator {
             return
         }
         let routine = (try? await repository.routine()) ?? .standard
-        let dayInterval = calendar.dateInterval(of: .day, for: now) ?? DateInterval(start: today, duration: 86_400)
-        let busyIntervals = (try? await calendarSource.busyIntervals(in: dayInterval)) ?? []
+        let warmUpStart = calendar.date(byAdding: .day, value: -configuration.energy.warmUpDays, to: today) ?? today
+        let horizonEnd = calendar.date(byAdding: .day, value: Self.dayCount, to: today) ?? today
+        let busyIntervals = (try? await calendarSource.busyIntervals(in: DateInterval(start: warmUpStart, end: horizonEnd))) ?? []
         let weather: WeatherCondition? =
             if let place = routine.place, tasks.contains(where: \.needsWeather) {
                 await weatherSource.condition(on: now, at: place)
@@ -141,23 +147,44 @@ public actor PlanCoordinator {
                 nil
             }
 
-        let context = DayContext(
+        // Only today's weather and status are known.
+        let days = (0..<Self.dayCount).map { offset in
+            DayContext(
+                routine: routine,
+                busyIntervals: busyIntervals,
+                status: offset == 0 && status?.day == today ? status?.value ?? .normal : .normal,
+                conditions: DayConditions(weather: offset == 0 ? weather : nil),
+                day: calendar.date(byAdding: .day, value: offset, to: today) ?? today,
+                calendar: calendar
+            )
+        }
+        let energy = Planner.energyContext(
             routine: routine,
             busyIntervals: busyIntervals,
-            status: status?.day == today ? status?.value ?? .normal : .normal,
-            conditions: DayConditions(weather: weather),
-            day: now,
-            calendar: calendar
-        )
-        let plan = Planner.plan(
             tasks: tasks,
             completions: completions,
-            context: context,
+            from: today,
+            dayCount: Self.dayCount,
+            calendar: calendar,
+            configuration: configuration.energy
+        )
+        let week = Planner.planWeek(
+            tasks: tasks,
+            completions: completions,
+            days: days,
             now: now,
+            energy: energy,
             calendar: calendar,
             configuration: configuration
         )
-        let planned = PlannedDay(plannedAt: now, context: context, plan: plan, tasks: tasks, completions: completions)
+        let planned = PlannedDay(
+            plannedAt: now,
+            context: days[0],
+            plan: week.days.first?.plan ?? DayPlan(items: []),
+            week: week,
+            tasks: tasks,
+            completions: completions
+        )
         current = planned
         for subscriber in subscribers.values {
             subscriber.yield(planned)

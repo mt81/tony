@@ -75,6 +75,11 @@ public enum EnergyModel {
             }
             let hour = ((date.timeIntervalSince1970 + Double(offset)) / 3600).truncatingRemainder(dividingBy: 24)
             let rhythm = rhythm(atHour: hour, safte)
+            // Waking up starts the grogginess in that very minute.
+            if !load.asleep[minute] && state.isAsleep {
+                state.isAsleep = false
+                state.minutesAwake = 0
+            }
             charges.append(charge(state, rhythm: rhythm, safte))
 
             if load.asleep[minute] {
@@ -91,11 +96,11 @@ public enum EnergyModel {
                     state.reservoir += intensity
                     state.wakeIntensity = intensity
                 }
-                if debt > safte.capacityLossThreshold {
-                    state.capacity += safte.capacityLossRate * (1 - debt / safte.capacityLossThreshold)
-                } else {
-                    state.capacity += safte.capacityRecoveryRate * (safte.capacity - state.capacity)
-                }
+                // Eq. 10 of Hursh et al. 2004: both terms apply at every minute of sleep. The first lowers the capacity
+                // while the debt is above the threshold and raises it below; the second restores it slowly. Never above full.
+                state.capacity += safte.capacityLossRate * (1 - debt / safte.capacityLossThreshold)
+                    + safte.capacityRecoveryRate * (safte.capacity - state.capacity)
+                state.capacity = min(state.capacity, safte.capacity)
             } else {
                 if state.isAsleep {
                     state.isAsleep = false

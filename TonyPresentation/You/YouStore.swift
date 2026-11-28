@@ -70,6 +70,8 @@ public final class YouStore {
         switch field {
         case .workStart: state.editor?.routine.workStart = time
         case .workEnd: state.editor?.routine.workEnd = time
+        case .lunchStart: state.editor?.routine.lunchStart = time
+        case .lunchEnd: state.editor?.routine.lunchEnd = time
         case .wakeTime: state.editor?.routine.wakeTime = time
         case .bedtime: state.editor?.routine.bedtime = time
         }
@@ -94,7 +96,10 @@ public final class YouStore {
         guard state.editor?.reading == .inProgress else { return }
         state.editor?.reading = routine == nil ? .notUnderstood : .filled
         if var routine {
+            // The model reads neither the place nor lunch, so they stay as they were.
             routine.place = editor.routine.place
+            routine.lunchStart = editor.routine.lunchStart
+            routine.lunchEnd = editor.routine.lunchEnd
             state.editor?.routine = routine
         }
     }
