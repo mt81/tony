@@ -18,7 +18,8 @@ private struct Day {
         meetings: [CalendarEvent] = [],
         calendarAccess: FakePermissionProvider = FakePermissionProvider(status: .granted),
         languageService: (any LanguageService)? = nil,
-        language: String = "en_GB"
+        language: String = "en_GB",
+        flags: FeatureFlags = FeatureFlags(showsCharge: false)
     ) throws {
         let clock = TestClock(try Sample.november(10, hour: hour))
         self.clock = clock
@@ -39,6 +40,7 @@ private struct Day {
             catalog: FakeCatalog(),
             calendar: Sample.calendar,
             locale: Locale(identifier: language),
+            flags: flags,
             suggestionDelay: .zero
         )
     }
@@ -677,4 +679,32 @@ extension TodayViewModel {
 
     #expect(viewModel.yesterday != nil)
     #expect(viewModel.nextDays.isEmpty)
+}
+
+// MARK: Charge
+
+@MainActor
+@Test func withTheChargeFlagEachTaskShowsItsForecastChargeNextToItsTime() async throws {
+    let tasks = [try Sample.task(1, "Plants"), try Sample.task(2, "Gym")]
+    let shown = try Day(hour: 8, tasks: tasks, flags: FeatureFlags(showsCharge: true))
+    let hidden = try Day(hour: 8, tasks: tasks)
+
+    let withCharge = await shown.open()
+    let withoutCharge = await hidden.open()
+    let gym = try #require(try shown.items().last?.charge)
+    let percent = (gym / 100).formatted(.percent.precision(.fractionLength(0)).locale(Locale(identifier: "en_GB")))
+
+    let time = try #require(withoutCharge.taskItems.last?.time)
+    #expect(withCharge.taskItems.last?.time == "\(time) · \(percent)")
+    #expect(withCharge.taskItems.first?.now?.hasPrefix("8:00 · ") == true)
+    #expect(withCharge.taskItems.first?.now?.hasSuffix("% · a good moment to start") == true)
+    #expect(withoutCharge.taskItems.first?.now == "8:00 · a good moment to start")
+}
+
+@Test func theChargeShowsOnlyInDebugBuilds() {
+    #if DEBUG
+    #expect(FeatureFlags.local.showsCharge)
+    #else
+    #expect(!FeatureFlags.local.showsCharge)
+    #endif
 }

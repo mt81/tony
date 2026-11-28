@@ -159,7 +159,10 @@ public struct TodayViewModel {
                     )
                 }
             }
-            let time = item.interval.start.formatted(context.timeStyle)
+            var time = item.interval.start.formatted(context.timeStyle)
+            if store.flags.showsCharge, let charge = item.charge {
+                time += " · " + (charge / 100).formatted(.percent.precision(.fractionLength(0)).locale(locale))
+            }
             let taskItem = TimelineItemDataModel.TaskItem(
                 icon: task.icon,
                 time: time,

@@ -16,6 +16,7 @@ public final class TodayStore {
     private let calendar: Calendar
     /// The language of the briefing and of the catalogue's answers.
     private let locale: Locale
+    let flags: FeatureFlags
     /// How long typing must pause before the catalogue is asked.
     private let suggestionDelay: Duration
 
@@ -35,6 +36,7 @@ public final class TodayStore {
         languageService: (any LanguageService)? = nil,
         calendar: Calendar,
         locale: Locale,
+        flags: FeatureFlags = .local,
         suggestionDelay: Duration = .milliseconds(400)
     ) {
         self.coordinator = coordinator
@@ -45,6 +47,7 @@ public final class TodayStore {
         self.languageService = languageService
         self.calendar = calendar
         self.locale = locale
+        self.flags = flags
         self.suggestionDelay = suggestionDelay
     }
 
