@@ -72,6 +72,11 @@ private struct Day {
 }
 
 extension TodayViewModel {
+    /// The briefing's text, without its styles.
+    fileprivate var briefingText: String {
+        String(briefing.characters)
+    }
+
     fileprivate var taskItems: [TimelineItemDataModel.TaskItem] {
         timeline.compactMap { entry in
             if case .task(let item, _) = entry.item { item } else { nil }
@@ -247,7 +252,7 @@ private func morningMeetings() throws -> [CalendarEvent] {
 
     let viewModel = await day.open()
 
-    #expect(viewModel.briefing == "Start with the plants at 8:00, then the vacuum. Your meetings begin at 10:00.")
+    #expect(viewModel.briefingText == "Start with the plants at 8:00, then the vacuum. Your meetings begin at 10:00.")
     #expect(service.requests.count == 1)
     #expect(service.requests.first?.plan == """
         Tuesday 10 November
@@ -261,6 +266,19 @@ private func morningMeetings() throws -> [CalendarEvent] {
 }
 
 @MainActor
+@Test func theModelsMarkdownIsShownStyledNotAsSymbols() async throws {
+    let service = FakeLanguageService(briefing: "Start with **the plants** at 8:00, then *the vacuum*.")
+    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants"), try Sample.task(2, "Vacuum")], languageService: service)
+
+    let briefing = await day.open().briefing
+
+    #expect(String(briefing.characters) == "Start with the plants at 8:00, then the vacuum.")
+    let styled = briefing.runs.compactMap { run in run.inlinePresentationIntent.map { (String(briefing[run.range].characters), $0) } }
+    #expect(styled.map(\.0) == ["the plants", "the vacuum"])
+    #expect(styled.map(\.1) == [.stronglyEmphasized, .emphasized])
+}
+
+@MainActor
 @Test func aWordingThatNamesATimeOrATaskOutsideThePlanIsNotShown() async throws {
     let plants = try Sample.task(1, "Plants")
     let gym = try Sample.task(2, "Gym", kind: .goal, cadence: .timesPerWeek(1))
@@ -268,8 +286,8 @@ private func morningMeetings() throws -> [CalendarEvent] {
     let wrongTask = try Day(hour: 8, tasks: [plants, gym], languageService: FakeLanguageService(briefing: "Plants first, then the gym."))
     try await wrongTask.repository.save(try Sample.done(gym, day: 9))
 
-    #expect(await wrongTime.open().briefing == "One thing would be nice today: Plants.")
-    #expect(await wrongTask.open().briefing == "One thing would be nice today: Plants.")
+    #expect(await wrongTime.open().briefingText == "One thing would be nice today: Plants.")
+    #expect(await wrongTask.open().briefingText == "One thing would be nice today: Plants.")
 }
 
 @MainActor
@@ -277,7 +295,7 @@ private func morningMeetings() throws -> [CalendarEvent] {
     let service = FakeLanguageService(briefing: "Les Plants d'abord, puis le Vacuum.")
     let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants"), try Sample.task(2, "Vacuum")], languageService: service, language: "fr_FR")
 
-    let first = await day.open(language: "fr_FR").briefing
+    let first = await day.open(language: "fr_FR").briefingText
     _ = await day.open(language: "fr_FR")
     await day.store.check(try day.items()[0])
 
@@ -286,7 +304,7 @@ private func morningMeetings() throws -> [CalendarEvent] {
     #expect(service.requests.count == 3)
     #expect(service.requests.first?.plan == "mardi 10 novembre\n8:00 Plants. Le premier moment qui convient.\n12:30 Vacuum. Le premier moment qui convient.")
     #expect(service.requests.last?.plan == "mardi 10 novembre\n12:30 Vacuum. Le premier moment qui convient.")
-    #expect(day.viewModel(language: "fr_FR").briefing == "Une chose serait bien aujourd'hui : Vacuum.")
+    #expect(day.viewModel(language: "fr_FR").briefingText == "Une chose serait bien aujourd'hui : Vacuum.")
     #expect(service.requests.first?.instructions.contains("Write in French") == true)
 }
 
@@ -381,14 +399,14 @@ private func morningMeetings() throws -> [CalendarEvent] {
     let card = try #require(english.yesterday)
 
     #expect(String(english.headline.characters) == "Good morning")
-    #expect(english.briefing == "Before Tony plans today, 2 things from yesterday are still open.")
+    #expect(english.briefingText == "Before Tony plans today, 2 things from yesterday are still open.")
     #expect(english.timeline.isEmpty)
     #expect(card.title == "Yesterday")
     #expect(card.text == "Tick what got done.")
     #expect(card.items.map(\.title) == ["Plants", "Vacuum"])
     #expect(card.items.map(\.isOn) == [false, false])
     #expect(card.plan.title == "Plan today")
-    #expect(french.briefing == "Avant que Tony planifie aujourd’hui, 2 choses d’hier restent ouvertes.")
+    #expect(french.briefingText == "Avant que Tony planifie aujourd’hui, 2 choses d’hier restent ouvertes.")
     #expect(french.yesterday?.plan.title == "Planifier aujourd’hui")
 }
 
@@ -478,14 +496,14 @@ private func morningMeetings() throws -> [CalendarEvent] {
 
     #expect(english.date == "Tuesday 10 November")
     #expect(String(english.headline.characters) == "A light day")
-    #expect(english.briefing == "2 things would be nice today: Plants and Vacuum. You have 3 meetings left today, the next at 10:00.")
+    #expect(english.briefingText == "2 things would be nice today: Plants and Vacuum. You have 3 meetings left today, the next at 10:00.")
     #expect(!english.timeline.contains { $0.id == "now" })
     #expect(english.taskItems[0].now == "8:00 · a good moment to start")
     #expect(english.taskItems[0].reason == "The first moment that fits.")
     #expect(english.taskItems[0].check.title == "Mark Plants as done")
     #expect(french.date == "mardi 10 novembre")
     #expect(String(french.headline.characters) == "Une journée légère")
-    #expect(french.briefing == "2 choses seraient bien aujourd'hui : Plants et Vacuum. Il te reste 3 réunions aujourd'hui, la prochaine à 10:00.")
+    #expect(french.briefingText == "2 choses seraient bien aujourd'hui : Plants et Vacuum. Il te reste 3 réunions aujourd'hui, la prochaine à 10:00.")
     #expect(french.meetings == ["10:00 Daily scrum · Weekly sync · 1 de plus jusqu'à 11:00"])
     #expect(french.taskItems[0].now == "8:00 · un bon moment pour commencer")
 }
@@ -495,8 +513,8 @@ private func morningMeetings() throws -> [CalendarEvent] {
     let one = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")])
     let none = try Day(hour: 8, tasks: [])
 
-    #expect(await one.open().briefing == "One thing would be nice today: Plants.")
-    #expect(await none.open().briefing == "Nothing needs you today. Enjoy it.")
+    #expect(await one.open().briefingText == "One thing would be nice today: Plants.")
+    #expect(await none.open().briefingText == "Nothing needs you today. Enjoy it.")
     #expect(String(none.viewModel().headline.characters) == "A free day")
     #expect(none.viewModel().timeline.map(\.id) == ["now"])
 }

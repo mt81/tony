@@ -31,7 +31,7 @@ public struct TodayViewModel {
     /// The kind of day, its word emphasised: "A *light* day, Matteo".
     public var headline: AttributedString { Self.headline(store.state, context: context) }
     /// What Tony says about the day.
-    public var briefing: String { Self.briefing(store.state, context: context) }
+    public var briefing: AttributedString { Self.briefing(store.state, context: context) }
     /// Asks for the calendar while Tony cannot read it; nil once he can.
     public var calendar: CalendarCardDataModel? { Self.calendar(store.state, context: context, store: store) }
     /// Yesterday's tasks to tick; while they wait, there is no timeline.
@@ -69,8 +69,13 @@ public struct TodayViewModel {
         wording(state, context: context).headline
     }
 
-    static func briefing(_ state: TodayState, context: PresentationContext) -> String {
-        state.briefing.flatMap { $0.plan == state.planned?.plan ? $0.text : nil } ?? wording(state, context: context).briefing
+    /// The model's wording, its Markdown styled, while it words the plan on screen; otherwise the template.
+    static func briefing(_ state: TodayState, context: PresentationContext) -> AttributedString {
+        guard let worded = state.briefing, worded.plan == state.planned?.plan else {
+            return AttributedString(wording(state, context: context).briefing)
+        }
+        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+        return (try? AttributedString(markdown: worded.text, options: options)) ?? AttributedString(worded.text)
     }
 
     static func calendar(_ state: TodayState, context: PresentationContext, store: TodayStore) -> CalendarCardDataModel? {
