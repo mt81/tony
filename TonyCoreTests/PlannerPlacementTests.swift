@@ -55,13 +55,12 @@ private func time(_ hour: Int, _ minute: Int = 0) throws -> Date {
     let plan = try day.plan(at: 7)
     let fold = try #require(plan.items.last)
 
-    // Wash and dry run on their own; folding, an active step, takes longer than 15 minutes below full charge.
+    // Wash and dry run on their own; folding, an active step, takes as long as its charge makes it, to the minute.
     #expect(plan.items.map(\.stepID) == day.laundry.steps.map(\.id))
     #expect(plan.items.map(\.interval.start) == [try time(9), try time(11), try time(17)])
     #expect(plan.items.map(\.reason) == [.beforeBlock, .afterBlock, .needsEvening])
     #expect(plan.items.dropLast().map(\.interval.end) == [try time(9, 45), try time(12)])
-    #expect(fold.interval.duration > 15 * 60)
-    #expect(fold.interval.duration == EnergyModel.duration(of: 15 * 60, atCharge: try #require(fold.charge)).roundedUpToTheMinute)
+    #expect(fold.interval.duration == EnergyModel.duration(of: 15 * 60, atCharge: try #require(fold.charge), try Fixtures.configuration().energy).roundedToTheMinute)
     #expect(plan.items.allSatisfy { $0.charge != nil })
 }
 

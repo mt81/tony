@@ -138,10 +138,16 @@ func eachInputDrainsOrRechargesItsShare(_ drainCase: DrainCase) throws {
 
 // MARK: Speed
 
-@Test func lowChargeSlowsATask() {
-    #expect(EnergyModel.duration(of: 30 * 60, atCharge: 80) == 37.5 * 60)
-    #expect(EnergyModel.duration(of: 30 * 60, atCharge: 100) == 30 * 60)
-    #expect(EnergyModel.duration(of: 30 * 60, atCharge: 104) == 30 * 60)
+/// A 30-minute task: unchanged at full charge, barely longer at 50%, slower below 25%, up to 3× near 0%.
+@Test(arguments: [
+    (104.0, 30.0), (100, 30), (50, 30.4), (25, 34.9), (10, 52.1), (0, 90),
+])
+func lowChargeSlowsATaskExponentially(charge: Double, minutes: Double) throws {
+    let configuration = try Fixtures.configuration().energy
+
+    let duration = EnergyModel.duration(of: 30 * 60, atCharge: charge, configuration) / 60
+
+    #expect(abs(duration - minutes) < 0.05)
 }
 
 @Test func theShippedConfigurationReads() throws {

@@ -106,6 +106,10 @@ public struct EnergyConfiguration: Codable, Sendable, Hashable {
     public var breakMinimumMinutes: Double
     public var breakMaximumMinutes: Double
     public var walkRecharge: Double
+    /// A step takes up to 1 + this times longer as the charge nears 0%, growing exponentially; barely at all at 50%.
+    public var maximumSlowdown: Double
+    /// The charge, in %, over which the slowdown shrinks by e: smaller keeps it near 0% longer.
+    public var slowdownScale: Double
     /// The nap the rest question proposes.
     public var restMinutes: Double
     /// Days of the routine simulated before the first day, from a full reservoir.

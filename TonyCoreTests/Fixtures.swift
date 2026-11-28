@@ -137,8 +137,8 @@ extension Fixtures {
 
 extension TimeInterval {
     /// Steps are planned to the minute.
-    var roundedUpToTheMinute: TimeInterval {
-        (self / 60).rounded(.up) * 60
+    var roundedToTheMinute: TimeInterval {
+        (self / 60).rounded() * 60
     }
 }
 

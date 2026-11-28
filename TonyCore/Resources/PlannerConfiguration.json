@@ -41,6 +41,8 @@
     "breakMinimumMinutes": 5,
     "breakMaximumMinutes": 15,
     "walkRecharge": 7,
+    "maximumSlowdown": 2,
+    "slowdownScale": 10,
     "restMinutes": 20,
     "warmUpDays": 7
   }

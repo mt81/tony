@@ -41,7 +41,8 @@ extension Planner {
                 remainingContext: remainingContext,
                 occupied: occupied,
                 now: from,
-                forecast: forecast()
+                forecast: forecast(),
+                configuration: configuration.energy
             )
             items += placed
             occupied += placed.filter { isActive($0, in: tasks) }.map(\.interval)
@@ -84,7 +85,7 @@ extension Planner {
                 score: 0,
                 hasDeadline: task.mustHappenBy != nil
             )
-            return placeAtTheirSpeed(candidate, completions: todays, context: context, remainingContext: remainingContext, occupied: occupied, now: from, forecast: forecast)
+            return placeAtTheirSpeed(candidate, completions: todays, context: context, remainingContext: remainingContext, occupied: occupied, now: from, forecast: forecast, configuration: configuration.energy)
         }
         var inAnyWindow = task
         inAnyWindow.requirements.windows = []

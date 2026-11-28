@@ -206,7 +206,8 @@ extension Planner {
                 remainingContext: remainingContext,
                 occupied: occupied,
                 now: from,
-                forecast: current
+                forecast: current,
+                configuration: configuration.energy
             )
             guard let last = placed.last else { continue }
             let stepActivities = placed.compactMap { item in
@@ -250,7 +251,7 @@ extension Planner {
         return WeekPlan.Day(date: dayInterval.start, plan: DayPlan(items: items, rests: rests))
     }
 
-    /// Places the task's steps at the speed of the charge they start with: a step takes its duration ÷ the charge, to the minute.
+    /// Places the task's steps at the speed of the charge they start with, to the minute.
     static func placeAtTheirSpeed(
         _ candidate: Candidate,
         completions: [Completion],
@@ -258,20 +259,21 @@ extension Planner {
         remainingContext: DayContext,
         occupied: [DateInterval],
         now: Date,
-        forecast: EnergyForecast
+        forecast: EnergyForecast,
+        configuration: EnergyConfiguration
     ) -> [DayPlan.Item] {
         let atFullSpeed = place(candidate, completions: completions, context: context, remainingContext: remainingContext, occupied: occupied, now: now)
         var durations: [UUID: TimeInterval] = [:]
         for item in atFullSpeed {
             guard let step = candidate.task.steps.first(where: { $0.id == item.stepID }), step.mode == .active else { continue }
-            durations[step.id] = stretched(step.duration, atCharge: forecast.charge(at: item.interval.start))
+            durations[step.id] = stretched(step.duration, atCharge: forecast.charge(at: item.interval.start), configuration)
         }
         let atTheirSpeed = place(candidate, completions: completions, context: context, remainingContext: remainingContext, occupied: occupied, now: now, durations: durations)
         return atTheirSpeed.isEmpty ? atFullSpeed : atTheirSpeed
     }
 
-    private static func stretched(_ duration: TimeInterval, atCharge charge: Double?) -> TimeInterval {
-        (EnergyModel.duration(of: duration, atCharge: charge ?? 100) / 60).rounded(.up) * 60
+    private static func stretched(_ duration: TimeInterval, atCharge charge: Double?, _ configuration: EnergyConfiguration) -> TimeInterval {
+        (EnergyModel.duration(of: duration, atCharge: charge ?? 100, configuration) / 60).rounded() * 60
     }
 
     /// The later day with the lightest load on which the task is still due, fits, and meets its deadline; nil when there is none.
@@ -366,7 +368,7 @@ extension Planner {
                 return EnergyActivity(kind: activityKind(of: otherStep, in: otherTask), interval: other.interval)
             }
             let napped = forecast(others + [EnergyActivity(kind: .nap, interval: nap)])
-            let duration = stretched(step.duration, atCharge: napped.charge(at: item.interval.start))
+            let duration = stretched(step.duration, atCharge: napped.charge(at: item.interval.start), configuration)
             let rested = forecast(others + [
                 EnergyActivity(kind: .nap, interval: nap),
                 EnergyActivity(kind: activityKind(of: step, in: task), interval: DateInterval(start: item.interval.start, duration: duration)),

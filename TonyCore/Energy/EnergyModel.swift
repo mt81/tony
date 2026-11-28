@@ -115,9 +115,13 @@ public enum EnergyModel {
         return EnergyForecast(start: start, charges: charges, asleep: load.asleep, end: state)
     }
 
-    /// How long a step takes at this charge: the charge is the share of normal speed, never above it.
-    public static func duration(of base: TimeInterval, atCharge charge: Double) -> TimeInterval {
-        base * 100 / min(max(charge, 1), 100)
+    /// How long a step takes at this charge: its duration at 100% and above, up to 1 + the maximum slowdown times it at 0%.
+    public static func duration(of base: TimeInterval, atCharge charge: Double, _ configuration: EnergyConfiguration) -> TimeInterval {
+        let charge = min(max(charge, 0), 100)
+        let scale = configuration.slowdownScale
+        // Shifted so that the slowdown is exactly 0 at 100%.
+        let share = (exp(-charge / scale) - exp(-100 / scale)) / (1 - exp(-100 / scale))
+        return base * (1 + configuration.maximumSlowdown * share)
     }
 
     /// The time of day rhythm, c(t): highest around 20:00, a dip around 14:00, lowest around 4:00.
