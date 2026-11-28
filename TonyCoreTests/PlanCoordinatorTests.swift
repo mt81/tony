@@ -532,3 +532,15 @@ private func plannedToday(_ taskID: UUID, in planned: PlannedDay) -> [DayPlan.It
     #expect(planned.completions.contains { $0.taskID == task.id && $0.stepID == nil && $0.outcome == .done && $0.date == now })
     #expect(planned.completions.contains { $0.taskID == task.id && $0.stepID == task.steps[0].id && $0.outcome == .done && $0.date == now })
 }
+
+@Test func doneFromTheTasksListCountsTheTaskDoneNowEvenBeforeTheFirstPlan() async throws {
+    let setup = try Setup()
+    let task = setup.tasks[1]
+
+    try await setup.coordinator.markDone(task.id)
+
+    let now = try Fixtures.november(7, hour: 8)
+    let completions = await setup.repository.completions()
+    #expect(completions.contains { $0.taskID == task.id && $0.stepID == nil && $0.outcome == .done && $0.date == now })
+    #expect(completions.contains { $0.taskID == task.id && $0.stepID == task.steps[0].id && $0.outcome == .done && $0.date == now })
+}

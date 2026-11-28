@@ -85,6 +85,13 @@ private func dataModel(_ state: TasksFeature.State, language: String = "en") thr
     #expect(TasksFeature.reduce(&state, .editor(.nameChanged("Laundry"))) == [.editor(.suggestSteps(forName: "Laundry"))])
 }
 
+@Test func swipingRightMarksTheTaskDone() throws {
+    var state = try loadedState()
+    let id = state.tasks[0].id
+
+    #expect(TasksFeature.reduce(&state, .doneTapped(id: id)) == [.markDone(id: id)])
+}
+
 // MARK: Data model
 
 @MainActor
@@ -154,11 +161,13 @@ private func dataModel(_ state: TasksFeature.State, language: String = "en") thr
     let row = model.sections[0].rows[1]
 
     model.onAppear.execute()
+    row.done.action.execute()
     row.delete.action.execute()
     model.sections[0].move.execute(Move(source: [0], destination: 2))
 
     #expect(sent.actions == [
         .appeared,
+        .doneTapped(id: row.id),
         .deleteTapped(id: row.id),
         .moved(kind: .recurring, from: [0], to: 2),
     ])
@@ -297,7 +306,36 @@ private func dataModel(_ state: TasksFeature.State, language: String = "en") thr
     #expect(try dataModel(state).0.alert == nil)
 }
 
+@MainActor
+@Test func eachRowCanBeMarkedDoneOrDeletedInTheUsersLanguage() throws {
+    let english = try dataModel(try loadedState()).0.sections[0].rows[0]
+    let french = try dataModel(try loadedState(), language: "fr").0.sections[0].rows[0]
+
+    #expect(english.done.title == "Done")
+    #expect(english.done.systemImage == "checkmark")
+    #expect(english.delete.title == "Delete")
+    #expect(english.delete.role == .destructive)
+    #expect(french.done.title == "Fait")
+    #expect(french.delete.title == "Supprimer")
+}
+
 // MARK: Effects
+
+@MainActor
+@Test func markingDoneCountsEveryStepDoneNowAndReloads() async throws {
+    let task = try Sample.task(1, "Laundry")
+    let now = try Sample.november(10, hour: 9)
+    let repository = FakeRepository(tasks: [task])
+    let coordinator = PlanCoordinator(repository: repository, calendarSource: FakeCalendarSource(), weatherSource: FakeWeatherSource(), calendar: Sample.calendar) { now }
+    let environment = TasksFeature.Environment(repository: repository, catalog: nil, locale: Locale(identifier: "en"), calendar: Sample.calendar, coordinator: coordinator)
+
+    let action = await TasksFeature.run(.markDone(id: task.id), in: environment)
+
+    let completions = await repository.completions()
+    #expect(completions.contains { $0.taskID == task.id && $0.stepID == nil && $0.outcome == .done && $0.date == now })
+    #expect(completions.contains { $0.taskID == task.id && $0.stepID == task.steps[0].id && $0.outcome == .done && $0.date == now })
+    #expect(action == .loaded(tasks: [task], completions: completions))
+}
 
 @MainActor
 @Test func savingStoresTheTaskAndReloads() async throws {

@@ -23,6 +23,7 @@ public enum TasksFeature: Feature {
         case rowTapped(id: UUID, now: Date)
         case moved(kind: TonyTask.Kind, from: IndexSet, to: Int)
         case deleteTapped(id: UUID)
+        case doneTapped(id: UUID)
         case editor(TaskEditor.Action)
         case editorCancelled
         case editorSaved
@@ -33,6 +34,7 @@ public enum TasksFeature: Feature {
         case load
         case save(TonyTask)
         case delete(id: UUID)
+        case markDone(id: UUID)
         case reorder([UUID])
         case editor(TaskEditor.Effect)
     }
@@ -84,6 +86,8 @@ public enum TasksFeature: Feature {
         case .deleteTapped(let id):
             state.tasks.removeAll { $0.id == id }
             return [.delete(id: id)]
+        case .doneTapped(let id):
+            return [.markDone(id: id)]
         case .editor(let editorAction):
             guard var editor = state.editor else { break }
             let effects = TaskEditor.reduce(&editor, editorAction)
@@ -121,6 +125,14 @@ public enum TasksFeature: Feature {
             return await change(repository, coordinator: environment.coordinator) { try await repository.save(task) }
         case .delete(let id):
             return await change(repository, coordinator: environment.coordinator) { try await repository.deleteTask(id: id) }
+        case .markDone(let id):
+            guard let coordinator = environment.coordinator else { return nil }
+            do {
+                try await coordinator.markDone(id)
+            } catch {
+                return .failed
+            }
+            return await load(from: repository)
         case .reorder(let orderedIDs):
             return await change(repository, coordinator: environment.coordinator) { try await repository.reorderTasks(orderedIDs) }
         case .editor(.suggestSteps(let name)):

@@ -9,6 +9,12 @@ final class TasksTabUITests: XCTestCase {
     }
 
     @MainActor
+    func testSwipingRightMarksATaskDoneAndLeftDeletesIt() {
+        continueAfterFailure = false
+        TasksScreen().runSwipes()
+    }
+
+    @MainActor
     func testNewTaskGetsItsStepsFromTheCatalogue() {
         continueAfterFailure = false
         TasksScreen().runCatalogueSuggestion()
@@ -60,6 +66,27 @@ struct TasksScreen {
         XCTAssertFalse(row("UITest Beta").exists)
 
         delete("UITest Gamma")
+    }
+
+    func runSwipes() {
+        openTasks()
+        deleteLeftovers()
+        tapAdd()
+        compose("UITest Swipe every 3 days")
+        app.buttons["saveTask"].tap()
+        XCTAssertTrue(row("UITest Swipe").waitForExistence(timeout: 5))
+        // The row reads as one element, its status chip included.
+        let due = app.buttons.matching(NSPredicate(format: "identifier == 'task-UITest Swipe' AND label CONTAINS 'Today'")).firstMatch
+        XCTAssertTrue(due.exists)
+
+        row("UITest Swipe").swipeRight()
+        app.buttons["Done"].firstMatch.tap()
+        let done = app.buttons.matching(NSPredicate(format: "identifier == 'task-UITest Swipe' AND label CONTAINS 'In 3 days'")).firstMatch
+        XCTAssertTrue(done.waitForExistence(timeout: 5))
+
+        row("UITest Swipe").swipeLeft()
+        app.buttons["Delete"].firstMatch.tap()
+        XCTAssertTrue(row("UITest Swipe").waitForNonExistence(timeout: 5))
     }
 
     func runCatalogueSuggestion() {

@@ -28,6 +28,8 @@ public struct TaskRowDataModel: Identifiable {
     public var isNeglected: Bool
     public var accessibilityIdentifier: String
     public var open: any Executable<Void>
+    /// Counts the task done now.
+    public var done: ButtonDataModel
     public var delete: ButtonDataModel
 }
 
@@ -103,6 +105,7 @@ extension TaskRowDataModel: Equatable {
             && lhs.status == rhs.status
             && lhs.isNeglected == rhs.isNeglected
             && lhs.accessibilityIdentifier == rhs.accessibilityIdentifier
+            && lhs.done == rhs.done
             && lhs.delete == rhs.delete
             && lhs.open.isEqual(to: rhs.open)
     }

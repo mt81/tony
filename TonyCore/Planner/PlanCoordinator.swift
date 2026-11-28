@@ -131,7 +131,7 @@ public actor PlanCoordinator {
 
     /// Counts the task done now, every step not done yet, and takes it off today's plan.
     public func markDone(_ taskID: UUID) async throws {
-        guard let task = current?.tasks.first(where: { $0.id == taskID }) else { return }
+        guard let task = try await repository.tasks().first(where: { $0.id == taskID }) else { return }
         let date = now()
         let doneStepIDs = Set(
             try await repository.completions()
