@@ -62,6 +62,8 @@ public enum TimelineItemDataModel: Equatable {
     case now(text: String)
     case task(TaskItem, isLast: Bool)
     case meetings(time: String, title: String, detail: String)
+    /// A later day: the day as its time and its tasks as its title.
+    case day(time: String, title: String, isLast: Bool)
 }
 
 @MemberwiseInit(.public)

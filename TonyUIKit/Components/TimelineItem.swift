@@ -55,6 +55,10 @@ public struct TimelineItem: View {
         case .task(let item, _):
             checkButton(item)
                 .frame(height: item.now == nil ? nil : TonySize.nowMarkerHeight)
+        case .day:
+            ring(TonyColor.ring)
+                .padding(.top, TonySpacing.textGap)
+                .accessibilityHidden(true)
         case .meetings:
             Circle()
                 .fill(TonyColor.ink)
@@ -121,6 +125,13 @@ public struct TimelineItem: View {
                         .accessibilityIdentifier(ifPresent: action.accessibilityIdentifier)
                 }
             }
+        case .day(let time, let title, _):
+            VStack(alignment: .leading, spacing: TonySpacing.textGap) {
+                Text(time).tonyText(.labelSmall)
+                Text(title).tonyText(.labelLarge)
+            }
+            .foregroundStyle(TonyColor.ink)
+            .accessibilityElement(children: .combine)
         case .meetings(let time, let title, let detail):
             VStack(alignment: .leading, spacing: TonySpacing.hairline) {
                 Text(time).tonyText(.labelSmall)
@@ -143,7 +154,10 @@ public struct TimelineItem: View {
     }
 
     private var isLast: Bool {
-        if case .task(_, let isLast) = model { isLast } else { false }
+        switch model {
+        case .task(_, let isLast), .day(_, _, let isLast): isLast
+        default: false
+        }
     }
 }
 
@@ -176,6 +190,15 @@ public struct TimelineItem: View {
                 TimelineItem(items[index])
             }
         }
+    }
+    .tonyPreview()
+}
+
+#Preview("Timeline, next days") {
+    VStack(spacing: 0) {
+        TimelineItem(.day(time: "Thursday", title: "Meal prep · Gym", isLast: false))
+        TimelineItem(.day(time: "Friday", title: "Bed sheets", isLast: false))
+        TimelineItem(.day(time: "Sunday", title: "Nothing planned", isLast: true))
     }
     .tonyPreview()
 }

@@ -19,6 +19,7 @@ public struct TodayScreen: View {
                 TodayCalendar(viewModel: viewModel)
                 TodayYesterday(viewModel: viewModel)
                 TodayTimeline(viewModel: viewModel)
+                TodayNextDays(viewModel: viewModel)
                 TodayTiles(viewModel: viewModel)
             }
             .padding(.horizontal, TonySpacing.page)
@@ -110,6 +111,26 @@ private struct TodayTimeline: View {
                     }
                 }
             }
+        }
+    }
+}
+
+private struct TodayNextDays: View {
+    let viewModel: TodayViewModel
+
+    var body: some View {
+        let days = viewModel.nextDays
+        if !days.isEmpty {
+            VStack(alignment: .leading, spacing: TonySpacing.large) {
+                TodaySectionTitle(title: viewModel.nextDaysTitle)
+                VStack(spacing: 0) {
+                    ForEach(days) { entry in
+                        TimelineItem(entry.item)
+                    }
+                }
+            }
+            .padding(TonySpacing.page)
+            .glassCard(cornerRadius: TonyRadius.panel)
         }
     }
 }

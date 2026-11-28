@@ -2209,6 +2209,22 @@
         }
       }
     },
+    "Next days" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next days"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les jours suivants"
+          }
+        }
+      }
+    },
     "No date" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2357,6 +2373,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien ne t'attend aujourd'hui. Profites-en."
+          }
+        }
+      }
+    },
+    "Nothing planned" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing planned"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien de prévu"
           }
         }
       }

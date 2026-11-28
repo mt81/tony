@@ -620,3 +620,61 @@ private func dayWithGymOnSaturday() async throws -> (day: Day, plants: TonyTask,
     #expect(viewModel.addExisting == nil)
     #expect(viewModel.taskItems.map(\.title) == before)
 }
+
+// MARK: Next days
+
+extension TodayViewModel {
+    fileprivate var days: [(time: String, title: String)] {
+        nextDays.compactMap { entry in
+            if case .day(let time, let title, _) = entry.item { (time, title) } else { nil }
+        }
+    }
+}
+
+@MainActor
+@Test func nextDaysListTheSixDaysAfterTodayWithTheirTasks() async throws {
+    let (day, _, _) = try await dayWithGymOnSaturday()
+    let viewModel = await day.open()
+
+    #expect(viewModel.nextDaysTitle == "Next days")
+    #expect(viewModel.days.map(\.time) == ["Wednesday", "Thursday", "Friday", "Saturday", "Sunday", "Monday"])
+    #expect(viewModel.days.map(\.title) == ["Nothing planned", "Nothing planned", "Nothing planned", "Gym", "Plants", "Nothing planned"])
+    #expect(viewModel.nextDays.last.map { if case .day(_, _, let isLast) = $0.item { isLast } else { false } } == true)
+}
+
+@MainActor
+@Test func nextDaysSpeakFrench() async throws {
+    let (day, _, _) = try await dayWithGymOnSaturday()
+    _ = await day.open()
+
+    let french = day.viewModel(language: "fr_FR")
+
+    #expect(french.nextDaysTitle == "Les jours suivants")
+    #expect(french.days.first?.time == "mercredi")
+    #expect(french.days.first?.title == "Rien de prévu")
+}
+
+@MainActor
+@Test func aDayWithSeveralTasksJoinsTheirNames() async throws {
+    let plants = try Sample.task(1, "Plants")
+    let gym = try Sample.task(2, "Gym")
+    let day = try Day(hour: 8, tasks: [plants, gym])
+    try await day.repository.save(try Sample.done(plants, day: 9))
+    try await day.repository.save(try Sample.done(gym, day: 9))
+
+    let viewModel = await day.open()
+
+    #expect(viewModel.days.first { $0.time == "Saturday" }?.title == "Plants · Gym")
+}
+
+@MainActor
+@Test func noNextDaysWhileYesterdaysListWaits() async throws {
+    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")])
+    _ = await day.open()
+    day.clock.set(try Sample.november(11, hour: 8))
+
+    let viewModel = await day.open()
+
+    #expect(viewModel.yesterday != nil)
+    #expect(viewModel.nextDays.isEmpty)
+}

@@ -38,6 +38,9 @@ public struct TodayViewModel {
     public var yesterday: YesterdayCardDataModel? { Self.yesterday(store.state, context: context, store: store) }
     public var timelineTitle: String { localized("Your day", context.locale) }
     public var timeline: [TimelineEntry] { Self.timeline(store.state, context: context, store: store) }
+    public var nextDaysTitle: String { localized("Next days", context.locale) }
+    /// The 6 days after today, each with its tasks; empty while yesterday's list waits.
+    public var nextDays: [TimelineEntry] { Self.nextDays(store.state, context: context) }
     public var tilesTitle: String { localized("How things are", context.locale) }
     public var tiles: [IdentifiedTile] { Self.tiles(store.state, context: context) }
     /// The task form, while a task is being added.
@@ -183,6 +186,23 @@ public struct TodayViewModel {
             timeline[last].item = .task(item, isLast: true)
         }
         return timeline
+    }
+
+    static func nextDays(_ state: TodayState, context: PresentationContext) -> [TimelineEntry] {
+        guard let planned = state.planned, planned.unchecked.isEmpty else { return [] }
+        let locale = context.locale
+        let days = Array(planned.week.days.dropFirst())
+        return days.enumerated().map { index, day in
+            var names: [String] = []
+            for item in day.plan.items {
+                if let task = planned.tasks.first(where: { $0.id == item.taskID }), !names.contains(task.name) {
+                    names.append(task.name)
+                }
+            }
+            let time = day.date.formatted(Date.FormatStyle(timeZone: context.calendar.timeZone).weekday(.wide).locale(locale))
+            let title = names.isEmpty ? localized("Nothing planned", locale) : names.joined(separator: " · ")
+            return TimelineEntry(id: "day-\(day.date.timeIntervalSinceReferenceDate)", item: .day(time: time, title: title, isLast: index == days.count - 1))
+        }
     }
 
     /// Yesterday's tasks to tick before today is planned; nil once there are none.
