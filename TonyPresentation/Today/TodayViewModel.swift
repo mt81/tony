@@ -43,6 +43,10 @@ public struct TodayViewModel {
     /// The task form, while a task is being added.
     public var editor: TaskEditorDataModel? { Self.editor(store.state, context: context, store: store) }
     public var alert: AlertDataModel? { Self.alert(store.state, context: context, store: store) }
+    /// The + : a new task, or an existing one added to today.
+    public var add: FloatingMenuDataModel { Self.add(store.state, context: context, store: store) }
+    /// The sheet that adds an existing task to today, while it is open.
+    public var addExisting: AddToTodayDataModel? { Self.addExisting(store.state, context: context, store: store) }
 
     public var dismissEditor: any Executable<Void> {
         Action(id: "cancel_editing") { [store] _ in store.cancelEditing() }
@@ -248,6 +252,84 @@ public struct TodayViewModel {
             dismiss: ButtonDataModel(
                 title: localized("OK", locale),
                 action: Action(id: "dismiss_alert") { _ in store.dismissAlert() }
+            )
+        )
+    }
+
+    static func add(_ state: TodayState, context: PresentationContext, store: TodayStore) -> FloatingMenuDataModel {
+        let locale = context.locale
+        return FloatingMenuDataModel(
+            title: localized("Add a task", locale),
+            systemImage: "plus",
+            items: [
+                ButtonDataModel(
+                    title: localized("New task", locale),
+                    systemImage: "plus",
+                    accessibilityIdentifier: "addNewTask",
+                    action: Action(id: "new_task", parameters: context.now) { now, _ in store.startAdding(id: UUID(), stepID: UUID(), now: now) }
+                ),
+                ButtonDataModel(
+                    title: localized("Add an existing task", locale),
+                    systemImage: "list.bullet",
+                    accessibilityIdentifier: "addExistingTask",
+                    action: Action(id: "add_existing") { _ in store.openAddExisting() }
+                ),
+            ],
+            accessibilityIdentifier: "addTask"
+        )
+    }
+
+    /// The tasks not planned today first, each with the next day it is planned on, then those already today, with their time.
+    static func addExisting(_ state: TodayState, context: PresentationContext, store: TodayStore) -> AddToTodayDataModel? {
+        guard let search = state.addingSearch else { return nil }
+        let locale = context.locale
+        let planned = state.planned
+        let todayItems = planned?.plan.items ?? []
+        let laterDays = planned?.week.days.dropFirst() ?? []
+        let tasks = (planned?.tasks ?? [])
+            .filter { search.isEmpty || $0.name.range(of: search, options: [.caseInsensitive, .diacriticInsensitive], locale: locale) != nil }
+            .sorted { $0.rank < $1.rank }
+
+        func row(_ task: TonyTask, chip: String?) -> TaskPickRowDataModel {
+            TaskPickRowDataModel(
+                id: task.id,
+                icon: task.icon,
+                title: task.name,
+                subtitle: TaskSummary(task: task, completions: planned?.completions ?? [], context: context).subtitle,
+                chip: chip.map { ChipDataModel(title: $0) },
+                pick: ButtonDataModel(
+                    title: localized("Add \(task.name) to today", locale),
+                    accessibilityIdentifier: "addToToday-\(task.name)",
+                    action: Action(id: "pick_existing", parameters: task.id) { taskID, _ in store.pickExisting(taskID) }
+                )
+            )
+        }
+        let notToday = tasks.filter { task in !todayItems.contains { $0.taskID == task.id } }.map { task in
+            let nextDay = laterDays.first { $0.plan.items.contains { $0.taskID == task.id } }
+            return row(task, chip: nextDay.map { $0.date.formatted(Date.FormatStyle(timeZone: context.calendar.timeZone).weekday(.wide).locale(locale)) })
+        }
+        let today = tasks.compactMap { task in
+            todayItems.first { $0.taskID == task.id }.map { row(task, chip: $0.interval.start.formatted(context.timeStyle)) }
+        }
+        let sections = [
+            TaskPickSectionDataModel(id: "notToday", title: localized("Not planned today", locale), rows: notToday),
+            TaskPickSectionDataModel(id: "today", title: localized("Already today", locale), rows: today),
+        ]
+        return AddToTodayDataModel(
+            title: localized("Add to today", locale),
+            search: TextFieldDataModel(
+                title: localized("Search", locale),
+                text: search,
+                prompt: localized("Search", locale),
+                accessibilityIdentifier: "addToTodaySearch",
+                onChange: Action(id: "search_existing") { text in store.searchExisting(text) }
+            ),
+            sections: sections.filter { !$0.rows.isEmpty },
+            close: ButtonDataModel(
+                title: localized("Close", locale),
+                systemImage: "xmark",
+                accessibilityIdentifier: "closeAddToToday",
+                action: Action(id: "close_add_existing") { _ in store.closeAddExisting() }
             )
         )
     }

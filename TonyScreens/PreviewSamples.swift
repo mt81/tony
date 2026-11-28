@@ -232,5 +232,35 @@ enum PreviewSamples {
             onAppear: Action(id: "preview") { _ in }
         )
     }
+
+    static func addToToday() -> AddToTodayDataModel {
+        func row(_ icon: String, _ title: String, _ subtitle: String, _ chip: String) -> TaskPickRowDataModel {
+            TaskPickRowDataModel(
+                id: UUID(),
+                icon: icon,
+                title: title,
+                subtitle: subtitle,
+                chip: ChipDataModel(title: chip),
+                pick: ButtonDataModel(title: "Add \(title) to today", action: Action(id: "preview") { _ in })
+            )
+        }
+        return AddToTodayDataModel(
+            title: "Add to today",
+            search: TextFieldDataModel(title: "Search", text: "", onChange: Action(id: "preview") { _ in }),
+            sections: [
+                TaskPickSectionDataModel(
+                    id: "notToday",
+                    title: "Not planned today",
+                    rows: [
+                        row("🥗", "Meal prep", "Every Sunday", "Thursday"),
+                        row("🛏️", "Bed sheets", "Every 2 weeks", "Friday"),
+                        row("🛒", "Groceries", "2 times a week", "Saturday"),
+                    ]
+                ),
+                TaskPickSectionDataModel(id: "today", title: "Already today", rows: [row("🪴", "Water the plants", "Every 5 days", "3:30")]),
+            ],
+            close: ButtonDataModel(title: "Close", systemImage: "xmark", action: Action(id: "preview") { _ in })
+        )
+    }
 }
 #endif

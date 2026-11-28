@@ -25,9 +25,15 @@ public struct TodayScreen: View {
             .padding(.bottom, TonySpacing.section)
         }
         .background { PageBackground() }
+        .floatingMenu(viewModel.add)
         .task { await viewModel.load() }
         .sheet(item: Binding(get: { viewModel.editor }, set: { if $0 == nil { viewModel.dismissEditor.execute() } })) { editor in
             TaskEditorScreen(editor)
+        }
+        .sheet(isPresented: Binding(get: { viewModel.addExisting != nil }, set: { if !$0 { viewModel.addExisting?.close.action.execute() } })) {
+            if let addExisting = viewModel.addExisting {
+                AddToTodayScreen(addExisting)
+            }
         }
         .alert(viewModel.alert)
     }

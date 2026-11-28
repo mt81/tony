@@ -22,6 +22,7 @@ final class YouTabUITests: XCTestCase {
         XCTAssertTrue(headline.label.hasSuffix(", UITest Name"))
 
         tasks.tapAdd()
+        app.buttons["addNewTask"].firstMatch.tap()
         tasks.compose(taskName)
         app.buttons["saveTask"].tap()
 

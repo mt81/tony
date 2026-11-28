@@ -517,3 +517,106 @@ private func morningMeetings() throws -> [CalendarEvent] {
     #expect(viewModel.tiles.map(\.tile.detail) == ["8 days since last time", "0 of 4 this week", "In 4 days"])
     #expect(viewModel.tiles.map(\.tile.isNeglected) == [true, true, false])
 }
+
+// MARK: Add to today
+
+/// Plants is due today; the gym was done yesterday, so it comes back on Saturday 14 November.
+@MainActor
+private func dayWithGymOnSaturday() async throws -> (day: Day, plants: TonyTask, gym: TonyTask) {
+    let plants = try Sample.task(1, "Plants")
+    let gym = try Sample.task(2, "Gym")
+    let day = try Day(hour: 8, tasks: [plants, gym])
+    try await day.repository.save(try Sample.done(gym, day: 9))
+    return (day, plants, gym)
+}
+
+@MainActor
+@Test func plusOffersANewTaskOrAnExistingOneInBothLanguages() async throws {
+    let day = try Day(hour: 8, tasks: [])
+    let english = await day.open()
+    let french = day.viewModel(language: "fr_FR")
+
+    #expect(english.add.items.map(\.title) == ["New task", "Add an existing task"])
+    #expect(french.add.items.map(\.title) == ["Nouvelle tâche", "Ajouter une tâche existante"])
+}
+
+@MainActor
+@Test func newTaskOpensTheComposer() async throws {
+    let day = try Day(hour: 8, tasks: [])
+    let viewModel = await day.open()
+
+    viewModel.add.items[0].action.execute()
+
+    #expect(viewModel.editor?.title == "New task")
+}
+
+@MainActor
+@Test func addAnExistingTaskListsTheTasksNotPlannedTodayFirstWithTheirNextDay() async throws {
+    let (day, _, _) = try await dayWithGymOnSaturday()
+    let viewModel = await day.open()
+
+    viewModel.add.items[1].action.execute()
+    let sheet = try #require(viewModel.addExisting)
+
+    #expect(sheet.title == "Add to today")
+    #expect(sheet.sections.map(\.title) == ["Not planned today", "Already today"])
+    #expect(sheet.sections.map { $0.rows.map(\.title) } == [["Gym"], ["Plants"]])
+    #expect(sheet.sections[0].rows[0].chip?.title == "Saturday")
+    #expect(sheet.sections[1].rows[0].chip?.title == "8:00")
+    #expect(sheet.sections[0].rows[0].subtitle == "Every 5 days after last time")
+}
+
+@MainActor
+@Test func addAnExistingTaskSpeaksFrench() async throws {
+    let (day, _, _) = try await dayWithGymOnSaturday()
+    await day.open().add.items[1].action.execute()
+
+    let sheet = try #require(day.viewModel(language: "fr_FR").addExisting)
+
+    #expect(sheet.title == "Ajouter à aujourd’hui")
+    #expect(sheet.sections.map(\.title) == ["Pas prévues aujourd’hui", "Déjà aujourd’hui"])
+    #expect(sheet.sections[0].rows[0].chip?.title == "samedi")
+}
+
+@MainActor
+@Test func searchKeepsTheTasksWhoseNameMatchesIgnoringCaseAndAccents() async throws {
+    let (day, _, _) = try await dayWithGymOnSaturday()
+    let viewModel = await day.open()
+    viewModel.add.items[1].action.execute()
+
+    try #require(viewModel.addExisting).search.onChange.execute("GŸ")
+
+    let sheet = try #require(viewModel.addExisting)
+    #expect(sheet.search.text == "GŸ")
+    #expect(sheet.sections.map(\.title) == ["Not planned today"])
+    #expect(sheet.sections.flatMap(\.rows).map(\.title) == ["Gym"])
+}
+
+@MainActor
+@Test func pickingATaskPutsItInTodayAndClosesTheSheet() async throws {
+    let (day, _, gym) = try await dayWithGymOnSaturday()
+    let viewModel = await day.open()
+    viewModel.add.items[1].action.execute()
+
+    let row = try #require(viewModel.addExisting?.sections.first?.rows.first)
+    row.pick.action.execute()
+    await day.store.settle()
+
+    #expect(row.pick.title == "Add Gym to today")
+    #expect(viewModel.addExisting == nil)
+    #expect(viewModel.taskItems.map(\.title).contains("Gym"))
+    #expect(day.store.state.planned?.week.days.dropFirst().contains { $0.plan.items.contains { $0.taskID == gym.id } } == false)
+}
+
+@MainActor
+@Test func closingTheSheetAddsNothing() async throws {
+    let (day, _, _) = try await dayWithGymOnSaturday()
+    let viewModel = await day.open()
+    let before = viewModel.taskItems.map(\.title)
+    viewModel.add.items[1].action.execute()
+
+    try #require(viewModel.addExisting).close.action.execute()
+
+    #expect(viewModel.addExisting == nil)
+    #expect(viewModel.taskItems.map(\.title) == before)
+}

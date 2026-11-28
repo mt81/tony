@@ -148,3 +148,41 @@ public struct CalendarCardDataModel: Equatable {
 public enum Illustration: Sendable, CaseIterable {
     case tony
 }
+
+/// The floating + when it opens a menu of ways to add.
+@MemberwiseInit(.public)
+public struct FloatingMenuDataModel: Equatable {
+    /// The VoiceOver label of the +.
+    public var title: String
+    public var systemImage: String
+    public var items: [ButtonDataModel]
+    public var accessibilityIdentifier: String? = nil
+}
+
+/// A task to pick from a list: icon, name, cadence line and a chip, the whole row a button.
+@MemberwiseInit(.public)
+public struct TaskPickRowDataModel: Identifiable, Equatable {
+    public var id: UUID
+    public var icon: String
+    public var title: String
+    public var subtitle: String
+    public var chip: ChipDataModel?
+    /// Its title is the row's VoiceOver label.
+    public var pick: ButtonDataModel
+}
+
+@MemberwiseInit(.public)
+public struct TaskPickSectionDataModel: Identifiable, Equatable {
+    public var id: String
+    public var title: String
+    public var rows: [TaskPickRowDataModel]
+}
+
+/// The sheet that adds an existing task to today: a search field and the tasks, by section.
+@MemberwiseInit(.public)
+public struct AddToTodayDataModel: Equatable {
+    public var title: String
+    public var search: TextFieldDataModel
+    public var sections: [TaskPickSectionDataModel]
+    public var close: ButtonDataModel
+}

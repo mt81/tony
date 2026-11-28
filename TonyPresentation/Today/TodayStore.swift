@@ -21,6 +21,8 @@ public final class TodayStore {
 
     /// The task form's latest lookup. A new one cancels it.
     private(set) var editorWork: Task<Void, Never>?
+    /// The latest task added from the sheet, until it is planned.
+    private(set) var addingWork: Task<Void, Never>?
     /// The plan the model is wording, so that it is asked once per plan.
     private var wordingPlan: DayPlan?
 
@@ -106,6 +108,36 @@ public final class TodayStore {
     /// Opens the task form on the composer.
     public func startAdding(id: UUID, stepID: UUID, now: Date) {
         state.editor = .newTask(id: id, stepID: stepID, now: now)
+    }
+
+    func openAddExisting() {
+        state.addingSearch = ""
+    }
+
+    func searchExisting(_ text: String) {
+        state.addingSearch = text
+    }
+
+    func closeAddExisting() {
+        state.addingSearch = nil
+    }
+
+    /// Closes the sheet and puts the task in today's plan.
+    func pickExisting(_ taskID: UUID) {
+        state.addingSearch = nil
+        addingWork = Task { [weak self] in
+            await self?.addToToday(taskID)
+        }
+    }
+
+    /// Waits until the task picked last is in today's plan.
+    func settle() async {
+        await addingWork?.value
+    }
+
+    private func addToToday(_ taskID: UUID) async {
+        await coordinator.addToToday(taskID)
+        await show(await coordinator.current)
     }
 
     func edit(_ action: TaskEditor.Action) {

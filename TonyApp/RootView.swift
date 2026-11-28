@@ -17,7 +17,6 @@ struct RootView: View {
             Tab(value: RootTab.today) {
                 if let stores {
                     StoreView(now: stores.now, dataModel: { TodayViewModel(store: stores.today, context: $0) }, content: TodayScreen.init)
-                        .floatingButton(add)
                 } else {
                     unavailable
                 }
@@ -79,20 +78,15 @@ struct RootView: View {
         stores.map { PermissionViewModel(store: $0.permissions, context: PresentationContext(now: $0.now(), calendar: calendar, locale: locale)) }
     }
 
-    /// The + beside the tabs adds a task where the user is: on Today, or on Tasks from anywhere else.
+    /// The + of the other tabs adds a task on Tasks; Today has its own, with a menu.
     private var add: ButtonDataModel {
         ButtonDataModel(title: String(localized: "Add a task"), systemImage: "plus", action: Action(id: "addTask") { _ in addTask() })
     }
 
     private func addTask() {
         guard let stores else { return }
-        let now = stores.now()
-        if selection == .today {
-            stores.today.startAdding(id: UUID(), stepID: UUID(), now: now)
-        } else {
-            selection = .tasks
-            stores.tasks.send(.addTapped(id: UUID(), stepID: UUID(), now: now))
-        }
+        selection = .tasks
+        stores.tasks.send(.addTapped(id: UUID(), stepID: UUID(), now: stores.now()))
     }
 
     private var unavailable: some View {

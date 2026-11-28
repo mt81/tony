@@ -334,6 +334,22 @@
         }
       }
     },
+    "Add %@ to today" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add %@ to today"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter %@ à aujourd’hui"
+          }
+        }
+      }
+    },
     "Add a sub task" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -347,6 +363,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajouter une sous-tâche"
+          }
+        }
+      }
+    },
+    "Add a task" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a task"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter une tâche"
+          }
+        }
+      }
+    },
+    "Add an existing task" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add an existing task"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter une tâche existante"
+          }
+        }
+      }
+    },
+    "Add to today" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to today"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter à aujourd’hui"
           }
         }
       }
@@ -381,6 +445,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Autoriser l’accès au calendrier"
+          }
+        }
+      }
+    },
+    "Already today" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already today"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déjà aujourd’hui"
           }
         }
       }
@@ -2214,6 +2294,22 @@
         }
       }
     },
+    "Not planned today" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not planned today"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas prévues aujourd’hui"
+          }
+        }
+      }
+    },
     "Not today" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2545,6 +2641,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Planification"
+          }
+        }
+      }
+    },
+    "Search" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechercher"
           }
         }
       }

@@ -14,11 +14,7 @@ public struct FloatingButton: View {
         Button {
             model.action.execute()
         } label: {
-            Image(systemName: model.systemImage ?? "plus")
-                .tonyText(.heading)
-                .foregroundStyle(TonyColor.onCta)
-                .frame(width: diameter, height: diameter)
-                .glassEffect(.regular.tint(TonyColor.cta).interactive(), in: .circle)
+            FloatingLabel(systemImage: model.systemImage ?? "plus", diameter: diameter)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(model.title)
@@ -31,7 +27,55 @@ public struct FloatingButton: View {
     }
 }
 
+/// The + when it opens a menu of ways to add, such as a new task or an existing one.
+public struct FloatingMenu: View {
+    private let model: FloatingMenuDataModel
+    @ScaledMetric(relativeTo: .title2) private var diameter = TonySize.floatingButton
+
+    public init(_ model: FloatingMenuDataModel) {
+        self.model = model
+    }
+
+    public var body: some View {
+        Menu {
+            ForEach(model.items.indices, id: \.self) { index in
+                ButtonView(model.items[index])
+            }
+        } label: {
+            FloatingLabel(systemImage: model.systemImage, diameter: diameter)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(model.title)
+        .accessibilityIdentifier(ifPresent: model.accessibilityIdentifier)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .accessibilityShowsLargeContentViewer {
+            Label(model.title, systemImage: model.systemImage)
+        }
+    }
+}
+
+private struct FloatingLabel: View {
+    let systemImage: String
+    let diameter: CGFloat
+
+    var body: some View {
+        Image(systemName: systemImage)
+            .tonyText(.heading)
+            .foregroundStyle(TonyColor.onCta)
+            .frame(width: diameter, height: diameter)
+            .glassEffect(.regular.tint(TonyColor.cta).interactive(), in: .circle)
+    }
+}
+
 extension View {
+    /// Floats the menu at the bottom trailing corner, above the tab bar, like the floating button.
+    public func floatingMenu(_ model: FloatingMenuDataModel) -> some View {
+        safeAreaInset(edge: .bottom, alignment: .trailing) {
+            FloatingMenu(model)
+                .padding([.trailing, .bottom], TonySpacing.page)
+        }
+    }
+
     /// Floats the button at the bottom trailing corner, above the tab bar. Scrolled content can scroll out from under it.
     public func floatingButton(_ model: ButtonDataModel) -> some View {
         safeAreaInset(edge: .bottom, alignment: .trailing) {
@@ -45,6 +89,13 @@ extension View {
 #Preview("Floating button") {
     TonyColor.canvas
         .floatingButton(ButtonDataModel(title: "Add a task", systemImage: "plus", action: Action(id: "preview") { _ in }))
+        .tonyPreview(padding: 0)
+}
+
+#Preview("Floating menu") {
+    let items = ["New task", "Add an existing task"].map { ButtonDataModel(title: $0, action: Action(id: "preview") { _ in }) }
+    TonyColor.canvas
+        .floatingMenu(FloatingMenuDataModel(title: "Add a task", systemImage: "plus", items: items))
         .tonyPreview(padding: 0)
 }
 #endif
