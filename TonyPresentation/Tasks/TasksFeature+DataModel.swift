@@ -71,6 +71,11 @@ extension TasksFeature {
                     isNeglected: summary.isNeglected,
                     accessibilityIdentifier: "task-\(task.name)",
                     open: TonyUIModels.Action(id: "rowTapped", parameters: task.id) { id, _ in send(.rowTapped(id: id, now: Date())) },
+                    done: ButtonDataModel(
+                        title: localized("Done", locale),
+                        systemImage: "checkmark",
+                        action: TonyUIModels.Action(id: "doneTapped", parameters: Action.doneTapped(id: task.id)) { action, _ in send(action) }
+                    ),
                     delete: ButtonDataModel(
                         title: localized("Delete", locale),
                         role: .destructive,

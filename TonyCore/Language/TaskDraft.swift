@@ -12,6 +12,8 @@ public struct TaskDraft: Sendable, Hashable {
     /// The parts of a task done in several steps, in order; empty for a task done in one go.
     public var subtasks: [StepTemplate] = []
     public var deadline: Date? = nil
+    /// The effort the sentence makes clear; the rest is left to the catalogue.
+    public var effort: EffortReading = EffortReading()
 
     public var kind: TonyTask.Kind {
         TonyTask.Kind(cadence: cadence)
@@ -31,6 +33,7 @@ public struct TaskReading: Sendable, Hashable {
     public var subtasks: [StepTemplate] = []
     /// The day it must happen by, as calendar fields; nil when it has none.
     public var deadline: DateComponents? = nil
+    public var effort: EffortReading = EffortReading()
 }
 
 extension TonyTask.Kind {
@@ -69,17 +72,16 @@ public enum TaskSentenceParser {
            let start = firstDay(matching: scheduleStart, onOrAfter: today, calendar: calendar) {
             cadence = .interval(interval, countedFrom: .schedule(from: start))
         }
-        var requirements = reading.requirements
-        requirements.costsMoney = false
         let subtasks = reading.subtasks.filter(isSensible)
 
         return TaskDraft(
             name: reading.name.trimmingCharacters(in: .whitespacesAndNewlines),
             icon: emoji(reading.icon),
             cadence: cadence,
-            requirements: requirements,
+            requirements: reading.requirements,
             subtasks: subtasks.count > 1 ? subtasks : [],
-            deadline: reading.deadline.flatMap { firstDay(matching: $0, onOrAfter: today, calendar: calendar) }
+            deadline: reading.deadline.flatMap { firstDay(matching: $0, onOrAfter: today, calendar: calendar) },
+            effort: reading.effort
         )
     }
 

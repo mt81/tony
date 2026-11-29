@@ -77,7 +77,7 @@ struct AppStores {
         )
         tasks = Store(
             state: TasksFeature.State(),
-            environment: TasksFeature.Environment(repository: repository, catalog: catalog, languageService: languageService, locale: .current, calendar: .current)
+            environment: TasksFeature.Environment(repository: repository, catalog: catalog, languageService: languageService, locale: .current, calendar: .current, coordinator: coordinator)
         )
         you = YouStore(
             repository: repository,

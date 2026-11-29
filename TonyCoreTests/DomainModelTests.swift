@@ -63,6 +63,7 @@ func completionRoundTrips(outcome: Completion.Outcome) throws {
     try expectRoundTrip(preference)
 }
 
+/// Also saved with the budget flag, which is no longer read.
 @Test func requirementsSavedBeforeNeededWeatherReadAsAnyWeather() throws {
     let saved = Data(#"{"windows":["morning"],"avoidedWeather":["rain"],"costsMoney":false}"#.utf8)
 
@@ -72,7 +73,36 @@ func completionRoundTrips(outcome: Completion.Outcome) throws {
 @Test func contextDimensionsRoundTrip() throws {
     try expectRoundTrip(Location.allCases)
     try expectRoundTrip(Availability.allCases)
-    try expectRoundTrip(Capacity.allCases)
     try expectRoundTrip(Window.allCases)
     try expectRoundTrip(WeatherCondition.allCases)
+}
+
+@Test func aTaskSavedBeforeEffortExistedReadsWithTheDefaultEffort() throws {
+    var task = try Fixtures.laundry()
+    task.effort = Effort(physical: .hard, mental: .demanding, feeling: .stressful)
+    var saved = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(task)) as? [String: Any])
+    saved["effort"] = nil
+
+    let read = try JSONDecoder().decode(TonyTask.self, from: JSONSerialization.data(withJSONObject: saved))
+
+    #expect(read.effort == Effort())
+    try expectRoundTrip(task)
+}
+
+@Test func aStepsOwnEffortWinsOverItsTasks() throws {
+    var task = try Fixtures.laundry()
+    task.effort = Effort(physical: .light, mental: .none, feeling: .tedious)
+    task.steps[0].effort = Effort(physical: .moderate, mental: .none, feeling: .neutral)
+
+    #expect(task.effort(of: task.steps[0]) == Effort(physical: .moderate, mental: .none, feeling: .neutral))
+    #expect(task.effort(of: task.steps[1]) == task.effort)
+}
+
+@Test func whatWasReadFillsTheEffortAndTheFallbackTheRest() {
+    let read = EffortReading(feeling: .enjoyable)
+    let catalogue = Effort(physical: .moderate, mental: .none, feeling: .tedious)
+
+    #expect(read.filling(catalogue) == Effort(physical: .moderate, mental: .none, feeling: .enjoyable))
+    #expect(EffortReading().isEmpty)
+    #expect(!read.isEmpty)
 }

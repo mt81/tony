@@ -93,16 +93,56 @@ enum Fixtures {
         day: Int,
         routine: Routine = routine(),
         busyIntervals: [DateInterval] = [],
-        status: DayStatus = .normal,
         conditions: DayConditions = DayConditions()
     ) throws -> DayContext {
         DayContext(
             routine: routine,
             busyIntervals: busyIntervals,
-            status: status,
             conditions: conditions,
             day: try november(day),
             calendar: calendar
         )
     }
+}
+
+extension Fixtures {
+    /// The values shipped with the app.
+    static func configuration() throws -> PlannerConfiguration {
+        try PlannerConfiguration.bundled()
+    }
+}
+
+extension Fixtures {
+    /// The energy of the week starting on `day`, after the routine's nights and nothing else.
+    static func energy(
+        routine: Routine = routine(),
+        busyIntervals: [DateInterval] = [],
+        tasks: [TonyTask] = [],
+        completions: [Completion] = [],
+        day: Int,
+        dayCount: Int = 1
+    ) throws -> EnergyContext {
+        Planner.energyContext(
+            routine: routine,
+            busyIntervals: busyIntervals,
+            tasks: tasks,
+            completions: completions,
+            from: try november(day),
+            dayCount: dayCount,
+            calendar: calendar,
+            configuration: try configuration().energy
+        )
+    }
+}
+
+extension TimeInterval {
+    /// Steps are planned to the minute.
+    var roundedToTheMinute: TimeInterval {
+        (self / 60).rounded() * 60
+    }
+}
+
+extension Tag {
+    /// The rule comes from what the code does where the spec is silent: Matteo verifies it before it counts as spec.
+    @Tag static var toVerify: Self
 }

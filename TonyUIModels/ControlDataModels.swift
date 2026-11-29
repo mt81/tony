@@ -157,6 +157,9 @@ extension TimePickerDataModel: Equatable {
 @MemberwiseInit(.public)
 public struct AlertDataModel: Equatable {
     public var title: String
+    public var message: String? = nil
+    /// Buttons shown before the dismiss button.
+    public var actions: [ButtonDataModel] = []
     public var dismiss: ButtonDataModel
 }
 

@@ -28,6 +28,8 @@ public struct TaskRowDataModel: Identifiable {
     public var isNeglected: Bool
     public var accessibilityIdentifier: String
     public var open: any Executable<Void>
+    /// Counts the task done now.
+    public var done: ButtonDataModel
     public var delete: ButtonDataModel
 }
 
@@ -36,7 +38,8 @@ public enum TimelineItemDataModel: Equatable {
     @MemberwiseInit(.public)
     public struct TaskItem: Equatable {
         public var icon: String
-        public var time: String
+        /// Nil for a task whose planned time has passed: it waits just before now.
+        public var time: String?
         public var title: String
         public var reason: String
         public var actions: [ButtonDataModel] = []
@@ -49,11 +52,21 @@ public enum TimelineItemDataModel: Equatable {
         public var accessibilityIdentifier: String? = nil
     }
 
-    /// What is already done today, above the rest of the day.
-    case done(text: String)
+    /// A step done or a meeting over, dimmed with a checkmark.
+    @MemberwiseInit(.public)
+    public struct PastItem: Equatable {
+        public var time: String
+        public var title: String
+        /// The title and that it is done or over.
+        public var accessibilityLabel: String
+    }
+
+    case past(PastItem)
     case now(text: String)
     case task(TaskItem, isLast: Bool)
     case meetings(time: String, title: String, detail: String)
+    /// A later day: the day as its time and its tasks as its title.
+    case day(time: String, title: String, isLast: Bool)
 }
 
 @MemberwiseInit(.public)
@@ -93,6 +106,7 @@ extension TaskRowDataModel: Equatable {
             && lhs.status == rhs.status
             && lhs.isNeglected == rhs.isNeglected
             && lhs.accessibilityIdentifier == rhs.accessibilityIdentifier
+            && lhs.done == rhs.done
             && lhs.delete == rhs.delete
             && lhs.open.isEqual(to: rhs.open)
     }
@@ -118,6 +132,15 @@ public struct ComposerDataModel: Equatable {
     public var isSending: Bool
 }
 
+/// Yesterday's tasks that were not checked off, to tick, and the button that plans today.
+@MemberwiseInit(.public)
+public struct YesterdayCardDataModel: Equatable {
+    public var title: String
+    public var text: String
+    public var items: [ToggleDataModel]
+    public var plan: ButtonDataModel
+}
+
 /// Where calendar access stands, and the button that asks for it, if any.
 @MemberwiseInit(.public)
 public struct CalendarCardDataModel: Equatable {
@@ -130,4 +153,42 @@ public struct CalendarCardDataModel: Equatable {
 /// A large drawing that says what a screen is about.
 public enum Illustration: Sendable, CaseIterable {
     case tony
+}
+
+/// The floating + when it opens a menu of ways to add.
+@MemberwiseInit(.public)
+public struct FloatingMenuDataModel: Equatable {
+    /// The VoiceOver label of the +.
+    public var title: String
+    public var systemImage: String
+    public var items: [ButtonDataModel]
+    public var accessibilityIdentifier: String? = nil
+}
+
+/// A task to pick from a list: icon, name, cadence line and a chip, the whole row a button.
+@MemberwiseInit(.public)
+public struct TaskPickRowDataModel: Identifiable, Equatable {
+    public var id: UUID
+    public var icon: String
+    public var title: String
+    public var subtitle: String
+    public var chip: ChipDataModel?
+    /// Its title is the row's VoiceOver label.
+    public var pick: ButtonDataModel
+}
+
+@MemberwiseInit(.public)
+public struct TaskPickSectionDataModel: Identifiable, Equatable {
+    public var id: String
+    public var title: String
+    public var rows: [TaskPickRowDataModel]
+}
+
+/// The sheet that adds an existing task to today: a search field and the tasks, by section.
+@MemberwiseInit(.public)
+public struct AddToTodayDataModel: Equatable {
+    public var title: String
+    public var search: TextFieldDataModel
+    public var sections: [TaskPickSectionDataModel]
+    public var close: ButtonDataModel
 }

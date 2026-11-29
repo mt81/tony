@@ -33,6 +33,11 @@ public struct RoutineEditorDataModel: Identifiable, Equatable {
     public var workEnd: TimePickerDataModel
     /// Says what is wrong with the work hours; nil when they are fine.
     public var workFooter: String?
+    public var lunchHeader: String
+    public var lunchStart: TimePickerDataModel
+    public var lunchEnd: TimePickerDataModel
+    /// Says what is wrong with the lunch break; nil when it is fine.
+    public var lunchFooter: String?
     public var sleepHeader: String
     public var wakeTime: TimePickerDataModel
     public var bedtime: TimePickerDataModel

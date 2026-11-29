@@ -1,19 +1,26 @@
 import Foundation
 import MemberwiseInit
 
-/// The user's calendars, as far as planning needs them: when they are busy, never what the events are about.
-/// Access is asked through the calendar's `PermissionProvider`.
+/// The user's calendars, as far as planning and the timeline need them: when the user is busy, and the events' titles,
+/// never their place or people (D15). Access is asked through the calendar's `PermissionProvider`.
 public protocol CalendarSource: Sendable {
-    /// Busy time inside the interval, across all calendars. Empty when access is not granted.
-    func busyIntervals(in interval: DateInterval) async throws -> [DateInterval]
+    /// The events that touch the interval, across all calendars. Empty when access is not granted.
+    func events(in interval: DateInterval) async throws -> [CalendarEvent]
     /// Yields each time the calendars change.
     func changes() -> AsyncStream<Void>
 }
 
-/// The few facts read from a calendar event. It has no title, place or people.
+extension CalendarSource {
+    /// Busy time inside the interval, in start order.
+    public func busyIntervals(in interval: DateInterval) async throws -> [DateInterval] {
+        try await events(in: interval).busyIntervals(in: interval)
+    }
+}
+
+/// The few facts read from a calendar event: its time, status and title. It has no place or people.
 @MemberwiseInit(.public)
-public struct CalendarEvent: Sendable, Hashable {
-    public enum ShowsAs: String, Sendable, CaseIterable {
+public struct CalendarEvent: Codable, Sendable, Hashable {
+    public enum ShowsAs: String, Codable, Sendable, CaseIterable {
         case busy
         case tentative
         case unavailable
@@ -21,6 +28,8 @@ public struct CalendarEvent: Sendable, Hashable {
     }
 
     public var interval: DateInterval
+    /// Shown in the timeline; empty when the event has none.
+    public var title: String = ""
     public var isAllDay: Bool = false
     public var showsAs: ShowsAs = .busy
     public var isCancelled: Bool = false
@@ -37,9 +46,20 @@ public struct CalendarEvent: Sendable, Hashable {
 extension Sequence<CalendarEvent> {
     /// The busy time of these events inside the interval, in start order.
     public func busyIntervals(in interval: DateInterval) -> [DateInterval] {
+        busyEvents(in: interval).map(\.interval)
+    }
+
+    /// The busy events, cut to the interval, in start order.
+    public func busyEvents(in interval: DateInterval) -> [CalendarEvent] {
         filter(\.isBusy)
-            .compactMap { $0.interval.intersection(with: interval) }
-            .filter { $0.duration > 0 }
-            .sorted { $0.start < $1.start }
+            .compactMap { event in
+                event.interval.intersection(with: interval).flatMap { cut in
+                    guard cut.duration > 0 else { return nil }
+                    var event = event
+                    event.interval = cut
+                    return event
+                }
+            }
+            .sorted { ($0.interval.start, $0.title) < ($1.interval.start, $1.title) }
     }
 }

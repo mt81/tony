@@ -41,6 +41,47 @@ public struct TaskRow: View {
     }
 }
 
+/// A task to pick from a list: icon, name, cadence line and a chip. The whole row is the button.
+public struct TaskPickRow: View {
+    private let model: TaskPickRowDataModel
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    public init(_ model: TaskPickRowDataModel) {
+        self.model = model
+    }
+
+    public var body: some View {
+        Button {
+            model.pick.action.execute()
+        } label: {
+            HStack(spacing: TonySpacing.medium) {
+                if !dynamicTypeSize.isAccessibilitySize {
+                    IconCircle(icon: model.icon)
+                }
+                VStack(alignment: .leading, spacing: TonySpacing.hairline) {
+                    Text(model.title).tonyText(.labelLarge).foregroundStyle(TonyColor.ink)
+                    Text(model.subtitle).tonyText(.caption).foregroundStyle(TonyColor.ink)
+                    if dynamicTypeSize.isAccessibilitySize, let chip = model.chip {
+                        Chip(chip).padding(.top, TonySpacing.tight)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if !dynamicTypeSize.isAccessibilitySize, let chip = model.chip {
+                    Chip(chip)
+                }
+            }
+            .padding(.horizontal, TonySpacing.inset)
+            .padding(.vertical, TonySpacing.medium)
+            .frame(minHeight: TonySize.touchTarget)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(model.pick.title)
+        .accessibilityValue([model.subtitle, model.chip?.title].compactMap(\.self).joined(separator: ", "))
+        .accessibilityIdentifier(ifPresent: model.pick.accessibilityIdentifier)
+    }
+}
+
 /// A "How things are" tile: a task with its mood, on its area colour.
 public struct Tile: View {
     private let model: TileDataModel
@@ -146,6 +187,16 @@ extension View {
 }
 
 #if DEBUG
+#Preview("Task pick row") {
+    let pick = ButtonDataModel(title: "Add Meal prep to today", action: Action(id: "preview") { _ in })
+    VStack(spacing: 0) {
+        TaskPickRow(TaskPickRowDataModel(id: UUID(), icon: "🥗", title: "Meal prep", subtitle: "Every Sunday", chip: ChipDataModel(title: "Thursday"), pick: pick))
+        TaskPickRow(TaskPickRowDataModel(id: UUID(), icon: "🛏️", title: "Bed sheets", subtitle: "Every 2 weeks", chip: nil, pick: pick))
+    }
+    .raisedCard(cornerRadius: TonyRadius.row)
+    .tonyPreview()
+}
+
 #Preview("Task row") {
     VStack(spacing: TonySpacing.small) {
         TaskRow(ComponentGallery.row(icon: "🧺", title: "Laundry", subtitle: "Every week · wash, dry, fold", status: ChipDataModel(title: "Today")))

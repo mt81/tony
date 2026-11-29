@@ -15,8 +15,8 @@ final class FakeCalendarSource: CalendarSource, @unchecked Sendable {
         self.access = access
     }
 
-    func busyIntervals(in interval: DateInterval) -> [DateInterval] {
-        lock.withLock { access == .granted ? events.busyIntervals(in: interval) : [] }
+    func events(in interval: DateInterval) -> [CalendarEvent] {
+        lock.withLock { access == .granted ? events.filter { $0.interval.end > interval.start && $0.interval.start < interval.end } : [] }
     }
 
     func changes() -> AsyncStream<Void> {
@@ -72,7 +72,7 @@ func onlyTimedEventsTheUserKeepsAreBusy(showsAs: CalendarEvent.ShowsAs, isAllDay
     #expect(event.isBusy == isBusy)
 }
 
-@Test func busyIntervalsAreClippedToTheDayAndSorted() throws {
+@Test func busyIntervalsAreClippedToTheDayAndSorted() async throws {
     let source = FakeCalendarSource(events: [
         try event(13, minutes: 30),
         try event(23, minutes: 120),
@@ -80,7 +80,7 @@ func onlyTimedEventsTheUserKeepsAreBusy(showsAs: CalendarEvent.ShowsAs, isAllDay
         try event(10, minutes: 20),
     ])
 
-    let intervals = source.busyIntervals(in: try monday())
+    let intervals = try await source.busyIntervals(in: try monday())
 
     #expect(intervals == [
         DateInterval(start: try Fixtures.november(2, hour: 10), duration: 20 * 60),
@@ -89,7 +89,7 @@ func onlyTimedEventsTheUserKeepsAreBusy(showsAs: CalendarEvent.ShowsAs, isAllDay
     ])
 }
 
-@Test func aFeedOfBusyTimesBecomesBusyBlocksInTheDay() throws {
+@Test func aFeedOfBusyTimesBecomesBusyBlocksInTheDay() async throws {
     let source = FakeCalendarSource(events: [
         try event(10, minutes: 20),
         try event(10, 20, minutes: 20),
@@ -99,21 +99,24 @@ func onlyTimedEventsTheUserKeepsAreBusy(showsAs: CalendarEvent.ShowsAs, isAllDay
         try event(0, minutes: 24 * 60, isAllDay: true),
     ])
 
-    let context = try Fixtures.dayContext(day: 2, busyIntervals: source.busyIntervals(in: try monday()))
+    let context = try Fixtures.dayContext(day: 2, busyIntervals: try await source.busyIntervals(in: try monday()))
     let busyBlocks = context.blocks.filter { $0.availability == .busy }
 
+    // Each event stays its own block.
     #expect(busyBlocks.map(\.interval) == [
-        DateInterval(start: try Fixtures.november(2, hour: 10), end: try Fixtures.november(2, hour: 11)),
+        DateInterval(start: try Fixtures.november(2, hour: 10), duration: 20 * 60),
+        DateInterval(start: try Fixtures.november(2, hour: 10, minute: 20), duration: 20 * 60),
+        DateInterval(start: try Fixtures.november(2, hour: 10, minute: 40), duration: 20 * 60),
         DateInterval(start: try Fixtures.november(2, hour: 13), duration: 30 * 60),
     ])
-    #expect(busyBlocks.map(\.eventCount) == [3, 1])
+    #expect(busyBlocks.map(\.eventCount) == [1, 1, 1, 1])
 }
 
 @Test(arguments: [PermissionStatus.notDetermined, .denied])
-func withoutAccessNothingIsBusy(access: PermissionStatus) throws {
+func withoutAccessNothingIsBusy(access: PermissionStatus) async throws {
     let source = FakeCalendarSource(events: [try event(10)], access: access)
 
-    #expect(source.busyIntervals(in: try monday()).isEmpty)
+    #expect(try await source.busyIntervals(in: try monday()).isEmpty)
 }
 
 @Test func aCalendarChangeIsAnnounced() async throws {
@@ -123,5 +126,5 @@ func withoutAccessNothingIsBusy(access: PermissionStatus) throws {
     source.replaceEvents([try event(10)])
     await changes.next()
 
-    #expect(source.busyIntervals(in: try monday()).count == 1)
+    #expect(try await source.busyIntervals(in: try monday()).count == 1)
 }

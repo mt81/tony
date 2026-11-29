@@ -69,6 +69,7 @@ public struct YouViewModel {
             lines: [
                 places.isEmpty ? localized("No working days", locale) : places.joined(separator: " · "),
                 localized("Workday \(time(routine.workStart)) to \(time(routine.workEnd))", locale),
+                localized("Lunch \(time(routine.lunchStart)) to \(time(routine.lunchEnd))", locale),
                 localized("Up around \(time(routine.wakeTime)) · bed around \(time(routine.bedtime))", locale),
             ]
         )
@@ -158,7 +159,11 @@ public struct YouViewModel {
             workHeader: localized("Work hours", locale),
             workStart: timePicker(localized("Starts", locale), .workStart, editor.routine.workStart),
             workEnd: timePicker(localized("Ends", locale), .workEnd, editor.routine.workEnd),
-            workFooter: editor.isValid ? nil : localized("Work has to end after it starts.", locale),
+            workFooter: editor.hasValidWorkHours ? nil : localized("Work has to end after it starts.", locale),
+            lunchHeader: localized("Lunch", locale),
+            lunchStart: timePicker(localized("Starts", locale), .lunchStart, editor.routine.lunchStart),
+            lunchEnd: timePicker(localized("Ends", locale), .lunchEnd, editor.routine.lunchEnd),
+            lunchFooter: editor.hasValidLunch ? nil : localized("Lunch has to end after it starts.", locale),
             sleepHeader: localized("Sleep", locale),
             wakeTime: timePicker(localized("Up around", locale), .wakeTime, editor.routine.wakeTime),
             bedtime: timePicker(localized("Bed around", locale), .bedtime, editor.routine.bedtime),

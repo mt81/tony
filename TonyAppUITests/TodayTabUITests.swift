@@ -9,11 +9,14 @@ final class TodayTabUITests: XCTestCase {
         let app = tasks.app
         let name = "UITest Today"
 
+        // A fresh launch, so the clock is frozen at 8:00 even if an earlier test left the app running.
+        app.terminate()
         tasks.openTasks()
         tasks.deleteLeftovers()
         tasks.create(name, hasDeadline: true)
 
         app.buttons["Today"].firstMatch.tap()
+        planTodayIfAsked(app)
         let item = app.descendants(matching: .any)["today-item-\(name)"]
         let check = app.buttons["today-check-\(name)"]
         XCTAssertTrue(item.waitForExistence(timeout: 5))
@@ -45,5 +48,48 @@ final class TodayTabUITests: XCTestCase {
         app.buttons["permissionClose"].tap()
         XCTAssertTrue(grant.waitForNonExistence(timeout: 5))
         XCTAssertTrue(planAroundEvents.exists)
+    }
+
+    /// Today's + opens a menu; Add an existing task opens the sheet, picking a task closes it with the task in today, and Done to Already done? takes it off.
+    @MainActor
+    func testAddAnExistingTaskFromThePlusMenu() {
+        continueAfterFailure = false
+        let tasks = TasksScreen(arguments: ["-now", "08:00"])
+        let app = tasks.app
+        let name = "UITest Add"
+
+        // A fresh launch, so the clock is frozen at 8:00 even if an earlier test left the app running.
+        app.terminate()
+        tasks.openTasks()
+        tasks.deleteLeftovers()
+        tasks.create(name, hasDeadline: true)
+
+        app.buttons["Today"].firstMatch.tap()
+        planTodayIfAsked(app)
+        app.buttons["addTask"].firstMatch.tap()
+        app.buttons["addExistingTask"].firstMatch.tap()
+        let row = app.buttons["addToToday-\(name)"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5))
+        let item = app.descendants(matching: .any)["today-item-\(name)"]
+        XCTAssertTrue(item.waitForExistence(timeout: 5))
+
+        // A popup asks if it is already done; Done takes it off today.
+        let alreadyDone = app.alerts.buttons["Done"].firstMatch
+        XCTAssertTrue(alreadyDone.waitForExistence(timeout: 5))
+        alreadyDone.tap()
+        XCTAssertTrue(item.waitForNonExistence(timeout: 5))
+
+        tasks.openTasks()
+        tasks.delete(name)
+    }
+
+    /// Data from earlier runs can leave yesterday's tasks unchecked; then Today waits for the answer before planning.
+    private func planTodayIfAsked(_ app: XCUIApplication) {
+        let planToday = app.buttons["planToday"]
+        if planToday.waitForExistence(timeout: 2) {
+            planToday.tap()
+        }
     }
 }

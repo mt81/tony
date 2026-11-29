@@ -23,6 +23,7 @@ public enum TasksFeature: Feature {
         case rowTapped(id: UUID, now: Date)
         case moved(kind: TonyTask.Kind, from: IndexSet, to: Int)
         case deleteTapped(id: UUID)
+        case doneTapped(id: UUID)
         case editor(TaskEditor.Action)
         case editorCancelled
         case editorSaved
@@ -33,6 +34,7 @@ public enum TasksFeature: Feature {
         case load
         case save(TonyTask)
         case delete(id: UUID)
+        case markDone(id: UUID)
         case reorder([UUID])
         case editor(TaskEditor.Effect)
     }
@@ -48,6 +50,8 @@ public enum TasksFeature: Feature {
         public var calendar: Calendar
         /// How long typing must pause before the catalogue is asked.
         public var suggestionDelay: Duration = .milliseconds(400)
+        /// Told when the tasks change, so the next days are planned again; nil when nothing follows the plan.
+        public var coordinator: PlanCoordinator? = nil
     }
 
     static let kinds: [TonyTask.Kind] = [.recurring, .goal, .oneTime]
@@ -82,6 +86,8 @@ public enum TasksFeature: Feature {
         case .deleteTapped(let id):
             state.tasks.removeAll { $0.id == id }
             return [.delete(id: id)]
+        case .doneTapped(let id):
+            return [.markDone(id: id)]
         case .editor(let editorAction):
             guard var editor = state.editor else { break }
             let effects = TaskEditor.reduce(&editor, editorAction)
@@ -116,11 +122,19 @@ public enum TasksFeature: Feature {
         case .load:
             return await load(from: repository)
         case .save(let task):
-            return await change(repository) { try await repository.save(task) }
+            return await change(repository, coordinator: environment.coordinator) { try await repository.save(task) }
         case .delete(let id):
-            return await change(repository) { try await repository.deleteTask(id: id) }
+            return await change(repository, coordinator: environment.coordinator) { try await repository.deleteTask(id: id) }
+        case .markDone(let id):
+            guard let coordinator = environment.coordinator else { return nil }
+            do {
+                try await coordinator.markDone(id)
+            } catch {
+                return .failed
+            }
+            return await load(from: repository)
         case .reorder(let orderedIDs):
-            return await change(repository) { try await repository.reorderTasks(orderedIDs) }
+            return await change(repository, coordinator: environment.coordinator) { try await repository.reorderTasks(orderedIDs) }
         case .editor(.suggestSteps(let name)):
             let action = await TaskEditor.suggestSteps(
                 forName: name,
@@ -146,12 +160,13 @@ public enum TasksFeature: Feature {
     }
 
     /// Applies a change, then reads everything back so the screen shows what the store holds.
-    private static func change(_ repository: any Repository, _ change: () async throws -> Void) async -> Action {
+    private static func change(_ repository: any Repository, coordinator: PlanCoordinator?, _ change: () async throws -> Void) async -> Action {
         do {
             try await change()
         } catch {
             return .failed
         }
+        await coordinator?.tasksChanged()
         return await load(from: repository)
     }
 

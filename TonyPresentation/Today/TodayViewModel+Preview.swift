@@ -4,7 +4,8 @@ import TonyCore
 
 extension TodayViewModel {
     /// A Today tab on in-memory sources at 8:00 today, for previews. The screen plans it when it appears.
-    public static func preview(hasTasks: Bool = true, canAllowCalendar: Bool = false, failure: Bool = false) -> TodayViewModel {
+    /// `justAdded` asks if the plants, as if just added, are already done.
+    public static func preview(hasTasks: Bool = true, canAllowCalendar: Bool = false, failure: Bool = false, justAdded: Bool = false) -> TodayViewModel {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: .now)
         func time(_ hour: Int, _ minute: Int = 0) -> Date {
@@ -42,11 +43,13 @@ extension TodayViewModel {
             completions: hasTasks ? [Completion(id: UUID(), taskID: plants.id, date: lastWatered, outcome: .done)] : [],
             preferences: [Preference(key: Preference.userNameKey, value: "Matteo", sourceSentence: "", date: .now)]
         )
-        let meetings = [0, 20, 40].map { DateInterval(start: time(10, $0), duration: 20 * 60) }
+        let meetings = [(0, "Daily scrum"), (20, "Weekly sync"), (40, "Design review")].map { minute, title in
+            CalendarEvent(interval: DateInterval(start: time(10, minute), duration: 20 * 60), title: title)
+        }
         let now = time(8)
         let coordinator = PlanCoordinator(
             repository: repository,
-            calendarSource: PreviewCalendarSource(busy: meetings),
+            calendarSource: PreviewCalendarSource(events: meetings),
             weatherSource: PreviewWeatherSource(),
             calendar: calendar
         ) { now }
@@ -62,6 +65,9 @@ extension TodayViewModel {
         )
         if failure {
             store.state.failure = .answer
+        }
+        if justAdded {
+            store.state.addedTaskID = plants.id
         }
         return TodayViewModel(store: store, context: PresentationContext(now: now, calendar: calendar, locale: .current))
     }

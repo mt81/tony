@@ -41,6 +41,15 @@ final class RoutineRecord {
 }
 
 @Model
+final class PlanRecord {
+    var json: Data
+
+    init(json: Data) {
+        self.json = json
+    }
+}
+
+@Model
 final class PreferenceRecord {
     @Attribute(.unique) var key: String
     var json: Data

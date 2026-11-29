@@ -25,4 +25,10 @@ final class TodayState {
     var calendarAccess: PermissionStatus?
     var editor: TaskEditor.State?
     var failure: Failure?
+    /// Yesterday's tasks ticked as done in the list, before today is planned.
+    var ticked: Set<UUID> = []
+    /// What is typed in the search of the sheet that adds an existing task; nil while the sheet is closed.
+    var addingSearch: String?
+    /// The task just added from that sheet, while Tony asks if it is already done.
+    var addedTaskID: UUID?
 }

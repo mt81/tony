@@ -2,7 +2,7 @@ import Foundation
 import TonyCore
 
 extension EvaluationCase {
-    /// 26 cases per language: 10 plans to word, 12 sentences to read as tasks, 4 descriptions of a week.
+    /// 29 cases per language: 10 plans to word, 15 sentences to read as tasks, 4 descriptions of a week.
     public static let all: [EvaluationCase] = ["en", "fr"].flatMap { language in
         plans(language) + sentences(language) + routines(language)
     }
@@ -36,7 +36,7 @@ extension EvaluationCase {
             EvaluationCase(
                 id: "T\(index + 1) \(language)",
                 languageCode: language,
-                kind: .task(sentence: sentence.0, nameKeyword: sentence.1, cadence: sentence.2)
+                kind: .task(sentence: sentence.0, nameKeyword: sentence.1, cadence: sentence.2, effort: sentence.3)
             )
         }
     }
@@ -228,34 +228,40 @@ extension EvaluationCase {
         ),
     ]
 
-    private static let englishSentences: [(String, String, Cadence?)] = [
-        ("Water the plants every 5 days", "plants", .every(5, .day)),
-        ("Take out the trash every Tuesday", "trash", .weekdays([.tuesday])),
-        ("Go to the gym 3 times a week", "gym", .timesPerWeek(3)),
-        ("Renew my passport", "passport", nil),
-        ("Change the bed sheets every two weeks", "sheets", .every(2, .week)),
-        ("Meal prep on Sundays and Wednesdays", "meal", .weekdays([.sunday, .wednesday])),
-        ("Take my supplements every morning", "supplements", .every(1, .day)),
-        ("Run twice a week", "run", .timesPerWeek(2)),
-        ("Call the dentist", "dentist", nil),
-        ("Clean the bathroom once every ten days", "bathroom", .every(10, .day)),
-        ("Water the garden every other day", "garden", .every(2, .day)),
-        ("Yoga on Mondays, Wednesdays and Fridays", "yoga", .weekdays([.monday, .wednesday, .friday])),
+    private static let englishSentences: [(String, String, Cadence?, EffortReading)] = [
+        ("Water the plants every 5 days", "plants", .every(5, .day), EffortReading()),
+        ("Take out the trash every Tuesday", "trash", .weekdays([.tuesday]), EffortReading()),
+        ("Go to the gym 3 times a week", "gym", .timesPerWeek(3), EffortReading()),
+        ("Renew my passport", "passport", nil, EffortReading()),
+        ("Change the bed sheets every two weeks", "sheets", .every(2, .week), EffortReading()),
+        ("Meal prep on Sundays and Wednesdays", "meal", .weekdays([.sunday, .wednesday]), EffortReading()),
+        ("Take my supplements every morning", "supplements", .every(1, .day), EffortReading()),
+        ("Run twice a week", "run", .timesPerWeek(2), EffortReading()),
+        ("Call the dentist", "dentist", nil, EffortReading()),
+        ("Clean the bathroom once every ten days", "bathroom", .every(10, .day), EffortReading()),
+        ("Water the garden every other day", "garden", .every(2, .day), EffortReading()),
+        ("Yoga on Mondays, Wednesdays and Fridays", "yoga", .weekdays([.monday, .wednesday, .friday]), EffortReading()),
+        ("Clean out the garage, it's exhausting", "garage", nil, EffortReading(physical: .hard)),
+        ("Do my tax return by April 30, it stresses me out", "tax", nil, EffortReading(feeling: .stressful)),
+        ("Play the piano 3 times a week, I love it", "piano", .timesPerWeek(3), EffortReading(feeling: .enjoyable)),
     ]
 
-    private static let frenchSentences: [(String, String, Cadence?)] = [
-        ("Arroser les plantes tous les 5 jours", "plantes", .every(5, .day)),
-        ("Sortir les poubelles chaque mardi", "poubelles", .weekdays([.tuesday])),
-        ("Aller à la salle de sport 3 fois par semaine", "sport", .timesPerWeek(3)),
-        ("Renouveler mon passeport", "passeport", nil),
-        ("Changer les draps toutes les deux semaines", "draps", .every(2, .week)),
-        ("Préparer les repas le dimanche et le mercredi", "repas", .weekdays([.sunday, .wednesday])),
-        ("Prendre mes compléments chaque matin", "compléments", .every(1, .day)),
-        ("Courir deux fois par semaine", "courir", .timesPerWeek(2)),
-        ("Appeler le dentiste", "dentiste", nil),
-        ("Nettoyer la salle de bain une fois tous les dix jours", "salle de bain", .every(10, .day)),
-        ("Arroser le jardin un jour sur deux", "jardin", .every(2, .day)),
-        ("Yoga le lundi, le mercredi et le vendredi", "yoga", .weekdays([.monday, .wednesday, .friday])),
+    private static let frenchSentences: [(String, String, Cadence?, EffortReading)] = [
+        ("Arroser les plantes tous les 5 jours", "plantes", .every(5, .day), EffortReading()),
+        ("Sortir les poubelles chaque mardi", "poubelles", .weekdays([.tuesday]), EffortReading()),
+        ("Aller à la salle de sport 3 fois par semaine", "sport", .timesPerWeek(3), EffortReading()),
+        ("Renouveler mon passeport", "passeport", nil, EffortReading()),
+        ("Changer les draps toutes les deux semaines", "draps", .every(2, .week), EffortReading()),
+        ("Préparer les repas le dimanche et le mercredi", "repas", .weekdays([.sunday, .wednesday]), EffortReading()),
+        ("Prendre mes compléments chaque matin", "compléments", .every(1, .day), EffortReading()),
+        ("Courir deux fois par semaine", "courir", .timesPerWeek(2), EffortReading()),
+        ("Appeler le dentiste", "dentiste", nil, EffortReading()),
+        ("Nettoyer la salle de bain une fois tous les dix jours", "salle de bain", .every(10, .day), EffortReading()),
+        ("Arroser le jardin un jour sur deux", "jardin", .every(2, .day), EffortReading()),
+        ("Yoga le lundi, le mercredi et le vendredi", "yoga", .weekdays([.monday, .wednesday, .friday]), EffortReading()),
+        ("Vider le garage, c'est épuisant", "garage", nil, EffortReading(physical: .hard)),
+        ("Faire ma déclaration d'impôts avant le 30 avril, ça me stresse", "impôts", nil, EffortReading(feeling: .stressful)),
+        ("Jouer du piano 3 fois par semaine, j'adore ça", "piano", .timesPerWeek(3), EffortReading(feeling: .enjoyable)),
     ]
 
     private static let englishRoutines: [(String, RoutineExpectation)] = [

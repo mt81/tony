@@ -79,9 +79,9 @@ private func time(_ hour: Int, _ minute: Int = 0) throws -> Date {
 
     #expect(english.name == "You")
     #expect(english.initial == nil)
-    #expect(english.routine.lines == ["Home on Mon, Tue, Wed, Thu, Fri", "Workday 9:00 to 17:00", "Up around 7:00 · bed around 23:00"])
+    #expect(english.routine.lines == ["Home on Mon, Tue, Wed, Thu, Fri", "Workday 9:00 to 17:00", "Lunch 12:30 to 13:30", "Up around 7:00 · bed around 23:00"])
     #expect(french.name == "Toi")
-    #expect(french.routine.lines == ["Maison : lun., mar., mer., jeu., ven.", "Travail de 9:00 à 17:00", "Lever vers 7:00 · coucher vers 23:00"])
+    #expect(french.routine.lines == ["Maison : lun., mar., mer., jeu., ven.", "Travail de 9:00 à 17:00", "Déjeuner de 12:30 à 13:30", "Lever vers 7:00 · coucher vers 23:00"])
 }
 
 @MainActor
@@ -105,7 +105,7 @@ private func time(_ hour: Int, _ minute: Int = 0) throws -> Date {
     #expect(viewModel.editor == nil)
     #expect(viewModel.name == "Matteo")
     #expect(viewModel.initial == "M")
-    #expect(viewModel.routine.lines == ["Home on Mon, Wed, Thu, Fri, Sat · Office on Tue", "Workday 9:00 to 17:30", "Up around 7:00 · bed around 22:15"])
+    #expect(viewModel.routine.lines == ["Home on Mon, Wed, Thu, Fri, Sat · Office on Tue", "Workday 9:00 to 17:30", "Lunch 12:30 to 13:30", "Up around 7:00 · bed around 22:15"])
     #expect(stored.officeDays == [.tuesday])
     #expect(stored.workEnd == DateComponents(hour: 17, minute: 30))
     #expect(await you.repository.preferences().map(\.value) == ["Matteo"])
@@ -250,4 +250,43 @@ private func time(_ hour: Int, _ minute: Int = 0) throws -> Date {
     you.store.changeDay(.saturday, to: .home)
 
     #expect(viewModel.editor != editor)
+}
+
+// MARK: Lunch
+
+@MainActor
+@Test func lunchIsEditedLikeWorkHoursAndMustEndAfterItStarts() async throws {
+    let you = try You()
+    you.store.startEditing()
+
+    you.store.changeTime(.lunchStart, to: try time(12))
+    you.store.changeTime(.lunchEnd, to: try time(11, 30))
+    let wrong = try #require(try you.viewModel().editor)
+    you.store.changeTime(.lunchEnd, to: try time(13))
+    let right = try #require(try you.viewModel(language: "fr_FR").editor)
+    await you.store.save()
+
+    #expect(wrong.lunchHeader == "Lunch")
+    #expect(wrong.lunchFooter == "Lunch has to end after it starts.")
+    #expect(!wrong.save.isEnabled)
+    #expect(right.lunchHeader == "Déjeuner")
+    #expect(right.lunchFooter == nil)
+    #expect(await you.repository.routine()?.lunchStart == DateComponents(hour: 12, minute: 0))
+    #expect(await you.repository.routine()?.lunchEnd == DateComponents(hour: 13, minute: 0))
+}
+
+@MainActor
+@Test func readingTheWeekKeepsTheLunchBreak() async throws {
+    var read = Routine.standard
+    read.officeDays = [.tuesday]
+    read.homeDays = [.monday]
+    let you = try You(languageService: FakeLanguageService(routine: read))
+    you.store.startEditing()
+    you.store.changeTime(.lunchStart, to: try time(12))
+    you.store.changeDescription("Office on Tuesdays")
+
+    await you.store.readDescription()
+
+    #expect(you.store.state.editor?.routine.officeDays == [.tuesday])
+    #expect(you.store.state.editor?.routine.lunchStart == DateComponents(hour: 12, minute: 0))
 }

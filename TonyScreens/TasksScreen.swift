@@ -85,8 +85,13 @@ public struct TasksScreen: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(row.accessibilityIdentifier)
-        .swipeActions {
+        .swipeActions(edge: .leading) {
+            ButtonView(row.done)
+        }
+        .swipeActions(edge: .trailing) {
+            // Without the app's tint, the system draws a destructive action red.
             ButtonView(row.delete)
+                .tint(nil)
         }
         .plainRow()
     }

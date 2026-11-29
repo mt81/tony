@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 import TonyCore
+import TonyUIModels
 @testable import TonyPresentation
 
 private func newEditor() throws -> TaskEditor.State {
@@ -357,4 +358,88 @@ func aTaskNeedsAName(name: String, weekday: Locale.Weekday?, isValid: Bool) thro
 
     _ = TaskEditor.reduce(&state, .iconChanged(""))
     #expect(state.task.icon == "🪴")
+}
+
+// MARK: Effort
+
+private let tedious = Effort(physical: .light, mental: .none, feeling: .tedious)
+
+/// A new task whose sentence was read with this effort, on the form.
+private func read(effort: EffortReading) throws -> TaskEditor.State {
+    var state = try newEditor()
+    _ = TaskEditor.reduce(&state, .sentenceChanged("Laundry, I hate it"))
+    _ = TaskEditor.reduce(&state, .sentenceSent)
+    _ = TaskEditor.reduce(&state, .sentenceRead(TaskDraft(name: "Laundry", cadence: .every(1, .week), effort: effort), stepIDs: []))
+    return state
+}
+
+@Test func theSentenceFillsTheEffortAndTheCatalogueTheRest() throws {
+    var state = try read(effort: EffortReading(feeling: .stressful))
+    #expect(state.task.effort == Effort(physical: .light, mental: .light, feeling: .stressful))
+
+    _ = TaskEditor.reduce(&state, .stepsSuggested(forName: "Laundry", steps: suggested, effort: tedious))
+
+    #expect(state.task.effort == Effort(physical: .light, mental: .none, feeling: .stressful))
+    #expect(state.effortWasRead)
+}
+
+@Test func withoutTheModelTheCatalogueFillsTheEffort() throws {
+    var state = try read(effort: EffortReading())
+
+    _ = TaskEditor.reduce(&state, .stepsSuggested(forName: "Laundry", steps: suggested, effort: tedious))
+
+    #expect(state.task.effort == tedious)
+    #expect(state.effortWasRead)
+}
+
+@Test func aChangedEffortStaysWhatTheUserPicked() throws {
+    var state = try read(effort: EffortReading())
+
+    _ = TaskEditor.reduce(&state, .physicalEffortChanged(.hard))
+    _ = TaskEditor.reduce(&state, .mentalEffortChanged(.focused))
+    _ = TaskEditor.reduce(&state, .feelingChanged(.enjoyable))
+    _ = TaskEditor.reduce(&state, .stepsSuggested(forName: "Laundry", steps: suggested, effort: tedious))
+
+    #expect(state.task.effort == Effort(physical: .hard, mental: .focused, feeling: .enjoyable))
+    #expect(state.editedTask.effort == Effort(physical: .hard, mental: .focused, feeling: .enjoyable))
+}
+
+@Test func nothingReadLeavesTheDefaultEffortWithoutTheFooter() throws {
+    let state = try read(effort: EffortReading())
+
+    #expect(state.task.effort == Effort())
+    #expect(!state.effortWasRead)
+}
+
+@MainActor
+@Test func theAdvancedRowShowsTheEffortAndItsPageHoldsCountedFromInBothLanguages() throws {
+    var state = try read(effort: EffortReading(physical: .light, mental: Effort.Mental.none, feeling: .tedious))
+    _ = TaskEditor.reduce(&state, .repeatsChanged(.everyTwoWeeks))
+    func advanced(_ language: String) throws -> AdvancedDataModel {
+        let model = TaskEditor.dataModel(for: state, context: try Sample.context(language: language), edit: { _ in }, cancel: TonyUIModels.Action(id: "x") { _ in }, save: TonyUIModels.Action(id: "x") { _ in }, delete: TonyUIModels.Action(id: "x") { _ in })
+        return try #require(model.form).advanced
+    }
+
+    let english = try advanced("en")
+    let french = try advanced("fr")
+
+    #expect(english.row.title == "Advanced")
+    #expect(english.row.value == "Light · Tedious")
+    #expect(english.countedFrom?.row.value == "Last time done")
+    #expect(english.physical.row.value == "Light")
+    #expect(english.mental.row.value == "None")
+    #expect(english.feeling.choices.options.map(\.title) == ["Neutral", "Tedious", "Stressful", "Enjoyable"])
+    #expect(english.footer == "Tony read these from what you wrote. Change them if they’re off.")
+    #expect(french.row.value == "Léger · Fastidieux")
+    #expect(french.mental.row.value == "Aucun")
+    #expect(french.countedFrom != nil)
+}
+
+@MainActor
+@Test func countedFromIsOnlyThereForAnInterval() throws {
+    var state = try reviewing()
+    _ = TaskEditor.reduce(&state, .repeatsChanged(.timesAWeek))
+    let model = TaskEditor.dataModel(for: state, context: try Sample.context(), edit: { _ in }, cancel: TonyUIModels.Action(id: "x") { _ in }, save: TonyUIModels.Action(id: "x") { _ in }, delete: TonyUIModels.Action(id: "x") { _ in })
+
+    #expect(try #require(model.form).advanced.countedFrom == nil)
 }

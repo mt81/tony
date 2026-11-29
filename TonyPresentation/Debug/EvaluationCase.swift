@@ -15,8 +15,9 @@ public struct EvaluationCase: Sendable, Equatable, Identifiable {
     public enum Kind: Sendable, Equatable {
         /// Word this plan. The wording must pass the same check as in the app, within the latency target.
         case briefing(BriefingRequest)
-        /// Read this sentence. The name must hold the keyword and the cadence must be the expected one.
-        case task(sentence: String, nameKeyword: String, cadence: Cadence?)
+        /// Read this sentence. The name must hold the keyword, the cadence must be the expected one,
+        /// and the effort must have what the sentence makes clear.
+        case task(sentence: String, nameKeyword: String, cadence: Cadence?, effort: EffortReading)
         /// Read this description of a week, starting from the standard routine.
         case routine(description: String, expected: RoutineExpectation)
     }
@@ -50,7 +51,7 @@ public struct EvaluationCase: Sendable, Equatable, Identifiable {
     public var input: String {
         switch kind {
         case .briefing(let request): request.prompt()
-        case .task(let sentence, _, _): sentence
+        case .task(let sentence, _, _, _): sentence
         case .routine(let description, _): description
         }
     }
@@ -88,7 +89,7 @@ extension EvaluationCase {
                     problems.append("slower than \(Self.latencyTarget.secondsText)")
                 }
                 return EvaluationResult(output: text, duration: duration, problems: problems)
-            case .task(let sentence, let nameKeyword, let cadence):
+            case .task(let sentence, let nameKeyword, let cadence, let effort):
                 let instructions = ModelInstructions.task(locale, now: Self.evaluationDay, calendar: Self.calendar)
                 let draft = try await service.taskReading(instructions: instructions, sentence: sentence)
                 var problems: [String] = []
@@ -101,7 +102,16 @@ extension EvaluationCase {
                 if draft.cadence != cadence {
                     problems.append("cadence is not \(cadence.map { "\($0)" } ?? "none")")
                 }
-                let output = "\(draft.name) · \(draft.cadence.map { "\($0)" } ?? "no cadence")"
+                if let physical = effort.physical, draft.effort.physical != physical {
+                    problems.append("physical effort is not \(physical)")
+                }
+                if let mental = effort.mental, draft.effort.mental != mental {
+                    problems.append("mental effort is not \(mental)")
+                }
+                if let feeling = effort.feeling, draft.effort.feeling != feeling {
+                    problems.append("feeling is not \(feeling)")
+                }
+                let output = "\(draft.name) · \(draft.cadence.map { "\($0)" } ?? "no cadence") · \(draft.effort)"
                 return EvaluationResult(output: output, duration: clock.now - start, problems: problems)
             case .routine(let description, let expected):
                 let wording = RoutineWording(routine: .standard, calendar: Self.calendar, locale: locale)

@@ -21,4 +21,9 @@ public protocol Repository: Sendable {
     func preferences() async throws -> [Preference]
     /// Replaces the preference with the same key, or adds it.
     func save(_ preference: Preference) async throws
+
+    /// The last plan made; nil before the first one.
+    func savedPlan() async throws -> SavedPlan?
+    /// Replaces the saved plan.
+    func save(_ plan: SavedPlan) async throws
 }

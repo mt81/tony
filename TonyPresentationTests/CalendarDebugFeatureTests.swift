@@ -31,7 +31,7 @@ private func environment(
 }
 
 @MainActor
-@Test func busyTimeShowsAsMergedBusyRows() async throws {
+@Test func eachMeetingShowsAsItsOwnBusyRow() async throws {
     let meetings = [
         DateInterval(start: try Sample.november(2, hour: 10), duration: 1800),
         DateInterval(start: try Sample.november(2, hour: 10).addingTimeInterval(1800), duration: 1800),
@@ -45,9 +45,10 @@ private func environment(
 
     #expect(model.access == "Calendar access: granted")
     #expect(model.requestAccess == nil)
-    #expect(busyRows.map(\.time) == ["10:00 to 11:00"])
-    #expect(busyRows.map(\.detail) == ["Busy · 2 events merged · workday · home"])
-    #expect(model.rows.count == 7)
+    #expect(busyRows.map(\.time) == ["10:00 to 10:30", "10:30 to 11:00"])
+    #expect(busyRows.map(\.detail) == ["Busy · 1 event · workday · home", "Busy · 1 event · workday · home"])
+    // Night, morning, work, two meetings, work, lunch, work, evening, night.
+    #expect(model.rows.count == 10)
 }
 
 @MainActor

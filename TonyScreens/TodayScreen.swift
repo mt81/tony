@@ -17,16 +17,24 @@ public struct TodayScreen: View {
                 TodayHeader(viewModel: viewModel)
                 TodayBriefing(viewModel: viewModel)
                 TodayCalendar(viewModel: viewModel)
+                TodayYesterday(viewModel: viewModel)
                 TodayTimeline(viewModel: viewModel)
+                TodayNextDays(viewModel: viewModel)
                 TodayTiles(viewModel: viewModel)
             }
             .padding(.horizontal, TonySpacing.page)
             .padding(.bottom, TonySpacing.section)
         }
         .background { PageBackground() }
+        .floatingMenu(viewModel.add)
         .task { await viewModel.load() }
         .sheet(item: Binding(get: { viewModel.editor }, set: { if $0 == nil { viewModel.dismissEditor.execute() } })) { editor in
             TaskEditorScreen(editor)
+        }
+        .sheet(isPresented: Binding(get: { viewModel.addExisting != nil }, set: { if !$0 { viewModel.addExisting?.close.action.execute() } })) {
+            if let addExisting = viewModel.addExisting {
+                AddToTodayScreen(addExisting)
+            }
         }
         .alert(viewModel.alert)
     }
@@ -79,17 +87,50 @@ private struct TodayCalendar: View {
     }
 }
 
+private struct TodayYesterday: View {
+    let viewModel: TodayViewModel
+
+    var body: some View {
+        if let yesterday = viewModel.yesterday {
+            YesterdayCard(yesterday)
+        }
+    }
+}
+
 private struct TodayTimeline: View {
     let viewModel: TodayViewModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: TonySpacing.large) {
-            TodaySectionTitle(title: viewModel.timelineTitle)
-            VStack(spacing: 0) {
-                ForEach(viewModel.timeline) { entry in
-                    TimelineItem(entry.item)
+        let timeline = viewModel.timeline
+        if !timeline.isEmpty {
+            VStack(alignment: .leading, spacing: TonySpacing.large) {
+                TodaySectionTitle(title: viewModel.timelineTitle)
+                VStack(spacing: 0) {
+                    ForEach(timeline) { entry in
+                        TimelineItem(entry.item)
+                    }
                 }
             }
+        }
+    }
+}
+
+private struct TodayNextDays: View {
+    let viewModel: TodayViewModel
+
+    var body: some View {
+        let days = viewModel.nextDays
+        if !days.isEmpty {
+            VStack(alignment: .leading, spacing: TonySpacing.large) {
+                TodaySectionTitle(title: viewModel.nextDaysTitle)
+                VStack(spacing: 0) {
+                    ForEach(days) { entry in
+                        TimelineItem(entry.item)
+                    }
+                }
+            }
+            .padding(TonySpacing.page)
+            .glassCard(cornerRadius: TonyRadius.panel)
         }
     }
 }
@@ -150,6 +191,11 @@ private struct TodaySectionTitle: View {
     TodayScreen(.preview())
         .tonyPreview(padding: 0)
         .dynamicTypeSize(.accessibility5)
+}
+
+#Preview("Today, already done?") {
+    TodayScreen(.preview(justAdded: true))
+        .tonyPreview(padding: 0)
 }
 
 #Preview("Today, answer not saved") {

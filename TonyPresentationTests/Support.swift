@@ -113,22 +113,42 @@ actor FakeRepository: Repository {
         storedPreferences.removeAll { $0.key == preference.key }
         storedPreferences.append(preference)
     }
+
+    private var storedPlan: SavedPlan?
+
+    func savedPlan() -> SavedPlan? { storedPlan }
+    func save(_ plan: SavedPlan) throws {
+        if failsOnSave { throw CocoaError(.fileWriteUnknown) }
+        storedPlan = plan
+    }
 }
 
 struct FakeCatalog: TaskCatalog {
-    func steps(forTaskNamed name: String, locale: Locale) -> [StepTemplate]? {
+    func template(forTaskNamed name: String, locale: Locale) -> TaskTemplate? {
         guard name.localizedCaseInsensitiveContains("laundry") else { return nil }
-        return [
-            StepTemplate(name: "Load", mode: .active, duration: 600),
-            StepTemplate(name: "Wash", mode: .background, duration: 2700),
-        ]
+        return TaskTemplate(
+            steps: [
+                StepTemplate(name: "Load", mode: .active, duration: 600),
+                StepTemplate(name: "Wash", mode: .background, duration: 2700),
+            ],
+            effort: Effort(physical: .light, mental: .none, feeling: .tedious)
+        )
     }
 }
 
 struct FakeCalendarSource: CalendarSource {
-    var busyIntervals: [DateInterval] = []
+    var events: [CalendarEvent] = []
 
-    func busyIntervals(in interval: DateInterval) -> [DateInterval] { busyIntervals }
+    /// Busy events without titles.
+    init(busyIntervals: [DateInterval] = []) {
+        events = busyIntervals.map { CalendarEvent(interval: $0) }
+    }
+
+    init(events: [CalendarEvent]) {
+        self.events = events
+    }
+
+    func events(in interval: DateInterval) -> [CalendarEvent] { events }
     func changes() -> AsyncStream<Void> { AsyncStream { _ in } }
 }
 

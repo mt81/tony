@@ -85,6 +85,13 @@ private func dataModel(_ state: TasksFeature.State, language: String = "en") thr
     #expect(TasksFeature.reduce(&state, .editor(.nameChanged("Laundry"))) == [.editor(.suggestSteps(forName: "Laundry"))])
 }
 
+@Test func swipingRightMarksTheTaskDone() throws {
+    var state = try loadedState()
+    let id = state.tasks[0].id
+
+    #expect(TasksFeature.reduce(&state, .doneTapped(id: id)) == [.markDone(id: id)])
+}
+
 // MARK: Data model
 
 @MainActor
@@ -154,11 +161,13 @@ private func dataModel(_ state: TasksFeature.State, language: String = "en") thr
     let row = model.sections[0].rows[1]
 
     model.onAppear.execute()
+    row.done.action.execute()
     row.delete.action.execute()
     model.sections[0].move.execute(Move(source: [0], destination: 2))
 
     #expect(sent.actions == [
         .appeared,
+        .doneTapped(id: row.id),
         .deleteTapped(id: row.id),
         .moved(kind: .recurring, from: [0], to: 2),
     ])
@@ -207,14 +216,14 @@ private func dataModel(_ state: TasksFeature.State, language: String = "en") thr
     #expect(english.name.text == "Plants")
     #expect(english.delete != nil)
     #expect(english.repeats.row.value == "Every 5 days")
-    #expect(english.countedFrom?.row.value == "Last time done")
+    #expect(english.advanced.countedFrom?.row.value == "Last time done")
     #expect(english.deadline.row.value == "None")
     #expect(english.location.row.value == "Anywhere")
     #expect(english.timeOfDay.row.value == "Any time")
     #expect(english.weather.row.value == "Any weather")
     #expect(english.subtasks.subtasks.map(\.duration.selectedID) == ["30"])
     #expect(french.repeats.row.value == "Tous les 5 jours")
-    #expect(french.countedFrom?.row.value == "La dernière fois")
+    #expect(french.advanced.countedFrom?.row.value == "La dernière fois")
     #expect(french.timeOfDay.row.value == "N’importe quand")
 }
 
@@ -246,7 +255,7 @@ private func dataModel(_ state: TasksFeature.State, language: String = "en") thr
     let form = try #require(model.editor?.form)
 
     form.repeats.choices.onSelect.execute(TaskEditor.Repeats.everyMonth.rawValue)
-    form.countedFrom?.choices.onSelect.execute("fixed")
+    form.advanced.countedFrom?.choices.onSelect.execute("fixed")
     form.location.choices.onSelect.execute("home")
     form.timeOfDay.items[1].onChange.execute(true)
     form.weather.any.onChange.execute(true)
@@ -280,7 +289,7 @@ private func dataModel(_ state: TasksFeature.State, language: String = "en") thr
     let onMondays = try #require(try dataModel(state).0.editor?.form?.repeats)
     #expect(onMondays.custom?.count == nil)
     #expect(onMondays.row.value == "Every Monday")
-    #expect(try dataModel(state).0.editor?.form?.countedFrom == nil)
+    #expect(try dataModel(state).0.editor?.form?.advanced.countedFrom == nil)
 }
 
 @MainActor
@@ -297,7 +306,36 @@ private func dataModel(_ state: TasksFeature.State, language: String = "en") thr
     #expect(try dataModel(state).0.alert == nil)
 }
 
+@MainActor
+@Test func eachRowCanBeMarkedDoneOrDeletedInTheUsersLanguage() throws {
+    let english = try dataModel(try loadedState()).0.sections[0].rows[0]
+    let french = try dataModel(try loadedState(), language: "fr").0.sections[0].rows[0]
+
+    #expect(english.done.title == "Done")
+    #expect(english.done.systemImage == "checkmark")
+    #expect(english.delete.title == "Delete")
+    #expect(english.delete.role == .destructive)
+    #expect(french.done.title == "Fait")
+    #expect(french.delete.title == "Supprimer")
+}
+
 // MARK: Effects
+
+@MainActor
+@Test func markingDoneCountsEveryStepDoneNowAndReloads() async throws {
+    let task = try Sample.task(1, "Laundry")
+    let now = try Sample.november(10, hour: 9)
+    let repository = FakeRepository(tasks: [task])
+    let coordinator = PlanCoordinator(repository: repository, calendarSource: FakeCalendarSource(), weatherSource: FakeWeatherSource(), calendar: Sample.calendar) { now }
+    let environment = TasksFeature.Environment(repository: repository, catalog: nil, locale: Locale(identifier: "en"), calendar: Sample.calendar, coordinator: coordinator)
+
+    let action = await TasksFeature.run(.markDone(id: task.id), in: environment)
+
+    let completions = await repository.completions()
+    #expect(completions.contains { $0.taskID == task.id && $0.stepID == nil && $0.outcome == .done && $0.date == now })
+    #expect(completions.contains { $0.taskID == task.id && $0.stepID == task.steps[0].id && $0.outcome == .done && $0.date == now })
+    #expect(action == .loaded(tasks: [task], completions: completions))
+}
 
 @MainActor
 @Test func savingStoresTheTaskAndReloads() async throws {
@@ -388,7 +426,7 @@ private func compose(_ sentence: String, language: String = "en", languageServic
     #expect(form.name.text == "Water the plants")
     #expect(form.repeats.row.value == "Every 5 days")
     #expect(form.repeats.choices.selectedID == TaskEditor.Repeats.custom.rawValue)
-    #expect(form.countedFrom?.row.value == "Last time done")
+    #expect(form.advanced.countedFrom?.row.value == "Last time done")
     #expect(store.dataModel(context: try Sample.context()).editor?.save.isEnabled == true)
     #expect(store.state.tasks.isEmpty)
 }
@@ -412,7 +450,7 @@ private func compose(_ sentence: String, language: String = "en", languageServic
     #expect(gym.repeats.row.value == "3 times a week")
     #expect(gymStore.state.editor?.editedTask.kind == .goal)
     #expect(passport.repeats.row.value == "Never")
-    #expect(passport.countedFrom == nil)
+    #expect(passport.advanced.countedFrom == nil)
     #expect(passportStore.state.editor?.editedTask.kind == .oneTime)
     #expect(laundry.repeats.choices.selectedID == TaskEditor.Repeats.everyTwoWeeks.rawValue)
     #expect(laundryStore.state.editor?.task.steps.map(\.name) == ["Load", "Wash"])

@@ -13,7 +13,7 @@ private struct ObedientService: LanguageService {
         let found = EvaluationCase.all.first { evaluationCase in
             switch evaluationCase.kind {
             case .briefing(let request): request.prompt() == input
-            case .task(let sentence, _, _): sentence == input
+            case .task(let sentence, _, _, _): sentence == input
             case .routine(let description, _): input.hasSuffix(description)
             }
         }
@@ -27,8 +27,8 @@ private struct ObedientService: LanguageService {
     }
 
     func taskReading(instructions: String, sentence: String) async throws -> TaskReading {
-        guard case .task(_, _, let cadence) = try evaluationCase(input: sentence).kind else { return TaskReading(name: "") }
-        return TaskReading(name: sentence, cadence: cadence)
+        guard case .task(_, _, let cadence, let effort) = try evaluationCase(input: sentence).kind else { return TaskReading(name: "") }
+        return TaskReading(name: sentence, cadence: cadence, effort: effort)
     }
 
     func routine(instructions: String, description: String) async throws -> Routine {
@@ -64,12 +64,12 @@ private func store(failing: Set<String> = []) -> Store<ModelCheckFeature> {
     let english = EvaluationCase.all.filter { $0.languageCode == "en" }
     let french = EvaluationCase.all.filter { $0.languageCode == "fr" }
 
-    #expect(english.count == 26)
-    #expect(french.count == 26)
+    #expect(english.count == 29)
+    #expect(french.count == 29)
     #expect(english.map(\.group) == french.map(\.group))
-    #expect(Set(EvaluationCase.all.map(\.id)).count == 52)
+    #expect(Set(EvaluationCase.all.map(\.id)).count == 58)
     #expect(english.filter { $0.group == .briefing }.count == 10)
-    #expect(english.filter { $0.group == .task }.count == 12)
+    #expect(english.filter { $0.group == .task }.count == 15)
     #expect(english.filter { $0.group == .routine }.count == 4)
 }
 
@@ -125,15 +125,15 @@ private func store(failing: Set<String> = []) -> Store<ModelCheckFeature> {
     let report = try #require(model.report).split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
 
     #expect(model.run.isEnabled)
-    #expect(model.rows.count == 52)
+    #expect(model.rows.count == 58)
     #expect(model.rows.first?.verdict.hasPrefix("pass · 0.00 s") == true)
     #expect(report[0] == "Tony model evaluation")
     #expect(report[1] == "iOS 27.2 · iPhone · 2026-11-10")
     #expect(report[3].hasPrefix("Briefings (en): 10 of 10 pass · median 0.00 s"))
     #expect(report[4].hasPrefix("Briefings (fr): 9 of 10 pass"))
-    #expect(report[5].hasPrefix("Tasks (en): 11 of 12 pass"))
+    #expect(report[5].hasPrefix("Tasks (en): 14 of 15 pass"))
     #expect(report[8].hasPrefix("Routines (fr): 4 of 4 pass"))
-    #expect(report[10] == "Total: 50 of 52 pass (96%)")
+    #expect(report[10] == "Total: 56 of 58 pass (97%)")
     #expect(Array(report[12...]).count == 3)
     #expect(report[12] == "Failures:")
     #expect(report[13].hasPrefix("- T3 en: no answer:"))

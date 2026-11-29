@@ -43,6 +43,12 @@ struct FoundationModelsLanguageService: LanguageService {
         var deadlineMonth: Int
         @Guide(description: "The day of the month of the deadline, 0 when there is none", .range(0...31))
         var deadlineDay: Int
+        @Guide(description: "How physically hard the task is, unknown when the sentence does not make it clear", .anyOf(["unknown", "none", "light", "moderate", "hard"]))
+        var physicalEffort: String
+        @Guide(description: "How much thinking the task takes, unknown when the sentence does not make it clear", .anyOf(["unknown", "none", "light", "focused", "demanding"]))
+        var mentalEffort: String
+        @Guide(description: "How the task feels, unknown when the sentence does not say", .anyOf(["unknown", "neutral", "tedious", "stressful", "enjoyable"]))
+        var feeling: String
     }
 
     @Generable
@@ -102,7 +108,12 @@ struct FoundationModelsLanguageService: LanguageService {
             scheduleStart: output.countedFrom == "fixedSchedule" ? Self.day(month: output.scheduleMonth, day: output.scheduleDay) ?? DateComponents() : nil,
             requirements: requirements,
             subtasks: output.subtasks.map { StepTemplate(name: $0.name, mode: .active, duration: TimeInterval($0.minutes * 60)) },
-            deadline: Self.day(month: output.deadlineMonth, day: output.deadlineDay)
+            deadline: Self.day(month: output.deadlineMonth, day: output.deadlineDay),
+            effort: EffortReading(
+                physical: Effort.Physical(rawValue: output.physicalEffort),
+                mental: Effort.Mental(rawValue: output.mentalEffort),
+                feeling: Effort.Feeling(rawValue: output.feeling)
+            )
         )
     }
 

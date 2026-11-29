@@ -5,12 +5,10 @@ import TonyCore
 actor EventKitCalendarSource: CalendarSource {
     private let store = EKEventStore()
 
-    func busyIntervals(in interval: DateInterval) -> [DateInterval] {
+    func events(in interval: DateInterval) -> [CalendarEvent] {
         guard EventKitCalendarPermission.currentStatus == .granted else { return [] }
         let predicate = store.predicateForEvents(withStart: interval.start, end: interval.end, calendars: nil)
-        return store.events(matching: predicate)
-            .map(CalendarEvent.init)
-            .busyIntervals(in: interval)
+        return store.events(matching: predicate).map(CalendarEvent.init)
     }
 
     nonisolated func changes() -> AsyncStream<Void> {
@@ -26,7 +24,7 @@ actor EventKitCalendarSource: CalendarSource {
 }
 
 extension CalendarEvent {
-    /// Reads only the times and the status of an event, never its title, place or people.
+    /// Reads only the times, the status and the title of an event, never its place or people (D15).
     fileprivate init(_ event: EKEvent) {
         let showsAs: ShowsAs =
             switch event.availability {
@@ -38,6 +36,7 @@ extension CalendarEvent {
         let ownAnswer = event.attendees?.first(where: \.isCurrentUser)?.participantStatus
         self.init(
             interval: DateInterval(start: event.startDate, end: max(event.endDate, event.startDate)),
+            title: event.title ?? "",
             isAllDay: event.isAllDay,
             showsAs: showsAs,
             isCancelled: event.status == .canceled,

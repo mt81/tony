@@ -23,6 +23,8 @@ final class YouState {
     enum TimeField: Sendable, Equatable {
         case workStart
         case workEnd
+        case lunchStart
+        case lunchEnd
         case wakeTime
         case bedtime
     }
@@ -40,8 +42,16 @@ final class YouState {
         }
 
         /// Work has to end after it starts, or the day has no work hours to plan around.
-        var isValid: Bool {
+        var hasValidWorkHours: Bool {
             routine.workStart.minutesIntoDay < routine.workEnd.minutesIntoDay
+        }
+
+        var hasValidLunch: Bool {
+            routine.lunchStart.minutesIntoDay < routine.lunchEnd.minutesIntoDay
+        }
+
+        var isValid: Bool {
+            hasValidWorkHours && hasValidLunch
         }
 
         func kind(of weekday: Locale.Weekday) -> DayKind {

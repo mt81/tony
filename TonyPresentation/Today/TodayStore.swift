@@ -16,11 +16,14 @@ public final class TodayStore {
     private let calendar: Calendar
     /// The language of the briefing and of the catalogue's answers.
     private let locale: Locale
+    let flags: FeatureFlags
     /// How long typing must pause before the catalogue is asked.
     private let suggestionDelay: Duration
 
     /// The task form's latest lookup. A new one cancels it.
     private(set) var editorWork: Task<Void, Never>?
+    /// The latest task added from the sheet, until it is planned.
+    private(set) var addingWork: Task<Void, Never>?
     /// The plan the model is wording, so that it is asked once per plan.
     private var wordingPlan: DayPlan?
 
@@ -33,6 +36,7 @@ public final class TodayStore {
         languageService: (any LanguageService)? = nil,
         calendar: Calendar,
         locale: Locale,
+        flags: FeatureFlags = .local,
         suggestionDelay: Duration = .milliseconds(400)
     ) {
         self.coordinator = coordinator
@@ -43,6 +47,7 @@ public final class TodayStore {
         self.languageService = languageService
         self.calendar = calendar
         self.locale = locale
+        self.flags = flags
         self.suggestionDelay = suggestionDelay
     }
 
@@ -78,14 +83,89 @@ public final class TodayStore {
         let access = await permissions.request(.calendar)
         state.calendarAccess = access
         if access == .granted {
-            await coordinator.refresh()
+            await coordinator.calendarChanged()
             await show(await coordinator.current)
         }
+    }
+
+    func tickYesterday(_ taskID: UUID, isDone: Bool) {
+        if isDone {
+            state.ticked.insert(taskID)
+        } else {
+            state.ticked.remove(taskID)
+        }
+    }
+
+    /// Answers yesterday's list with the ticked tasks, and has today planned.
+    func planToday() async {
+        do {
+            try await coordinator.answerYesterday(done: state.ticked)
+        } catch {
+            state.failure = .answer
+            return
+        }
+        state.ticked = []
+        await show(await coordinator.current)
     }
 
     /// Opens the task form on the composer.
     public func startAdding(id: UUID, stepID: UUID, now: Date) {
         state.editor = .newTask(id: id, stepID: stepID, now: now)
+    }
+
+    func openAddExisting() {
+        state.addingSearch = ""
+    }
+
+    func searchExisting(_ text: String) {
+        state.addingSearch = text
+    }
+
+    func closeAddExisting() {
+        state.addingSearch = nil
+    }
+
+    /// Closes the sheet and puts the task in today's plan.
+    func pickExisting(_ taskID: UUID) {
+        state.addingSearch = nil
+        addingWork = Task { [weak self] in
+            await self?.addToToday(taskID)
+        }
+    }
+
+    /// Waits until the task picked last is in today's plan, or counted done.
+    func settle() async {
+        await addingWork?.value
+    }
+
+    private func addToToday(_ taskID: UUID) async {
+        await coordinator.addToToday(taskID)
+        state.addedTaskID = taskID
+        await show(await coordinator.current)
+    }
+
+    /// The task just added is already done: it counts as done now and leaves the plan.
+    func answerAlreadyDone() {
+        guard let taskID = state.addedTaskID else { return }
+        state.addedTaskID = nil
+        addingWork = Task { [weak self] in
+            await self?.markDone(taskID)
+        }
+    }
+
+    /// The task just added stays planned.
+    func closeAlreadyDone() {
+        state.addedTaskID = nil
+    }
+
+    private func markDone(_ taskID: UUID) async {
+        do {
+            try await coordinator.markDone(taskID)
+        } catch {
+            state.failure = .answer
+            return
+        }
+        await show(await coordinator.current)
     }
 
     func edit(_ action: TaskEditor.Action) {
@@ -115,7 +195,7 @@ public final class TodayStore {
             state.failure = .task
             return
         }
-        await coordinator.refresh()
+        await coordinator.tasksChanged()
         await show(await coordinator.current)
     }
 
@@ -137,7 +217,8 @@ public final class TodayStore {
     func show(_ planned: PlannedDay?) async {
         guard let planned else { return }
         state.planned = planned
-        guard state.briefing?.plan != planned.plan, wordingPlan != planned.plan else { return }
+        // While yesterday's list waits for an answer, there is no plan to word.
+        guard planned.unchecked.isEmpty, state.briefing?.plan != planned.plan, wordingPlan != planned.plan else { return }
         wordingPlan = planned.plan
         let context = PresentationContext(now: planned.plannedAt, calendar: calendar, locale: locale)
         let request = TodayWording(planned: planned, userName: nil, context: context).briefingRequest

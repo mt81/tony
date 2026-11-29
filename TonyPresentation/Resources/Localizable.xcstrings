@@ -34,6 +34,40 @@
         }
       }
     },
+    "%@, %@, done" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@, done"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@, fait"
+          }
+        }
+      }
+    },
+    "%@, %@, over" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@, over"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@, terminé"
+          }
+        }
+      }
+    },
     "%lld days since last time" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -112,6 +146,23 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld more"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld de plus"
           }
         }
       }
@@ -283,6 +334,22 @@
         }
       }
     },
+    "Add %@ to today" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add %@ to today"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter %@ à aujourd’hui"
+          }
+        }
+      }
+    },
     "Add a sub task" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -300,6 +367,71 @@
         }
       }
     },
+    "Add a task" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a task"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter une tâche"
+          }
+        }
+      }
+    },
+    "Add an existing task" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add an existing task"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter une tâche existante"
+          }
+        }
+      }
+    },
+    "Add to today" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to today"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter à aujourd’hui"
+          }
+        }
+      }
+    },
+    "Advanced" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Advanced"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avancé"
+          }
+        }
+      }
+    },
     "Allow calendar access" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -313,6 +445,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Autoriser l’accès au calendrier"
+          }
+        }
+      }
+    },
+    "Already done?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already done?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déjà fait ?"
+          }
+        }
+      }
+    },
+    "Already today" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already today"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déjà aujourd’hui"
           }
         }
       }
@@ -419,6 +583,47 @@
         }
       }
     },
+    "Before Tony plans today, %lld things from yesterday are still open." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Before Tony plans today, one thing from yesterday is still open."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Before Tony plans today, %lld things from yesterday are still open."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Avant que Tony planifie aujourd’hui, une chose d’hier reste ouverte."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Avant que Tony planifie aujourd’hui, %lld choses d’hier restent ouvertes."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Before your %@ meetings." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -432,6 +637,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Avant tes réunions de %@."
+          }
+        }
+      }
+    },
+    "Busy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Busy"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Occupé"
           }
         }
       }
@@ -770,6 +992,23 @@
         }
       }
     },
+    "Demanding" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demanding"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exigeant"
+          }
+        }
+      }
+    },
     "Describe your task" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -923,6 +1162,23 @@
         }
       }
     },
+    "Effort" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effort"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effort"
+          }
+        }
+      }
+    },
     "Ends" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -936,6 +1192,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fin"
+          }
+        }
+      }
+    },
+    "Enjoyable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enjoyable"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agréable"
           }
         }
       }
@@ -1318,6 +1591,23 @@
         }
       }
     },
+    "Feeling" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feeling"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ressenti"
+          }
+        }
+      }
+    },
     "Fixed schedule" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1348,6 +1638,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jours flexibles"
+          }
+        }
+      }
+    },
+    "Focused" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focused"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concentré"
           }
         }
       }
@@ -1414,6 +1721,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bravo, aujourd'hui tu as déjà fait %@."
+          }
+        }
+      }
+    },
+    "Good morning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Good morning"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bonjour"
+          }
+        }
+      }
+    },
+    "Good morning, %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Good morning, %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bonjour, %@"
+          }
+        }
+      }
+    },
+    "Hard" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hard"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intense"
           }
         }
       }
@@ -1612,6 +1970,74 @@
         }
       }
     },
+    "Light (effort)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Léger"
+          }
+        }
+      }
+    },
+    "Lunch" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lunch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déjeuner"
+          }
+        }
+      }
+    },
+    "Lunch %@ to %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lunch %1$@ to %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déjeuner de %1$@ à %2$@"
+          }
+        }
+      }
+    },
+    "Lunch has to end after it starts." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lunch has to end after it starts."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le déjeuner doit finir après avoir commencé."
+          }
+        }
+      }
+    },
     "Mark %@ as done" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1642,6 +2068,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Marquer comme fait"
+          }
+        }
+      }
+    },
+    "Mental effort" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mental effort"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effort mental"
+          }
+        }
+      }
+    },
+    "Moderate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moderate"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modéré"
           }
         }
       }
@@ -1714,6 +2174,23 @@
         }
       }
     },
+    "Neutral" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neutral"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neutre"
+          }
+        }
+      }
+    },
     "Never" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1744,6 +2221,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nouvelle tâche"
+          }
+        }
+      }
+    },
+    "Next days" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next days"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les jours suivants"
           }
         }
       }
@@ -1816,6 +2309,39 @@
         }
       }
     },
+    "None (effort)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun"
+          }
+        }
+      }
+    },
+    "Not planned today" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not planned today"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas prévues aujourd’hui"
+          }
+        }
+      }
+    },
     "Not today" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1829,6 +2355,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas aujourd'hui"
+          }
+        }
+      }
+    },
+    "Not yet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not yet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas encore"
           }
         }
       }
@@ -1863,6 +2405,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien ne t'attend aujourd'hui. Profites-en."
+          }
+        }
+      }
+    },
+    "Nothing planned" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing planned"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien de prévu"
           }
         }
       }
@@ -1984,6 +2542,23 @@
         }
       }
     },
+    "Physical effort" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Physical effort"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effort physique"
+          }
+        }
+      }
+    },
     "Plan around my events" : {
       "localizations" : {
         "en" : {
@@ -2012,6 +2587,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Planifier autour de tes événements"
+          }
+        }
+      }
+    },
+    "Plan today" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan today"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planifier aujourd’hui"
           }
         }
       }
@@ -2117,6 +2709,22 @@
         }
       }
     },
+    "Search" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechercher"
+          }
+        }
+      }
+    },
     "Send" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2217,6 +2825,23 @@
         }
       }
     },
+    "Stressful" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stressful"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stressant"
+          }
+        }
+      }
+    },
     "Sub task" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2268,6 +2893,23 @@
         }
       }
     },
+    "Tedious" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tedious"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fastidieux"
+          }
+        }
+      }
+    },
     "Tell Tony… “office on Tuesdays and Thursdays, 9 to 5:30”" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2314,6 +2956,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Orage"
+          }
+        }
+      }
+    },
+    "Tick what got done." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tick what got done."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coche ce qui a été fait."
           }
         }
       }
@@ -2465,6 +3124,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tony ne le planifie que les jours avec ce temps. Sans prévision, n’importe quel jour convient."
+          }
+        }
+      }
+    },
+    "Tony read these from what you wrote. Change them if they’re off." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tony read these from what you wrote. Change them if they’re off."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tony les a lus dans ce que tu as écrit. Change-les s’ils ne conviennent pas."
           }
         }
       }
@@ -2757,6 +3433,23 @@
         }
       }
     },
+    "Yesterday" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yesterday"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier"
+          }
+        }
+      }
+    },
     "You" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2770,6 +3463,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toi"
+          }
+        }
+      }
+    },
+    "You added %@ to today, at %@. Did you already do it?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You added %1$@ to today, at %2$@. Did you already do it?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu as ajouté %1$@ à aujourd’hui, à %2$@. L’as-tu déjà fait ?"
           }
         }
       }
