@@ -46,6 +46,13 @@ public actor PlanCoordinator {
         case added(UUID)
         /// The user said a task added to today is already done.
         case doneNow(UUID)
+        /// A day mode turned on, or nil for Undo.
+        case mode(DayMode?)
+        /// The nap task added for the rest, or the rest closed when nil.
+        case rest(DayPlan.Rest, nap: TonyTask?)
+        case moved(DayPlan.Item, to: Date)
+        case movedEarlier(DayPlan.Item)
+        case movedLater(DayPlan.Item)
     }
 
     private let repository: any Repository
@@ -160,23 +167,45 @@ public actor PlanCoordinator {
 
     /// Turns a day mode on, in place of the one on, and plans today again; nil undoes it: the plan from before comes back,
     /// without what was done since and with what was added since.
-    public func setMode(_ mode: DayMode?) async {}
+    public func setMode(_ mode: DayMode?) async {
+        await update(.mode(mode))
+    }
 
     /// The rest question's Add: a nap of the rest's length joins today as a task, at the rest's time.
-    public func acceptRest(_ rest: DayPlan.Rest, named name: String) async throws {}
+    public func acceptRest(_ rest: DayPlan.Rest, named name: String) async throws {
+        let nap = TonyTask(
+            id: UUID(),
+            name: name,
+            icon: "bed.double",
+            kind: .rest,
+            rank: 0,
+            steps: [Step(id: UUID(), name: name, mode: .active, duration: rest.interval.duration)],
+            createdAt: now()
+        )
+        try await repository.save(nap)
+        await update(.rest(rest, nap: nap))
+    }
 
     /// The rest question's ✕: the rest is not proposed again today.
-    public func dismissRest(_ rest: DayPlan.Rest) async {}
+    public func dismissRest(_ rest: DayPlan.Rest) async {
+        await update(.rest(rest, nap: nil))
+    }
 
     /// Moves the step to start at `start`, or at the first free minute after it that is not past or on a meeting.
     /// The later steps of its task shift by as much, keeping their order and gaps.
-    public func move(_ item: DayPlan.Item, to start: Date) async {}
+    public func move(_ item: DayPlan.Item, to start: Date) async {
+        await update(.moved(item, to: start))
+    }
 
     /// Moves the step to the nearest free slot that ends before it starts.
-    public func moveEarlier(_ item: DayPlan.Item) async {}
+    public func moveEarlier(_ item: DayPlan.Item) async {
+        await update(.movedEarlier(item))
+    }
 
     /// Moves the step to the nearest free slot that starts after it ends.
-    public func moveLater(_ item: DayPlan.Item) async {}
+    public func moveLater(_ item: DayPlan.Item) async {
+        await update(.movedLater(item))
+    }
 
     /// Call when tasks or the routine change: the days after today are planned again.
     public func tasksChanged() async {
@@ -261,8 +290,17 @@ public actor PlanCoordinator {
         var week: WeekPlan
         var unchecked: [TonyTask] = []
         var isChanged = false
+        var mode: DayMode?
+        var beforeMode: WeekPlan?
         if let saved, calendar.isDate(saved.day, inSameDayAs: today), !saved.week.days.isEmpty {
             week = saved.week
+            mode = saved.mode
+            beforeMode = saved.beforeMode
+            /// Moves the step as it is in the plan now, to the start the slot gives it.
+            func move(_ item: DayPlan.Item, to slot: (DayPlan.Item) -> Date?) {
+                guard let current = week.days[0].plan.items.first(where: { $0.stepID == item.stepID }), let start = slot(current) else { return }
+                week.days[0].plan = Planner.move(current, to: start, in: week.days[0].plan, tasks: tasks, context: days[0], now: now, energy: energy, calendar: calendar, configuration: configuration)
+            }
             for change in pending {
                 isChanged = true
                 switch change {
@@ -295,6 +333,31 @@ public actor PlanCoordinator {
                     week.days[0].plan = Planner.placeAgain([item.taskID], in: week.days[0].plan, tasks: tasks, completions: completions, context: days[0], now: now, energy: energy, calendar: calendar, configuration: configuration)
                 case .recorded(.notToday, let item):
                     week = Planner.moveToLaterDay(item.taskID, in: week, tasks: tasks, completions: completions, days: days, energy: energy, calendar: calendar, configuration: configuration)
+                case .mode(let newMode):
+                    // Another mode starts from the plan from before the first, as Undo would leave it.
+                    if let before = beforeMode {
+                        week = Planner.undoMode(before: before, current: week, tasks: tasks, completions: completions, context: days[0], now: now, energy: energy, calendar: calendar, configuration: configuration)
+                    }
+                    if let newMode {
+                        beforeMode = beforeMode ?? week
+                        week = Planner.apply(newMode, to: week, tasks: tasks, completions: completions, days: days, energy: energy, calendar: calendar, configuration: configuration)
+                    } else {
+                        beforeMode = nil
+                    }
+                    mode = newMode
+                case .rest(let rest, let nap):
+                    var plan = week.days[0].plan
+                    plan.rests.removeAll { $0 == rest }
+                    if let nap, let step = nap.steps.first {
+                        plan.items.append(DayPlan.Item(taskID: nap.id, stepID: step.id, interval: rest.interval, latestStart: rest.interval.start, reason: .earliestFit))
+                    }
+                    week.days[0].plan = Planner.charged(plan, tasks: tasks, day: days[0].interval, energy: energy, calendar: calendar, configuration: configuration)
+                case .moved(let item, let start):
+                    move(item) { _ in start }
+                case .movedEarlier(let item):
+                    move(item) { Planner.earlierSlot(for: $0, in: week.days[0].plan, tasks: tasks, context: days[0], now: now) }
+                case .movedLater(let item):
+                    move(item) { Planner.laterSlot(for: $0, in: week.days[0].plan, tasks: tasks, context: days[0], now: now) }
                 }
             }
         } else {
@@ -308,7 +371,7 @@ public actor PlanCoordinator {
             }
         }
         if isChanged {
-            try? await repository.save(SavedPlan(day: today, madeAt: now, week: week))
+            try? await repository.save(SavedPlan(day: today, madeAt: now, week: week, mode: mode, beforeMode: beforeMode))
         }
 
         let planned = PlannedDay(
@@ -319,7 +382,8 @@ public actor PlanCoordinator {
             tasks: tasks,
             completions: completions,
             events: events.busyEvents(in: days[0].interval),
-            unchecked: unchecked
+            unchecked: unchecked,
+            mode: mode
         )
         current = planned
         for subscriber in subscribers.values {

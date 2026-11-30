@@ -36,10 +36,12 @@ struct TodayWording {
             return userName.map { localizedAttributed("Good morning, \($0)", locale) } ?? localizedAttributed("Good morning", locale)
         }
         let kind =
-            switch plannedTasks.count {
-            case 0: localizedAttributed("A free day", locale)
-            case 1...2: localizedAttributed("A light day", locale)
-            case 3...4: localizedAttributed("A steady day", locale)
+            switch (planned?.mode, plannedTasks.count) {
+            case (.skip, _): localizedAttributed("A day off", locale)
+            case (.lighter, _): localizedAttributed("A lighter day", locale)
+            case (nil, 0): localizedAttributed("A free day", locale)
+            case (nil, 1...2): localizedAttributed("A light day", locale)
+            case (nil, 3...4): localizedAttributed("A steady day", locale)
             default: localizedAttributed("A full day", locale)
             }
         guard let name = userName else { return kind }
@@ -63,7 +65,39 @@ struct TodayWording {
         if let next = meetings.first {
             sentences.append(localized("You have \(meetings.count) meetings left today, the next at \(next.interval.start.formatted(timeStyle)).", locale))
         }
-        return sentences.joined(separator: " ")
+        return (sentences + energySentences).joined(separator: " ")
+    }
+
+    /// The tasks that left today for its energy and are on a later day, with that day.
+    private var movedForEnergy: [(task: TonyTask, day: Date)] {
+        guard let planned else { return [] }
+        let today = Set(planned.plan.items.map(\.taskID))
+        return planned.plan.movedForEnergy.compactMap { taskID in
+            guard
+                !today.contains(taskID),
+                let task = planned.tasks.first(where: { $0.id == taskID }),
+                let day = planned.week.days.dropFirst().first(where: { $0.plan.items.contains { $0.taskID == taskID } })
+            else { return nil }
+            return (task, day.date)
+        }
+    }
+
+    /// What energy changed in the plan: the tasks it moved, and the rest it proposes. Empty when it changed nothing.
+    var energySentences: [String] {
+        let locale = context.locale
+        let weekday = Date.FormatStyle(timeZone: context.calendar.timeZone).weekday(.wide).locale(locale)
+        let moves = movedForEnergy.map { task, day in
+            localized("\(task.name) moves to \(day.formatted(weekday)) to save your energy.", locale)
+        }
+        let rests = (planned?.plan.rests ?? []).compactMap { rest -> String? in
+            guard
+                let item = planned?.plan.items.first(where: { $0.stepID == rest.beforeStepID }),
+                let task = task(of: item),
+                let step = task.steps.first(where: { $0.id == item.stepID })
+            else { return nil }
+            return localized("A short nap before \(title(of: step, in: task)) would save your energy.", locale)
+        }
+        return moves + rests
     }
 
     /// The plan as the model reads it, in the user's language, with the facts its answer is checked against.
@@ -88,7 +122,8 @@ struct TodayWording {
         if items.isEmpty {
             footer.append(localized("Nothing is planned today.", locale))
         }
-        let plannedIDs = Set(planItems.map(\.taskID))
+        footer += energySentences
+        let plannedIDs = Set(planItems.map(\.taskID)).union(movedForEnergy.map(\.task.id))
 
         return BriefingRequest(
             instructions: ModelInstructions.briefing(locale),

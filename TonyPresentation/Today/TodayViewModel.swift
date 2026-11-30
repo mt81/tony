@@ -84,12 +84,51 @@ public struct TodayViewModel {
         return (try? AttributedString(markdown: worded.text, options: options)) ?? AttributedString(worded.text)
     }
 
+    /// Each mode turns on, in place of the other; the one on is checked and turns off.
     static func dayMenu(_ state: TodayState, context: PresentationContext, store: TodayStore) -> MenuDataModel {
-        MenuDataModel(title: "", systemImage: "ellipsis", items: [])
+        let locale = context.locale
+        let current = state.planned?.mode
+        let isPlanned = state.planned.map { $0.unchecked.isEmpty } ?? false
+        func item(_ mode: DayMode, title: String, systemImage: String) -> MenuDataModel.Item {
+            let isChecked = current == mode
+            return MenuDataModel.Item(
+                button: ButtonDataModel(
+                    title: title,
+                    systemImage: systemImage,
+                    isEnabled: isPlanned,
+                    accessibilityIdentifier: "dayMode-\(mode.rawValue)",
+                    action: setMode(isChecked ? nil : mode, store: store)
+                ),
+                isChecked: isChecked
+            )
+        }
+        return MenuDataModel(
+            title: localized("Day options", locale),
+            systemImage: "ellipsis",
+            items: [
+                item(.skip, title: localized("Skip today", locale), systemImage: "pause"),
+                item(.lighter, title: localized("Keep today lighter", locale), systemImage: "circle.lefthalf.filled"),
+            ],
+            accessibilityIdentifier: "dayMenu"
+        )
     }
 
     static func modeLine(_ state: TodayState, context: PresentationContext, store: TodayStore) -> NoticeLineDataModel? {
-        nil
+        guard let mode = state.planned?.mode else { return nil }
+        let locale = context.locale
+        let text =
+            switch mode {
+            case .skip: localized("Skip today is on.", locale)
+            case .lighter: localized("Keep today lighter is on.", locale)
+            }
+        return NoticeLineDataModel(
+            text: text,
+            undo: ButtonDataModel(title: localized("Undo", locale), accessibilityIdentifier: "undoDayMode", action: setMode(nil, store: store))
+        )
+    }
+
+    private static func setMode(_ mode: DayMode?, store: TodayStore) -> some Executable<Void> {
+        Action(id: "set_mode", parameters: mode) { mode, _ in store.perform { await $0.setMode(mode) } }
     }
 
     static func calendar(_ state: TodayState, context: PresentationContext, store: TodayStore) -> CalendarCardDataModel? {
@@ -132,7 +171,7 @@ public struct TodayViewModel {
             let time = completion.date.formatted(context.timeStyle)
             let title = wording.title(of: step, in: task)
             let past = TimelineItemDataModel.PastItem(time: time, title: title, accessibilityLabel: localized("\(time), \(title), done", locale))
-            entries.append((completion.date, 0, TimelineEntry(id: "done-\(completion.id.uuidString)", item: .past(past))))
+            entries.append((completion.date, 0, TimelineEntry(id: "done-\(completion.id.uuidString)", item: .past(past), dropAfter: drop(at: context.now, store: store))))
         }
 
         // Meetings over, one by one; meetings to come, those in a row together.
@@ -141,7 +180,7 @@ public struct TodayViewModel {
             let time = event.interval.start.formatted(context.timeStyle)
             let title = wording.eventTitle(event)
             let past = TimelineItemDataModel.PastItem(time: time, title: title, accessibilityLabel: localized("\(time), \(title), over", locale))
-            entries.append((event.interval.start, 0, TimelineEntry(id: "event-\(event.interval.start.timeIntervalSinceReferenceDate)-\(title)", item: .past(past))))
+            entries.append((event.interval.start, 0, TimelineEntry(id: "event-\(event.interval.start.timeIntervalSinceReferenceDate)-\(title)", item: .past(past), dropAfter: drop(at: context.now, store: store))))
         }
         var groups: [[CalendarEvent]] = []
         for event in events where event.interval.end > context.now {
@@ -152,10 +191,35 @@ public struct TodayViewModel {
             }
         }
         for group in groups {
-            guard let start = group.first?.interval.start else { continue }
+            guard let start = group.first?.interval.start, let end = group.map(\.interval.end).max() else { continue }
             let (title, detail) = wording.meetings(group)
             let item = TimelineItemDataModel.meetings(time: start.formatted(context.timeStyle), title: title, detail: detail)
-            entries.append((start, 3, TimelineEntry(id: "meetings-\(start.timeIntervalSinceReferenceDate)", item: item)))
+            entries.append((start, 3, TimelineEntry(id: "meetings-\(start.timeIntervalSinceReferenceDate)", item: item, dropAfter: drop(at: end, store: store))))
+        }
+
+        // The rest question where the nap would go, just before its step.
+        for rest in planned.plan.rests {
+            guard
+                let item = items.first(where: { $0.stepID == rest.beforeStepID }),
+                let task = wording.task(of: item),
+                let step = task.steps.first(where: { $0.id == item.stepID })
+            else { continue }
+            let question = TimelineItemDataModel.Question(
+                text: localized("A \(Int(rest.interval.duration / 60)) min nap before \(wording.title(of: step, in: task))? Tony thinks it will feel easier after.", locale),
+                answer: ButtonDataModel(
+                    title: localized("Add", locale),
+                    accessibilityIdentifier: "addRest",
+                    action: Action(id: "accept_rest", parameters: rest) { rest, _ in store.perform { await $0.acceptRest(rest) } }
+                ),
+                close: ButtonDataModel(
+                    title: localized("Close", locale),
+                    systemImage: "xmark",
+                    accessibilityIdentifier: "closeRest",
+                    action: Action(id: "dismiss_rest", parameters: rest) { rest, _ in store.perform { await $0.dismissRest(rest) } }
+                )
+            )
+            let entry = TimelineEntry(id: "rest-\(rest.beforeStepID.uuidString)", item: .question(question), dropAfter: drop(at: rest.interval.end, store: store))
+            entries.append((rest.interval.start, 3, entry))
         }
 
         for item in items {
@@ -198,13 +262,22 @@ public struct TodayViewModel {
                 ),
                 isNeglected: wording.isNeglected(task),
                 now: item.id == nowItemID ? localized("\(time) · a good moment to start", locale) : nil,
-                accessibilityIdentifier: "today-item-\(title)"
+                accessibilityIdentifier: "today-item-\(title)",
+                dragID: item.stepID.uuidString,
+                moveEarlier: ButtonDataModel(
+                    title: localized("Move earlier", locale),
+                    action: Action(id: "move_earlier", parameters: item) { item, _ in store.perform { await $0.moveEarlier(item) } }
+                ),
+                moveLater: ButtonDataModel(
+                    title: localized("Move later", locale),
+                    action: Action(id: "move_later", parameters: item) { item, _ in store.perform { await $0.moveLater(item) } }
+                )
             )
-            let entry = TimelineEntry(id: item.stepID.uuidString, item: .task(taskItem, isLast: false))
+            let entry = TimelineEntry(id: item.stepID.uuidString, item: .task(taskItem, isLast: false), dropAfter: drop(at: item.interval.end, store: store))
             entries.append(hasPassed ? (waiting, 1, entry) : (item.interval.start, 3, entry))
         }
         if nowItemID == nil {
-            entries.append((context.now, 2, TimelineEntry(id: "now", item: .now(text: localized("Now", locale)))))
+            entries.append((context.now, 2, TimelineEntry(id: "now", item: .now(text: localized("Now", locale)), dropAfter: drop(at: context.now, store: store))))
         }
 
         // Ties keep the order added in: the waiting tasks stay in their planned order.
@@ -215,6 +288,11 @@ public struct TodayViewModel {
             timeline[last].item = .task(item, isLast: true)
         }
         return timeline
+    }
+
+    /// A step dropped here starts at `start`, or at the first free minute after it.
+    private static func drop(at start: Date, store: TodayStore) -> DropDataModel {
+        DropDataModel(action: Action(id: "drop", parameters: start) { start, stepID in store.drop(stepID, at: start) })
     }
 
     static func nextDays(_ state: TodayState, context: PresentationContext) -> [TimelineEntry] {
@@ -365,6 +443,7 @@ public struct TodayViewModel {
         let todayItems = planned?.plan.items ?? []
         let laterDays = planned?.week.days.dropFirst() ?? []
         let tasks = (planned?.tasks ?? [])
+            .filter { $0.kind != .rest }
             .filter { search.isEmpty || $0.name.range(of: search, options: [.caseInsensitive, .diacriticInsensitive], locale: locale) != nil }
             .sorted { $0.rank < $1.rank }
 

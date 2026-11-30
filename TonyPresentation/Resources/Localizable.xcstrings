@@ -1,6 +1,22 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ moves to %@ to save your energy." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ moves to %2$@ to save your energy."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ passe à %2$@ pour garder ton énergie."
+          }
+        }
+      }
+    },
     "%@ · a good moment to start" : {
       "localizations" : {
         "en" : {
@@ -266,6 +282,38 @@
         }
       }
     },
+    "A %lld min nap before %@? Tony thinks it will feel easier after." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A %1$lld min nap before %2$@? Tony thinks it will feel easier after."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une sieste de %1$lld min avant %2$@ ? Tony pense que ce sera plus facile après."
+          }
+        }
+      }
+    },
+    "A day off" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A *day off*"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une journée *de pause*"
+          }
+        }
+      }
+    },
     "A free day" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -317,6 +365,38 @@
         }
       }
     },
+    "A lighter day" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A *lighter* day"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une journée *plus légère*"
+          }
+        }
+      }
+    },
+    "A short nap before %@ would save your energy." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A short nap before %@ would save your energy."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une petite sieste avant %@ garderait ton énergie."
+          }
+        }
+      }
+    },
     "A steady day" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -330,6 +410,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une journée *bien remplie*"
+          }
+        }
+      }
+    },
+    "Add" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter"
           }
         }
       }
@@ -937,6 +1033,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jour de repos"
+          }
+        }
+      }
+    },
+    "Day options" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Day options"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Options de la journée"
           }
         }
       }
@@ -1902,6 +2014,38 @@
         }
       }
     },
+    "Keep today lighter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep today lighter"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alléger la journée"
+          }
+        }
+      }
+    },
+    "Keep today lighter is on." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep today lighter is on."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La journée est allégée."
+          }
+        }
+      }
+    },
     "Kept for the evening." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2140,6 +2284,38 @@
         }
       }
     },
+    "Move earlier" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move earlier"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacer plus tôt"
+          }
+        }
+      }
+    },
+    "Move later" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move later"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacer plus tard"
+          }
+        }
+      }
+    },
     "Must happen by a date" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2170,6 +2346,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nom"
+          }
+        }
+      }
+    },
+    "Nap" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nap"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sieste"
           }
         }
       }
@@ -2742,6 +2934,38 @@
         }
       }
     },
+    "Skip today" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skip today"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sauter la journée"
+          }
+        }
+      }
+    },
+    "Skip today is on." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skip today is on."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La journée est sautée."
+          }
+        }
+      }
+    },
     "Sleep" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3174,6 +3398,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le haut compte le plus"
+          }
+        }
+      }
+    },
+    "Undo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuler"
           }
         }
       }

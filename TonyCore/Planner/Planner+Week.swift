@@ -124,7 +124,10 @@ extension Planner {
     }
 
     static func activityKind(of step: Step, in task: TonyTask) -> EnergyActivity.Kind {
-        step.mode == .background ? .backgroundTask : .task(task.effort(of: step))
+        if task.kind == .rest {
+            return .nap
+        }
+        return step.mode == .background ? .backgroundTask : .task(task.effort(of: step))
     }
 
     // MARK: One day
@@ -180,8 +183,9 @@ extension Planner {
         }
 
         let dayCompletions = isToday ? week.completions.filter { calendar.isDate($0.date, inSameDayAs: from) } : []
+        // A nap joins a day only when the user adds it.
         let candidates = Planner.candidates(
-            tasks: tasks,
+            tasks: tasks.filter { $0.kind != .rest },
             completions: week.completions,
             context: remainingContext,
             now: from,
@@ -196,6 +200,7 @@ extension Planner {
 
         var current = forecast([])
         var items: [DayPlan.Item] = []
+        var movedForEnergy: [UUID] = []
         var occupied: [DateInterval] = []
         for candidate in ordered {
             let task = candidate.task
@@ -219,6 +224,9 @@ extension Planner {
                let later = cheapestLaterDay(for: task, after: index, days: days, completions: week.completions, movedCost: week.movedCost, calendar: calendar, configuration: configuration) {
                 week.movedTo[task.id] = later
                 week.movedCost[later, default: 0] += cost(of: task, on: days[later].interval.start, calendar: calendar, configuration: configuration.energy)
+                if isToday {
+                    movedForEnergy.append(task.id)
+                }
                 continue
             }
             guard isWithinBudget(next) || candidate.hasDeadline else { continue }
@@ -248,7 +256,7 @@ extension Planner {
             ).map { [$0] } ?? []
             : []
         week.start = current.end
-        return WeekPlan.Day(date: dayInterval.start, plan: DayPlan(items: items, rests: rests))
+        return WeekPlan.Day(date: dayInterval.start, plan: DayPlan(items: items, rests: rests, movedForEnergy: movedForEnergy))
     }
 
     /// Places the task's steps at the speed of the charge they start with, to the minute.

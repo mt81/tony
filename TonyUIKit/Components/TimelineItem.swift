@@ -60,7 +60,8 @@ public struct TimelineItem: View {
                 .padding(.top, TonySpacing.textGap)
                 .accessibilityHidden(true)
         case .question:
-            EmptyView()
+            Color.clear
+                .frame(width: TonySize.marker, height: 0)
         case .meetings:
             Circle()
                 .fill(TonyColor.ink)
@@ -119,6 +120,12 @@ public struct TimelineItem: View {
             .contentShape(.rect)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier(ifPresent: item.accessibilityIdentifier)
+            .accessibilityActions {
+                ForEach([item.moveEarlier, item.moveLater].compactMap(\.self), id: \.title) { move in
+                    Button(move.title) { move.action.execute() }
+                }
+            }
+            .draggable(ifPresent: item.dragID)
             .contextMenu {
                 ForEach(item.actions.indices, id: \.self) { index in
                     let action = item.actions[index]
@@ -127,8 +134,8 @@ public struct TimelineItem: View {
                         .accessibilityIdentifier(ifPresent: action.accessibilityIdentifier)
                 }
             }
-        case .question:
-            EmptyView()
+        case .question(let question):
+            TimelineQuestion(model: question)
         case .day(let time, let title, _):
             VStack(alignment: .leading, spacing: TonySpacing.textGap) {
                 Text(time).tonyText(.labelSmall)
@@ -145,6 +152,48 @@ public struct TimelineItem: View {
             .foregroundStyle(TonyColor.ink)
             .opacity(TonyOpacity.meetings)
             .accessibilityElement(children: .combine)
+        }
+    }
+
+    /// A question Tony asks in the timeline: its text with a ✕, then the button that answers it.
+    private struct TimelineQuestion: View {
+        let model: TimelineItemDataModel.Question
+
+        var body: some View {
+            VStack(alignment: .leading, spacing: TonySpacing.small) {
+                HStack(alignment: .top, spacing: TonySpacing.small) {
+                    Text(model.text)
+                        .tonyText(.bodySmall)
+                        .foregroundStyle(TonyColor.ink)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button {
+                        model.close.action.execute()
+                    } label: {
+                        Image(systemName: model.close.systemImage ?? "xmark")
+                            .tonyText(.label)
+                            .foregroundStyle(TonyColor.ink)
+                            .frame(width: TonySize.touchTarget, height: TonySize.touchTarget)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(model.close.title)
+                    .accessibilityIdentifier(ifPresent: model.close.accessibilityIdentifier)
+                }
+                Button {
+                    model.answer.action.execute()
+                } label: {
+                    Text(model.answer.title)
+                        .tonyText(.labelLarge)
+                        .foregroundStyle(TonyColor.onCta)
+                        .padding(.horizontal, TonySpacing.page)
+                        .padding(.vertical, TonySpacing.snug)
+                        .frame(minHeight: TonySize.touchTarget)
+                        .background(TonyColor.cta, in: .capsule)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier(ifPresent: model.answer.accessibilityIdentifier)
+            }
+            .padding(TonySpacing.panelInset)
+            .raisedCard(cornerRadius: TonyRadius.tile)
         }
     }
 
@@ -185,6 +234,13 @@ public struct TimelineItem: View {
         ),
         .meetings(time: "10:00", title: "Daily scrum · Weekly sync · 1 more", detail: "until 11:00"),
         .meetings(time: "13:00", title: "Planning review", detail: "1 hr"),
+        .question(
+            .init(
+                text: "A 20 min nap before the plants? Tony thinks it will feel easier after.",
+                answer: ButtonDataModel(title: "Add", action: Action(id: "preview") { _ in }),
+                close: ButtonDataModel(title: "Close", systemImage: "xmark", action: Action(id: "preview") { _ in })
+            )
+        ),
         .task(.init(icon: "🪴", time: "3:30", title: "Water the plants", reason: "5 days since last time", check: check, isNeglected: true), isLast: false),
         .task(.init(icon: "🏋️", time: "18:00", title: "Gym", reason: "Kept for the evening.", check: check), isLast: true),
     ]

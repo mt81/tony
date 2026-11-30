@@ -566,14 +566,14 @@ private func lenient() throws -> PlannerConfiguration {
     return configuration
 }
 
-/// Plants and Vacuum (30 min), then four tasks of 45 min ranked after them, with meetings from 9:00 to 19:00:
-/// 6 hours free between waking and bedtime, so half is 3 hours.
+/// Plants and Vacuum (30 min), then four tasks of 2.5 hours and no effort ranked after them, on a free Saturday:
+/// 16 hours free between waking and bedtime, so half is 8 hours.
 private func busySaturday() throws -> (setup: Setup, tasks: [TonyTask]) {
     let setup = try Setup(configuration: lenient())
-    let meetings = DateInterval(start: try Fixtures.november(7, hour: 9), end: try Fixtures.november(7, hour: 19))
-    setup.calendarSource.replaceEvents([CalendarEvent(interval: meetings, title: "Offsite")])
     let longer = try (3...6).map { number in
-        try Fixtures.task(number, "Task \(number)", rank: number, steps: [Step(id: try Fixtures.identifier(number * 100), name: "Task \(number)", mode: .active, duration: 45 * 60)])
+        var task = try Fixtures.task(number, "Task \(number)", rank: number, steps: [Step(id: try Fixtures.identifier(number * 100), name: "Task \(number)", mode: .active, duration: 150 * 60)])
+        task.effort = Effort(physical: .none, mental: .none, feeling: .neutral)
+        return task
     }
     return (setup, setup.tasks + longer)
 }
@@ -608,7 +608,7 @@ private func busySaturday() throws -> (setup: Setup, tasks: [TonyTask]) {
     await setup.coordinator.setMode(.lighter)
     let after = try await setup.current()
 
-    // 30 + 30 + 45 + 45 minutes fill 2.5 of the 3 hours; a fifth task would not fit.
+    // 0.5 + 0.5 + 2.5 + 2.5 hours fill 6 of the 8 hours; a fifth task would not fit.
     #expect(after.mode == .lighter)
     #expect(taskIDsToday(after) == Set(tasks.prefix(4).map(\.id)))
     for task in tasks.dropFirst(4) {
@@ -621,8 +621,8 @@ private func busySaturday() throws -> (setup: Setup, tasks: [TonyTask]) {
     for task in tasks.dropFirst(2) {
         await setup.repository.save(task)
     }
-    // Task 3 was done before 8:00: its 45 minutes count, so only 2.25 of the 3 hours are left.
-    let doneAt = try Fixtures.november(7, hour: 7, minute: 45)
+    // Task 3 was done before 8:00: its 2.5 hours count, so only 5.5 of the 8 hours are left.
+    let doneAt = try Fixtures.november(7, hour: 7, minute: 55)
     await setup.repository.save(Completion(id: UUID(), taskID: tasks[2].id, stepID: tasks[2].steps[0].id, date: doneAt, outcome: .done))
     await setup.repository.save(Completion(id: UUID(), taskID: tasks[2].id, date: doneAt, outcome: .done))
     await setup.coordinator.start()
@@ -809,10 +809,11 @@ private func item(of taskID: UUID, in setup: Setup) async throws -> DayPlan.Item
     let setup = try Setup()
     await setup.coordinator.start()
     let vacuum = try await item(of: setup.tasks[1].id, in: setup)
+    setup.clock.set(try Fixtures.november(7, hour: 10))
 
     await setup.coordinator.move(vacuum, to: try Fixtures.november(7, hour: 7))
 
-    #expect(try await item(of: setup.tasks[1].id, in: setup).interval.start == (try Fixtures.november(7, hour: 8)))
+    #expect(try await item(of: setup.tasks[1].id, in: setup).interval.start == (try Fixtures.november(7, hour: 10)))
 }
 
 @Test func aStepMovedOntoAMeetingStartsWhenTheMeetingEnds() async throws {

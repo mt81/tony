@@ -47,7 +47,7 @@ extension Planner {
             items += placed
             occupied += placed.filter { isActive($0, in: tasks) }.map(\.interval)
         }
-        return charged(DayPlan(items: items, rests: plan.rests), tasks: tasks, day: day, energy: energy, calendar: calendar, configuration: configuration)
+        return charged(DayPlan(items: items, rests: plan.rests, movedForEnergy: plan.movedForEnergy), tasks: tasks, day: day, energy: energy, calendar: calendar, configuration: configuration)
     }
 
     /// Puts the task in today's first slot that fits its windows, or else in the first free slot, around the rest of the plan,
@@ -94,7 +94,7 @@ extension Planner {
         }
         let items = placed(task).nonEmpty ?? placed(inAnyWindow)
         week.days[0].plan = charged(
-            DayPlan(items: plan.items + items, rests: plan.rests),
+            DayPlan(items: plan.items + items, rests: plan.rests, movedForEnergy: plan.movedForEnergy),
             tasks: tasks,
             day: day,
             energy: energy,
@@ -105,7 +105,7 @@ extension Planner {
     }
 
     /// The plan in time order, each item with the charge it starts with; a rest stays only before its step, still at its time.
-    private static func charged(
+    static func charged(
         _ plan: DayPlan,
         tasks: [TonyTask],
         day: DateInterval,
@@ -120,7 +120,7 @@ extension Planner {
             items[index].charge = final.charge(at: items[index].interval.start)
         }
         let rests = plan.rests.filter { rest in items.contains { $0.stepID == rest.beforeStepID && $0.interval.start == rest.interval.end } }
-        return DayPlan(items: items, rests: rests)
+        return DayPlan(items: items, rests: rests, movedForEnergy: plan.movedForEnergy)
     }
 
     /// The day's charge with its fixed load and the items given.
@@ -174,8 +174,10 @@ extension Planner {
         today.items.removeAll { $0.taskID == taskID }
         today.rests.removeAll { rest in !today.items.contains { $0.stepID == rest.beforeStepID } }
         week.days[0].plan = today
+        // A nap is for today only.
         guard
             let task = tasks.first(where: { $0.id == taskID }),
+            task.kind != .rest,
             let later = cheapestLaterDay(for: task, after: 0, days: days, completions: completions, calendar: calendar, configuration: configuration),
             week.days.indices.contains(later)
         else {

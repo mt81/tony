@@ -69,6 +69,19 @@ public struct ComponentGallery: View {
 
                 FloatingButton(ButtonDataModel(title: "Add a task", systemImage: "plus", action: Action(id: "preview") { _ in }))
 
+                MenuButton(
+                    MenuDataModel(
+                        title: "Day options",
+                        systemImage: "ellipsis",
+                        items: [
+                            .init(button: ButtonDataModel(title: "Skip today", systemImage: "pause", action: Action(id: "preview") { _ in })),
+                            .init(button: ButtonDataModel(title: "Keep today lighter", systemImage: "circle.lefthalf.filled", action: Action(id: "preview") { _ in }), isChecked: true),
+                        ]
+                    )
+                )
+
+                NoticeLine(NoticeLineDataModel(text: "Keep today lighter is on.", undo: ButtonDataModel(title: "Undo", action: Action(id: "preview") { _ in })))
+
                 VStack(alignment: .leading, spacing: TonySpacing.small) {
                     ForEach(TonyTextStyle.allCases, id: \.self) { style in
                         Text(verbatim: String(describing: style)).tonyText(style)
@@ -105,6 +118,13 @@ public struct ComponentGallery: View {
             ),
             .meetings(time: "10:00", title: "Daily scrum · Weekly sync · 1 more", detail: "until 11:00"),
             .task(.init(icon: "🧺", time: "11:15", title: "Move laundry to the dryer", reason: "Right after your last morning meeting", check: check), isLast: false),
+            .question(
+                .init(
+                    text: "A 20 min nap before the plants? Tony thinks it will feel easier after.",
+                    answer: ButtonDataModel(title: "Add", action: Action(id: "preview") { _ in }),
+                    close: ButtonDataModel(title: "Close", systemImage: "xmark", action: Action(id: "preview") { _ in })
+                )
+            ),
             .task(.init(icon: "🏋️", time: "Evening", title: "Gym", reason: "2 of 4 this week, or tomorrow. Your call.", check: check), isLast: true),
         ]
     }

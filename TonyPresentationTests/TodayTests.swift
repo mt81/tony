@@ -1012,9 +1012,19 @@ private func taxReturn() throws -> TonyTask {
     return task
 }
 
+/// A tired day off work with the tax return in the evening: the time before it is free, so a rest can go there.
+@MainActor
+private func tiredDayOff(language: String = "en_GB") async throws -> Day {
+    let day = try Day(hour: 8, tasks: [try taxReturn()], language: language, configuration: try tired())
+    var routine = Routine.standard
+    routine.homeDays = []
+    try await day.repository.save(routine)
+    return day
+}
+
 @MainActor
 @Test func theRestQuestionShowsWhereTheRestWouldGoInBothLanguages() async throws {
-    let day = try Day(hour: 8, tasks: [try taxReturn()], configuration: try tired())
+    let day = try await tiredDayOff()
     let english = await day.open()
     let french = day.viewModel(language: "fr_FR")
 
@@ -1031,7 +1041,7 @@ private func taxReturn() throws -> TonyTask {
 
 @MainActor
 @Test func theBriefingNamesTheRestWhenOneIsProposedInBothLanguages() async throws {
-    let day = try Day(hour: 8, tasks: [try taxReturn()], configuration: try tired())
+    let day = try await tiredDayOff()
     let english = await day.open()
     let french = day.viewModel(language: "fr_FR")
 
@@ -1041,7 +1051,7 @@ private func taxReturn() throws -> TonyTask {
 
 @MainActor
 @Test func addPutsANapInTheTimelineInPlaceOfTheQuestion() async throws {
-    let day = try Day(hour: 8, tasks: [try taxReturn()], configuration: try tired())
+    let day = try await tiredDayOff()
     let viewModel = await day.open()
 
     try #require(viewModel.questions.first).answer.action.execute()
@@ -1053,7 +1063,7 @@ private func taxReturn() throws -> TonyTask {
 
 @MainActor
 @Test func theNapIsNamedInTheUsersLanguage() async throws {
-    let day = try Day(hour: 8, tasks: [try taxReturn()], language: "fr_FR", configuration: try tired())
+    let day = try await tiredDayOff(language: "fr_FR")
     let viewModel = await day.open(language: "fr_FR")
 
     try #require(viewModel.questions.first).answer.action.execute()
@@ -1064,7 +1074,7 @@ private func taxReturn() throws -> TonyTask {
 
 @MainActor
 @Test func closingTheRestQuestionHidesItAndKeepsTheTask() async throws {
-    let day = try Day(hour: 8, tasks: [try taxReturn()], configuration: try tired())
+    let day = try await tiredDayOff()
     let viewModel = await day.open()
     let time = viewModel.taskItems.last?.time
 

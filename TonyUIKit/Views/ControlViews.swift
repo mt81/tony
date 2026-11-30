@@ -146,6 +146,16 @@ extension View {
             self
         }
     }
+
+    /// Lets a long press drag the payload, when there is one.
+    @ViewBuilder
+    public func draggable(ifPresent payload: String?) -> some View {
+        if let payload {
+            draggable(payload)
+        } else {
+            self
+        }
+    }
 }
 
 #if DEBUG

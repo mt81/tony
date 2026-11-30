@@ -16,6 +16,7 @@ public struct TodayScreen: View {
             VStack(alignment: .leading, spacing: TonySpacing.section) {
                 TodayHeader(viewModel: viewModel)
                 TodayBriefing(viewModel: viewModel)
+                TodayModeLine(viewModel: viewModel)
                 TodayCalendar(viewModel: viewModel)
                 TodayYesterday(viewModel: viewModel)
                 TodayTimeline(viewModel: viewModel)
@@ -59,6 +60,9 @@ private struct TodayHeader: View {
             .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
+        .overlay(alignment: .topTrailing) {
+            MenuButton(viewModel.dayMenu)
+        }
     }
 }
 
@@ -74,6 +78,16 @@ private struct TodayBriefing: View {
             .padding(TonySpacing.page)
             .background(TonyColor.glass, in: .rect(cornerRadius: TonyRadius.panel))
             .accessibilityIdentifier("todayBriefing")
+    }
+}
+
+private struct TodayModeLine: View {
+    let viewModel: TodayViewModel
+
+    var body: some View {
+        if let line = viewModel.modeLine {
+            NoticeLine(line)
+        }
     }
 }
 
@@ -108,6 +122,11 @@ private struct TodayTimeline: View {
                 VStack(spacing: 0) {
                     ForEach(timeline) { entry in
                         TimelineItem(entry.item)
+                            .dropDestination(for: String.self) { payloads, _ in
+                                guard let drop = entry.dropAfter, let payload = payloads.first else { return false }
+                                drop.action.execute(payload)
+                                return true
+                            }
                     }
                 }
             }
@@ -195,6 +214,11 @@ private struct TodaySectionTitle: View {
 
 #Preview("Today, already done?") {
     TodayScreen(.preview(justAdded: true))
+        .tonyPreview(padding: 0)
+}
+
+#Preview("Today, keep today lighter") {
+    TodayScreen(.preview(mode: .lighter))
         .tonyPreview(padding: 0)
 }
 
