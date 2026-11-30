@@ -118,6 +118,77 @@ extension Planner {
         }
         return .earliestFit
     }
+
+    /// Places the task's steps at the speed of the charge they start with, to the minute.
+    static func placeAtTheirSpeed(
+        _ candidate: Candidate,
+        completions: [Completion],
+        context: DayContext,
+        remainingContext: DayContext,
+        occupied: [DateInterval],
+        now: Date,
+        forecast: EnergyForecast,
+        configuration: EnergyConfiguration
+    ) -> [DayPlan.Item] {
+        let atFullSpeed = place(candidate, completions: completions, context: context, remainingContext: remainingContext, occupied: occupied, now: now)
+        var durations: [UUID: TimeInterval] = [:]
+        for item in atFullSpeed {
+            guard let step = candidate.task.steps.first(where: { $0.id == item.stepID }), step.mode == .active else { continue }
+            durations[step.id] = stretched(step.duration, atCharge: forecast.charge(at: item.interval.start), configuration)
+        }
+        let atTheirSpeed = place(candidate, completions: completions, context: context, remainingContext: remainingContext, occupied: occupied, now: now, durations: durations)
+        return atTheirSpeed.isEmpty ? atFullSpeed : atTheirSpeed
+    }
+
+    static func stretched(_ duration: TimeInterval, atCharge charge: Double?, _ configuration: EnergyConfiguration) -> TimeInterval {
+        (EnergyModel.duration(of: duration, atCharge: charge ?? 100, configuration) / 60).rounded() * 60
+    }
+
+    /// The first day after `index` on which the task is still due, fits, and meets its deadline; nil when there is none.
+    static func nextLaterDay(for task: TonyTask, after index: Int, days: [DayContext], completions: [Completion], calendar: Calendar) -> Int? {
+        let lastDay = task.mustHappenBy.map { calendar.startOfDay(for: $0) }
+        return days.indices.first { later in
+            guard later > index else { return false }
+            let context = days[later]
+            let day = context.interval.start
+            if let lastDay, day > lastDay {
+                return false
+            }
+            return task.isDue(completions: completions, on: day, calendar: calendar)
+                && task.steps.allSatisfy { step in context.blocks.contains { fits(step, of: task, in: $0, conditions: context.conditions) } }
+        }
+    }
+
+    /// Yesterday's planned tasks that were neither done nor refused, in the order of the plan.
+    public static func unchecked(in saved: SavedPlan?, yesterday: Date, tasks: [TonyTask], completions: [Completion], calendar: Calendar) -> [TonyTask] {
+        guard let saved, calendar.isDate(saved.day, inSameDayAs: yesterday) else { return [] }
+        let plan = DayPlan(items: saved.pinned)
+        let answered = Set(
+            completions
+                .filter { calendar.isDate($0.date, inSameDayAs: yesterday) && $0.stepID == nil && ($0.outcome == .done || $0.outcome == .notToday) }
+                .map(\.taskID)
+        )
+        var seen: Set<UUID> = []
+        return plan.items.compactMap { item in
+            guard seen.insert(item.taskID).inserted, !answered.contains(item.taskID) else { return nil }
+            return tasks.first { $0.id == item.taskID }
+        }
+    }
+
+    /// What to record for the tasks the user ticked in yesterday's list: each planned step done when it was planned to end,
+    /// and the task done with its last one.
+    public static func completions(forTicked taskIDs: Set<UUID>, in saved: SavedPlan, completions: [Completion]) -> [Completion] {
+        let plan = DayPlan(items: saved.pinned)
+        let doneStepIDs = Set(completions.filter { $0.outcome == .done }.compactMap(\.stepID))
+        return taskIDs.sorted { $0.uuidString < $1.uuidString }.flatMap { taskID -> [Completion] in
+            let items = plan.items.filter { $0.taskID == taskID }
+            guard let last = items.map(\.interval.end).max() else { return [] }
+            let steps = items.filter { !doneStepIDs.contains($0.stepID) }.map {
+                Completion(id: UUID(), taskID: taskID, stepID: $0.stepID, date: $0.interval.end, outcome: .done)
+            }
+            return steps + [Completion(id: UUID(), taskID: taskID, date: last, outcome: .done)]
+        }
+    }
 }
 
 extension DayContext {

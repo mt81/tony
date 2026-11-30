@@ -1,16 +1,20 @@
 import Foundation
 import MemberwiseInit
 
-/// The plan of a day as it was made, kept so that it changes only through the user or the calendar.
+/// What the user decided about today, kept so today changes only through them or the calendar. The later days are not
+/// kept: they are planned again every time.
 @MemberwiseInit(.public)
 public struct SavedPlan: Codable, Sendable, Hashable {
-    /// The start of the day it plans.
+    /// The start of the day it is about.
     public var day: Date
     public var madeAt: Date
-    /// That day first, then the 6 after it.
-    public var week: WeekPlan
-    /// The day mode the user turned on; nil when none is.
+    /// Today's steps where they stand: as first planned, then moved, added, or placed again after a clash or Later.
+    public var pinned: [DayPlan.Item]
+    /// Tasks the user added to today.
+    public var added: [UUID] = []
     public var mode: DayMode? = nil
-    /// The plan from before the mode, which Undo restores.
-    public var beforeMode: WeekPlan? = nil
+    /// The steps whose rest question the user closed.
+    public var dismissedRests: [UUID] = []
+    /// Tasks that did not fit today's energy when today was first planned.
+    public var movedForEnergy: [UUID] = []
 }

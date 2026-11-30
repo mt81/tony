@@ -38,24 +38,17 @@ extension Routine {
 /// The one place that plans the day. The plan is made once a day, when yesterday's tasks have been answered, and saved;
 /// after that it changes only through the user's answers, a calendar change or a changed task list.
 public actor PlanCoordinator {
-    /// What changes the saved plan.
+    /// What the user decided about today. Everything else (tasks, completions, the calendar) is read fresh each time.
     private enum Change {
         /// Yesterday's list was answered: today can be planned.
         case answered
-        case recorded(PlanAction, DayPlan.Item)
-        case calendarChanged
-        /// Tasks or the routine changed: the later days are planned again.
-        case tasksChanged
-        /// Today is planned again from now.
+        /// Today is planned afresh from now.
         case replanToday
-        /// The user added a task to today.
         case added(UUID)
-        /// The user said a task added to today is already done.
-        case doneNow(UUID)
         /// A day mode turned on, or nil for Undo.
         case mode(DayMode?)
-        /// The nap task added for the rest, or the rest closed when nil.
-        case rest(DayPlan.Rest, nap: TonyTask?)
+        case restAccepted(DayPlan.Rest, nap: TonyTask)
+        case restDismissed(DayPlan.Rest)
         case moved(DayPlan.Item, to: Date)
         case movedEarlier(DayPlan.Item)
         case movedLater(DayPlan.Item)
@@ -136,7 +129,7 @@ public actor PlanCoordinator {
         for completion in Planner.completions(for: action, on: item, of: task, at: now()) {
             try await repository.save(completion)
         }
-        await update(.recorded(action, item))
+        await update()
     }
 
     /// Puts an existing task in today's plan, even over budget, and takes it off the later days.
@@ -157,7 +150,7 @@ public actor PlanCoordinator {
             try await repository.save(Completion(id: UUID(), taskID: taskID, stepID: step.id, date: date, outcome: .done))
         }
         try await repository.save(Completion(id: UUID(), taskID: taskID, date: date, outcome: .done))
-        await update(.doneNow(taskID))
+        await update()
     }
 
     /// Answers yesterday's list: the ticked tasks count as done, the others give their charge back. Then today is planned.
@@ -189,12 +182,12 @@ public actor PlanCoordinator {
             createdAt: now()
         )
         try await repository.save(nap)
-        await update(.rest(rest, nap: nap))
+        await update(.restAccepted(rest, nap: nap))
     }
 
     /// The rest question's ✕: the rest is not proposed again today.
     public func dismissRest(_ rest: DayPlan.Rest) async {
-        await update(.rest(rest, nap: nil))
+        await update(.restDismissed(rest))
     }
 
     /// Moves the step to start at `start`, or at the first free minute after it that is not past or on a meeting.
@@ -220,12 +213,12 @@ public actor PlanCoordinator {
 
     /// Call when tasks or the routine change: the days after today are planned again.
     public func tasksChanged() async {
-        await update(.tasksChanged)
+        await update()
     }
 
     /// Moves today's tasks that a new event clashes with.
     public func calendarChanged() async {
-        await update(.calendarChanged)
+        await update()
     }
 
     /// Returns once a plan that includes the caller's change is published.
@@ -294,103 +287,71 @@ public actor PlanCoordinator {
             calendar: calendar,
             configuration: configuration.energy
         )
-        func planWeek() -> WeekPlan {
-            Planner.planWeek(tasks: tasks, completions: completions, days: days, now: now, energy: energy, calendar: calendar, configuration: configuration)
+        var decisions: SavedPlan?
+        var unchecked: [TonyTask] = []
+        let isAnswered = pending.contains { if case .answered = $0 { true } else { false } }
+        let isReplanned = pending.contains { if case .replanToday = $0 { true } else { false } }
+        if let saved, calendar.isDate(saved.day, inSameDayAs: today), !isReplanned {
+            decisions = saved
+        } else if !isAnswered && !isReplanned {
+            unchecked = Planner.unchecked(in: saved, yesterday: yesterday, tasks: tasks, completions: completions, calendar: calendar)
         }
 
-        var week: WeekPlan
-        var unchecked: [TonyTask] = []
-        var isChanged = false
-        var mode: DayMode?
-        var beforeMode: WeekPlan?
-        if let saved, calendar.isDate(saved.day, inSameDayAs: today), !saved.week.days.isEmpty {
-            week = saved.week
-            mode = saved.mode
-            beforeMode = saved.beforeMode
-            /// Moves the step as it is in the plan now, to the start the slot gives it.
-            func move(_ item: DayPlan.Item, to slot: (DayPlan.Item) -> Date?) {
-                guard let current = week.days[0].plan.items.first(where: { $0.stepID == item.stepID }), let start = slot(current) else { return }
-                week.days[0].plan = Planner.move(current, to: start, in: week.days[0].plan, tasks: tasks, context: days[0], now: now, energy: energy, calendar: calendar, configuration: configuration)
+        if var edited = decisions {
+            /// The pinned steps after moving the step as it shows now to the start the slot gives it.
+            func moving(_ item: DayPlan.Item, to slot: (DayPlan.Item, DayPlan) -> Date?) -> [DayPlan.Item] {
+                let shown = current?.plan ?? DayPlan(items: edited.pinned)
+                guard let shownItem = shown.items.first(where: { $0.stepID == item.stepID }), let start = slot(shownItem, shown) else { return edited.pinned }
+                let moved = Planner.move(shownItem, to: start, in: shown, tasks: tasks, context: days[0], now: now)
+                return edited.pinned.map { pin in moved.items.first { $0.stepID == pin.stepID } ?? pin }
             }
             for change in pending {
-                isChanged = true
                 switch change {
-                case .answered:
+                case .answered, .replanToday:
                     break
-                case .replanToday:
-                    week = planWeek()
-                    mode = nil
-                    beforeMode = nil
-                case .tasksChanged:
-                    // A deadline is never dropped: a task due by today that the week does not hold yet joins today.
-                    let inWeek = Set(week.days.flatMap { $0.plan.items.map(\.taskID) })
-                    let dueByToday = tasks.filter { task in
-                        !inWeek.contains(task.id) && task.mustHappenBy.map { calendar.startOfDay(for: $0) <= today } == true
-                    }
-                    if !dueByToday.isEmpty {
-                        week.days[0].plan = Planner.placeAgain(Set(dueByToday.map(\.id)), in: week.days[0].plan, tasks: tasks, completions: completions, context: days[0], now: now, energy: energy, calendar: calendar, configuration: configuration)
-                    }
-                case .calendarChanged:
-                    let clashing = Planner.clashingTaskIDs(in: week.days[0].plan, context: days[0], tasks: tasks)
-                    if !clashing.isEmpty {
-                        week.days[0].plan = Planner.placeAgain(clashing, in: week.days[0].plan, tasks: tasks, completions: completions, context: days[0], now: now, energy: energy, calendar: calendar, configuration: configuration)
-                    }
                 case .added(let taskID):
-                    week = Planner.addToToday(taskID, in: week, tasks: tasks, completions: completions, context: days[0], now: now, energy: energy, calendar: calendar, configuration: configuration)
-                case .doneNow(let taskID):
-                    week.days[0].plan = Planner.removeDone(task: taskID, from: week.days[0].plan)
-                case .recorded(.done, let item):
-                    week.days[0].plan = Planner.removeDone(item, from: week.days[0].plan)
-                case .recorded(.later, let item):
-                    week.days[0].plan = Planner.placeAgain([item.taskID], in: week.days[0].plan, tasks: tasks, completions: completions, context: days[0], now: now, energy: energy, calendar: calendar, configuration: configuration)
-                case .recorded(.notToday, let item):
-                    week = Planner.slideToTomorrow([item.taskID], in: week, tasks: tasks, completions: completions, days: days, energy: energy, calendar: calendar, configuration: configuration)
-                case .mode(let newMode):
-                    // Another mode starts from the plan from before the first, as Undo would leave it.
-                    if let before = beforeMode {
-                        week = Planner.undoMode(before: before, current: week, tasks: tasks, completions: completions, context: days[0], now: now, energy: energy, calendar: calendar, configuration: configuration)
+                    if !edited.added.contains(taskID) {
+                        edited.added.append(taskID)
                     }
-                    if let newMode {
-                        beforeMode = beforeMode ?? week
-                        week = Planner.apply(newMode, to: week, tasks: tasks, completions: completions, days: days, energy: energy, calendar: calendar, configuration: configuration)
-                    } else {
-                        beforeMode = nil
+                case .mode(let mode):
+                    edited.mode = mode
+                case .restAccepted(let rest, let nap):
+                    if let step = nap.steps.first {
+                        edited.pinned.append(DayPlan.Item(taskID: nap.id, stepID: step.id, interval: rest.interval, latestStart: rest.interval.start, reason: .earliestFit))
                     }
-                    mode = newMode
-                case .rest(let rest, let nap):
-                    var plan = week.days[0].plan
-                    plan.rests.removeAll { $0 == rest }
-                    if let nap, let step = nap.steps.first {
-                        plan.items.append(DayPlan.Item(taskID: nap.id, stepID: step.id, interval: rest.interval, latestStart: rest.interval.start, reason: .earliestFit))
-                    }
-                    week.days[0].plan = Planner.charged(plan, tasks: tasks, day: days[0].interval, energy: energy, calendar: calendar, configuration: configuration)
+                case .restDismissed(let rest):
+                    edited.dismissedRests.append(rest.beforeStepID)
                 case .moved(let item, let start):
-                    move(item) { _ in start }
+                    edited.pinned = moving(item) { _, _ in start }
                 case .movedEarlier(let item):
-                    move(item) { Planner.earlierSlot(for: $0, in: week.days[0].plan, tasks: tasks, context: days[0], now: now) }
+                    edited.pinned = moving(item) { Planner.earlierSlot(for: $0, in: $1, tasks: tasks, context: days[0], now: now) }
                 case .movedLater(let item):
-                    move(item) { Planner.laterSlot(for: $0, in: week.days[0].plan, tasks: tasks, context: days[0], now: now) }
+                    edited.pinned = moving(item) { Planner.laterSlot(for: $0, in: $1, tasks: tasks, context: days[0], now: now) }
                 }
             }
-            // The next days are a forecast: planned again every time, from today as it is now.
-            let later = Planner.planLaterDays(of: week, tasks: tasks, completions: completions, days: days, energy: energy, calendar: calendar, configuration: configuration)
-            if later != week {
-                week = later
-                isChanged = true
-            }
-        } else {
-            unchecked = Planner.unchecked(in: saved, yesterday: yesterday, tasks: tasks, completions: completions, calendar: calendar)
-            if unchecked.isEmpty || pending.contains(where: { if case .answered = $0 { true } else { false } }) {
-                unchecked = []
-                week = planWeek()
-                isChanged = true
-            } else {
-                week = WeekPlan(days: [])
+            decisions = edited
+        }
+
+        var week = WeekPlan(days: [])
+        if unchecked.isEmpty {
+            let result = Planner.plan(
+                PlanInput(tasks: tasks, completions: completions, days: days, now: now, energy: energy, calendar: calendar, configuration: configuration, today: decisions)
+            )
+            week = result.week
+            let kept = SavedPlan(
+                day: today,
+                madeAt: decisions?.madeAt ?? now,
+                pinned: result.pinned,
+                added: decisions?.added ?? [],
+                mode: decisions?.mode,
+                dismissedRests: decisions?.dismissedRests ?? [],
+                movedForEnergy: week.days.first?.plan.movedForEnergy ?? []
+            )
+            if kept != saved {
+                try? await repository.save(kept)
             }
         }
-        if isChanged {
-            try? await repository.save(SavedPlan(day: today, madeAt: now, week: week, mode: mode, beforeMode: beforeMode))
-        }
+        let mode = decisions?.mode
 
         let todayPlan = week.days.first?.plan
         let todayForecast = todayPlan.map { plan in

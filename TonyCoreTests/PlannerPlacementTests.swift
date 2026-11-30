@@ -147,21 +147,24 @@ private func time(_ hour: Int, _ minute: Int = 0) throws -> Date {
 
 @Test func doneEarlyKeepsTheRestOfTheDayAndLeavesTheSlotEmpty() throws {
     let tasks = try (1...2).map { try Fixtures.task($0, "Task \($0)", rank: $0) }
-    let plan = Planner.plan(
-        tasks: tasks,
-        completions: [],
-        context: try Fixtures.dayContext(day: 7),
-        now: try Fixtures.november(7, hour: 8),
-        energy: try Fixtures.energy(tasks: tasks, day: 7),
-        calendar: Fixtures.calendar,
-        configuration: try Fixtures.configuration()
-    )
+    let eight = try Fixtures.november(7, hour: 8)
+    let energy = try Fixtures.energy(tasks: tasks, day: 7)
+    func input(completions: [Completion], today: SavedPlan?) throws -> PlanInput {
+        PlanInput(tasks: tasks, completions: completions, days: [try Fixtures.dayContext(day: 7)], now: eight, energy: energy, calendar: Fixtures.calendar, configuration: try Fixtures.configuration(), today: today)
+    }
+    let planned = Planner.plan(try input(completions: [], today: nil))
+    let plan = try #require(planned.week.days.first).plan
     let first = try #require(plan.items.first)
+    let doneEarly = eight.addingTimeInterval(5 * 60)
+    let done = [
+        Completion(id: UUID(), taskID: first.taskID, stepID: first.stepID, date: doneEarly, outcome: .done),
+        Completion(id: UUID(), taskID: first.taskID, date: doneEarly, outcome: .done),
+    ]
 
-    let after = Planner.removeDone(first, from: plan)
+    let after = Planner.plan(try input(completions: done, today: SavedPlan(day: try Fixtures.november(7), madeAt: eight, pinned: planned.pinned)))
 
     #expect(plan.items.map(\.taskID) == [tasks[0].id, tasks[1].id])
-    #expect(after.items == Array(plan.items.dropFirst()))
+    #expect(after.week.days[0].plan.items.map(\.interval) == plan.items.dropFirst().map(\.interval))
 }
 
 @Test func dayPlanRoundTrips() throws {

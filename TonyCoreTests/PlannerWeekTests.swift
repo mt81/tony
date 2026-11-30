@@ -238,12 +238,17 @@ private func fridayAndWeekend() throws -> [DayContext] {
     let days = [try Fixtures.dayContext(day: 7), try Fixtures.dayContext(day: 8, busyIntervals: [sunday])]
     let energy = try Fixtures.energy(busyIntervals: [sunday], tasks: [market], day: 7, dayCount: 2)
     let configuration = try Fixtures.configuration()
-    let planned = Planner.planWeek(tasks: [market], completions: [], days: days, now: try Fixtures.november(7, hour: 7), energy: energy, calendar: Fixtures.calendar, configuration: configuration)
+    let seven = try Fixtures.november(7, hour: 7)
+    func input(completions: [Completion], today: SavedPlan?) -> PlanInput {
+        PlanInput(tasks: [market], completions: completions, days: days, now: seven, energy: energy, calendar: Fixtures.calendar, configuration: configuration, today: today)
+    }
+    let planned = Planner.plan(input(completions: [], today: nil))
+    let notToday = Completion(id: UUID(), taskID: market.id, date: seven, outcome: .notToday)
 
-    let refused = Planner.slideToTomorrow([market.id], in: planned, tasks: [market], completions: [], days: days, energy: energy, calendar: Fixtures.calendar, configuration: configuration)
+    let refused = Planner.plan(input(completions: [notToday], today: SavedPlan(day: try Fixtures.november(7), madeAt: seven, pinned: planned.pinned)))
 
-    #expect(taskIDs(planned.days[0]) == [market.id])
-    #expect(refused.days.allSatisfy { taskIDs($0).isEmpty })
+    #expect(taskIDs(planned.week.days[0]) == [market.id])
+    #expect(refused.week.days.allSatisfy { taskIDs($0).isEmpty })
 }
 
 // MARK: Rests

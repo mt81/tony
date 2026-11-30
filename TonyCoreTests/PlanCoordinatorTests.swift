@@ -194,7 +194,7 @@ private struct Setup {
     await setup.coordinator.refresh()
 
     #expect(try await setup.current().plan == morning)
-    #expect(await setup.repository.storedPlan?.week.days.first?.plan == morning)
+    #expect(await setup.repository.storedPlan?.pinned.map(\.interval) == morning.items.map(\.interval))
 }
 
 // MARK: The day's plan

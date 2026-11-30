@@ -10,10 +10,7 @@ extension Planner {
         in plan: DayPlan,
         tasks: [TonyTask],
         context: DayContext,
-        now: Date,
-        energy: EnergyContext,
-        calendar: Calendar,
-        configuration: PlannerConfiguration
+        now: Date
     ) -> DayPlan {
         guard let task = tasks.first(where: { $0.id == item.taskID }), let stepIndex = task.steps.firstIndex(where: { $0.id == item.stepID }) else {
             return plan
@@ -34,7 +31,7 @@ extension Planner {
             plan.items[index].interval = DateInterval(start: plan.items[index].interval.start.addingTimeInterval(shift), duration: plan.items[index].interval.duration)
             plan.items[index].latestStart = max(plan.items[index].latestStart, plan.items[index].interval.start)
         }
-        return charged(plan, tasks: tasks, day: context.interval, energy: energy, calendar: calendar, configuration: configuration)
+        return plan
     }
 
     /// The start of the nearest free slot, as long as the step, that ends by the time the step starts; nil when there is none
