@@ -27,15 +27,10 @@ extension Planner {
         var days: [WeekPlan.Day] = []
         var pinned: [DayPlan.Item] = []
         for index in input.days.indices {
-            if index == 0, let today = input.today {
-                let kept = keptToday(today, input: input, state: &state)
-                days.append(kept.day)
-                pinned = kept.pinned
-            } else {
-                days.append(planDay(index, input: input, state: &state))
-                if index == 0 {
-                    pinned = days[0].plan.items
-                }
+            let planned = planDay(index, input: input, state: &state)
+            days.append(planned.day)
+            if index == 0 {
+                pinned = planned.pinned
             }
         }
         return (WeekPlan(days: days), pinned)
@@ -68,103 +63,25 @@ extension Planner {
             .days.first?.plan ?? DayPlan(items: [])
     }
 
-    // MARK: A day planned afresh
-
-    private static func planDay(_ index: Int, input: PlanInput, state: inout WeekState) -> WeekPlan.Day {
+    /// One day, the same way for every day. A day starts from its fixed steps, then places tasks one at a time: each stays
+    /// if the charge stays within the budget, or slides to the next day that keeps it.
+    /// Today, once the user has it, its pinned steps that still hold are fixed, only the tasks the user asked for are added
+    /// (with no budget: the user asked), and the day mode leaves tasks out. The other days take the due tasks by score.
+    /// Returns the day, and its steps before the day mode, to keep.
+    private static func planDay(_ index: Int, input: PlanInput, state: inout WeekState) -> (day: WeekPlan.Day, pinned: [DayPlan.Item]) {
         let context = input.days[index]
         let energy = DayEnergy(index, input: input, start: state.start)
-        let candidates = Planner.candidates(
-            // A nap joins a day only when the user adds it.
-            tasks: input.tasks.filter { $0.kind != .rest },
-            completions: state.completions,
-            context: context.remaining(from: energy.from),
-            now: energy.from,
-            calendar: input.calendar,
-            configuration: input.configuration
-        )
-        .filter { state.movedTo[$0.task.id].map { $0 <= index } ?? true }
-        // Tasks slid here come first, in the order they slid, then the ones with a deadline, then the rest by score.
-        let slidHere = state.slidOrder.compactMap { taskID in candidates.first { $0.task.id == taskID && state.movedTo[taskID] == index } }
-        let others = candidates.filter { state.movedTo[$0.task.id] != index }
-        let ordered = slidHere + others.filter(\.hasDeadline) + others.filter { !$0.hasDeadline }
+        let decisions = index == 0 ? input.today : nil
+        let todays = index == 0 ? input.completions.filter { input.calendar.isDate($0.date, inSameDayAs: context.interval.start) } : []
+        let today = decisions.map { Today($0, todays: todays, context: context, input: input) }
 
-        let todays = index == 0 ? state.completions.filter { input.calendar.isDate($0.date, inSameDayAs: energy.from) } : []
-        var items: [DayPlan.Item] = []
+        var items = today?.fixed ?? []
         var movedForEnergy: [UUID] = []
-        for candidate in ordered {
-            let placed = placeAtTheirSpeed(
-                candidate,
-                completions: todays.filter { $0.taskID == candidate.task.id },
-                context: context,
-                remainingContext: context.remaining(from: energy.from),
-                occupied: activeIntervals(items, tasks: input.tasks),
-                now: energy.from,
-                forecast: energy.forecast(with: items),
-                configuration: input.configuration.energy
-            )
-            guard !placed.isEmpty else { continue }
-            if !energy.isWithinBudget(energy.forecast(with: items + placed)) {
-                if state.slide(candidate.task, after: index, input: input) {
-                    if index == 0 {
-                        movedForEnergy.append(candidate.task.id)
-                    }
-                    continue
-                }
-                guard candidate.hasDeadline else { continue }
-            }
-            items += placed
-        }
-        return finish(index, items: items, movedForEnergy: movedForEnergy, dismissedRests: [], energy: energy, input: input, state: &state)
-    }
-
-    // MARK: Today as the user left it
-
-    /// Today's pinned steps that still hold, the tasks that need a place again (added, postponed, clashing with a meeting,
-    /// or due by their deadline) at the first free slot, and the day mode's choice. What leaves today slides to the next days.
-    private static func keptToday(_ saved: SavedPlan, input: PlanInput, state: inout WeekState) -> (day: WeekPlan.Day, pinned: [DayPlan.Item]) {
-        let context = input.days[0]
-        let energy = DayEnergy(0, input: input, start: state.start)
-        let todays = input.completions.filter { input.calendar.isDate($0.date, inSameDayAs: context.interval.start) }
-        let refused = Set(todays.filter { $0.outcome == .notToday }.map(\.taskID))
-        let busy = context.blocks.filter { $0.availability == .busy }.map(\.interval)
-        func isDone(_ taskID: UUID, step stepID: UUID? = nil) -> Bool {
-            todays.contains { $0.outcome == .done && $0.taskID == taskID && ($0.stepID == nil || (stepID != nil && $0.stepID == stepID)) }
-        }
-        func task(_ taskID: UUID) -> TonyTask? {
-            input.tasks.first { $0.id == taskID }
-        }
-        /// After Later, the step waits until the end of the block it was postponed in.
-        func postponedUntil(_ item: DayPlan.Item) -> Date? {
-            todays.last { $0.stepID == item.stepID && $0.outcome == .later }
-                .flatMap { later in context.blocks.first { $0.interval.contains(later.date) } }
-                .map(\.interval.end)
-        }
-        func holds(_ item: DayPlan.Item) -> Bool {
-            !(isActive(item, in: input.tasks) && busy.contains { $0.overlaps(item.interval) })
-                && postponedUntil(item).map { item.interval.start >= $0 } ?? true
-        }
-        let open = saved.pinned.filter { task($0.taskID) != nil && !isDone($0.taskID, step: $0.stepID) && !refused.contains($0.taskID) }
-
-        var toPlace: [UUID] = []
-        let deadlines = input.tasks.filter { task in
-            task.mustHappenBy.map { input.calendar.startOfDay(for: $0) <= context.interval.start } == true
-                && task.isDue(completions: input.completions, on: context.interval.start, calendar: input.calendar)
-        }
-        for taskID in saved.added + open.filter { !holds($0) }.map(\.taskID) + deadlines.map(\.id)
-        where !toPlace.contains(taskID) && !isDone(taskID) && !refused.contains(taskID) {
-            toPlace.append(taskID)
-        }
-        // A task whose open steps are pinned and still hold keeps them.
-        toPlace.removeAll { taskID in open.contains { $0.taskID == taskID } && open.filter { $0.taskID == taskID }.allSatisfy(holds) }
-
-        var items = open.filter { !toPlace.contains($0.taskID) }
-        for taskID in toPlace {
-            guard let task = task(taskID) else { continue }
-            let candidate = Candidate(task: task, remainingSteps: task.steps.filter { !isDone(taskID, step: $0.id) }, score: 0, hasDeadline: task.mustHappenBy != nil)
+        for candidate in today?.toPlace ?? candidates(index, context: context, from: energy.from, input: input, state: state) {
             func placed(_ candidate: Candidate) -> [DayPlan.Item] {
                 placeAtTheirSpeed(
                     candidate,
-                    completions: todays.filter { $0.taskID == taskID },
+                    completions: todays.filter { $0.taskID == candidate.task.id },
                     context: context,
                     remainingContext: context.remaining(from: energy.from),
                     occupied: activeIntervals(items, tasks: input.tasks),
@@ -174,28 +91,59 @@ extension Planner {
                 )
             }
             // A task the user added goes in the first free slot when none fits its windows.
-            items += placed(candidate).nonEmpty ?? (saved.added.contains(taskID) ? placed(candidate.inAnyWindow) : [])
+            let isAdded = decisions?.added.contains(candidate.task.id) == true
+            let placedSteps = placed(candidate).nonEmpty ?? (isAdded ? placed(candidate.inAnyWindow) : [])
+            guard !placedSteps.isEmpty else { continue }
+            if today == nil, !energy.isWithinBudget(energy.forecast(with: items + placedSteps)) {
+                if state.slide(candidate.task, after: index, input: input) {
+                    if index == 0 {
+                        movedForEnergy.append(candidate.task.id)
+                    }
+                    continue
+                }
+                guard candidate.hasDeadline else { continue }
+            }
+            items += placedSteps
         }
 
         // The day mode leaves tasks out; what the user added and naps stay.
-        let stays = Set(saved.added + input.tasks.filter { $0.kind == .rest }.map(\.id))
-        let leaving = saved.mode.map { modeLeaves($0, items: items, stays: stays, input: input) } ?? []
-        let today = items.filter { !leaving.contains($0.taskID) }
-
-        // What left today goes first on the next day that keeps it.
-        let onToday = Set(today.map(\.taskID))
-        var left: [UUID] = []
-        for taskID in saved.pinned.map(\.taskID) + saved.movedForEnergy where !left.contains(taskID) && !onToday.contains(taskID) && !isDone(taskID) {
-            left.append(taskID)
-        }
-        for taskID in left {
-            if let task = task(taskID), task.kind != .rest {
+        let stays = Set((decisions?.added ?? []) + input.tasks.filter { $0.kind == .rest }.map(\.id))
+        let leaving = decisions?.mode.map { modeLeaves($0, items: items, stays: stays, input: input) } ?? []
+        let dayItems = items.filter { !leaving.contains($0.taskID) }
+        if let today {
+            // What left today goes first on the next day that keeps it.
+            let onToday = Set(dayItems.map(\.taskID))
+            for task in today.left(beyond: onToday) {
                 _ = state.slide(task, after: 0, input: input)
             }
         }
-
-        let day = finish(0, items: today, movedForEnergy: saved.movedForEnergy, dismissedRests: saved.dismissedRests, energy: energy, input: input, state: &state)
+        let day = finish(
+            index,
+            items: dayItems,
+            movedForEnergy: decisions?.movedForEnergy ?? movedForEnergy,
+            dismissedRests: decisions?.dismissedRests ?? [],
+            energy: energy,
+            input: input,
+            state: &state
+        )
         return (day, items)
+    }
+
+    /// The due tasks of a day not planned afresh by the user: tasks slid here first, in the order they slid, then the ones
+    /// with a deadline, then the rest by score. A nap joins a day only when the user adds it.
+    private static func candidates(_ index: Int, context: DayContext, from: Date, input: PlanInput, state: WeekState) -> [Candidate] {
+        let candidates = Planner.candidates(
+            tasks: input.tasks.filter { $0.kind != .rest },
+            completions: state.completions,
+            context: context.remaining(from: from),
+            now: from,
+            calendar: input.calendar,
+            configuration: input.configuration
+        )
+        .filter { state.movedTo[$0.task.id].map { $0 <= index } ?? true }
+        let slidHere = state.slidOrder.compactMap { taskID in candidates.first { $0.task.id == taskID && state.movedTo[taskID] == index } }
+        let others = candidates.filter { state.movedTo[$0.task.id] != index }
+        return slidHere + others.filter(\.hasDeadline) + others.filter { !$0.hasDeadline }
     }
 
     /// The tasks a day mode takes off today. Skip today keeps only the tasks with a deadline. Keep today lighter keeps tasks
@@ -292,6 +240,67 @@ extension Planner {
 
     private static func activeIntervals(_ items: [DayPlan.Item], tasks: [TonyTask]) -> [DateInterval] {
         items.filter { isActive($0, in: tasks) }.map(\.interval)
+    }
+}
+
+/// What the user decided about today, read against today's completions and calendar.
+private struct Today {
+    /// Pinned steps not done, not refused, not on a meeting, and not postponed past their time.
+    let fixed: [DayPlan.Item]
+    /// Tasks to place at the first free slot: added, or pinned steps that no longer hold, or due by their deadline.
+    let toPlace: [Planner.Candidate]
+    private let saved: SavedPlan
+    private let tasks: [TonyTask]
+    private let isDone: (UUID) -> Bool
+
+    init(_ saved: SavedPlan, todays: [Completion], context: DayContext, input: PlanInput) {
+        let refused = Set(todays.filter { $0.outcome == .notToday }.map(\.taskID))
+        let busy = context.blocks.filter { $0.availability == .busy }.map(\.interval)
+        func isDone(_ taskID: UUID, step stepID: UUID? = nil) -> Bool {
+            todays.contains { $0.outcome == .done && $0.taskID == taskID && ($0.stepID == nil || (stepID != nil && $0.stepID == stepID)) }
+        }
+        /// After Later, the step waits until the end of the block it was postponed in.
+        func holds(_ item: DayPlan.Item) -> Bool {
+            let postponedUntil = todays.last { $0.stepID == item.stepID && $0.outcome == .later }
+                .flatMap { later in context.blocks.first { $0.interval.contains(later.date) } }
+                .map(\.interval.end)
+            return !(Planner.isActive(item, in: input.tasks) && busy.contains { $0.overlaps(item.interval) })
+                && postponedUntil.map { item.interval.start >= $0 } ?? true
+        }
+        let open = saved.pinned.filter { item in
+            input.tasks.contains { $0.id == item.taskID } && !isDone(item.taskID, step: item.stepID) && !refused.contains(item.taskID)
+        }
+        let deadlines = input.tasks.filter { task in
+            task.mustHappenBy.map { input.calendar.startOfDay(for: $0) <= context.interval.start } == true
+                && task.isDue(completions: input.completions, on: context.interval.start, calendar: input.calendar)
+        }
+        var toPlace: [UUID] = []
+        for taskID in saved.added + open.filter({ !holds($0) }).map(\.taskID) + deadlines.map(\.id)
+        where !toPlace.contains(taskID) && !isDone(taskID) && !refused.contains(taskID) {
+            // A task whose open steps are pinned and still hold keeps them.
+            let pins = open.filter { $0.taskID == taskID }
+            if pins.isEmpty || !pins.allSatisfy(holds) {
+                toPlace.append(taskID)
+            }
+        }
+        fixed = open.filter { !toPlace.contains($0.taskID) }
+        self.toPlace = toPlace.compactMap { taskID in
+            input.tasks.first { $0.id == taskID }.map { task in
+                Planner.Candidate(task: task, remainingSteps: task.steps.filter { !isDone(taskID, step: $0.id) }, score: 0, hasDeadline: task.mustHappenBy != nil)
+            }
+        }
+        self.saved = saved
+        tasks = input.tasks
+        self.isDone = { isDone($0) }
+    }
+
+    /// The tasks that were on today or did not fit its energy, are not on it now and are not done, in that order.
+    func left(beyond onToday: Set<UUID>) -> [TonyTask] {
+        var left: [UUID] = []
+        for taskID in saved.pinned.map(\.taskID) + saved.movedForEnergy where !left.contains(taskID) && !onToday.contains(taskID) && !isDone(taskID) {
+            left.append(taskID)
+        }
+        return left.compactMap { taskID in tasks.first { $0.id == taskID && $0.kind != .rest } }
     }
 }
 
