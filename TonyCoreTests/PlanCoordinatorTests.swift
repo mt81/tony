@@ -600,8 +600,8 @@ private func taskIDsToday(_ planned: PlannedDay) -> Set<UUID> {
 /// No floor and no evening reserve: every due task fits today, so only the day mode decides.
 private func lenient() throws -> PlannerConfiguration {
     var configuration = try Fixtures.configuration()
-    configuration.energy.floor = 0
-    configuration.energy.eveningReserve = 0
+    configuration.energy.minimumChargePercent = 0
+    configuration.energy.minimumBedtimeChargePercent = 0
     return configuration
 }
 
@@ -766,7 +766,8 @@ private func busySaturday() throws -> (setup: Setup, tasks: [TonyTask]) {
 /// Plants and Vacuum already done; a task of no effort due today, in the evening; a floor high enough to want a rest before it.
 private func tiredSaturday() async throws -> (setup: Setup, taxReturn: TonyTask) {
     var configuration = try Fixtures.configuration()
-    configuration.energy.floor = 95
+    configuration.energy.minimumChargePercent = 95
+    configuration.energy.minimumBedtimeChargePercent = 105
     let setup = try Setup(configuration: configuration)
     let doneAt = try Fixtures.november(7, hour: 7, minute: 30)
     for task in setup.tasks {

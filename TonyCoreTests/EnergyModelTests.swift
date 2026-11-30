@@ -153,8 +153,8 @@ func lowChargeSlowsATaskExponentially(charge: Double, minutes: Double) throws {
 @Test func theShippedConfigurationReads() throws {
     let configuration = try Fixtures.configuration()
 
-    #expect(configuration.energy.safte.capacity == 2880)
-    #expect(configuration.energy.floor == 20)
+    #expect(configuration.energy.safte.capacityMinutes == 2880)
+    #expect(configuration.energy.minimumChargePercent == 20)
 }
 
 // MARK: SAFTE, one rule at a time

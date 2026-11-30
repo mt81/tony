@@ -187,7 +187,7 @@ extension Planner {
         func isWithinBudget(_ forecast: EnergyForecast) -> Bool {
             let lowest = forecast.lowestCharge(in: DateInterval(start: from, end: max(from, bedtime))) ?? 100
             let atBedtime = forecast.charge(at: bedtime.addingTimeInterval(-60)) ?? 100
-            return lowest >= configuration.energy.floor && atBedtime >= configuration.energy.floor + configuration.energy.eveningReserve
+            return lowest >= configuration.energy.minimumChargePercent && atBedtime >= configuration.energy.minimumBedtimeChargePercent
         }
 
         let dayCompletions = isToday ? week.completions.filter { calendar.isDate($0.date, inSameDayAs: from) } : []
@@ -329,7 +329,7 @@ extension Planner {
                 let task = tasks.first(where: { $0.id == item.taskID }),
                 let step = task.steps.first(where: { $0.id == item.stepID }),
                 step.mode == .active,
-                (final.lowestCharge(in: item.interval) ?? 100) < configuration.floor
+                (final.lowestCharge(in: item.interval) ?? 100) < configuration.minimumChargePercent
             else {
                 continue
             }

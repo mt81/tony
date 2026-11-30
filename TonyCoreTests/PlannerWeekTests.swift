@@ -75,7 +75,7 @@ private func taskIDs(_ day: WeekPlan.Day) -> Set<UUID> {
         task.effort = moderate
         return task
     }
-    let floor = try Fixtures.configuration().energy.floor
+    let floor = try Fixtures.configuration().energy.minimumChargePercent
     var weekOff = Fixtures.routine()
     weekOff.homeDays = []
     weekOff.officeDays = []
@@ -91,7 +91,8 @@ private func taskIDs(_ day: WeekPlan.Day) -> Set<UUID> {
 @Test func aHigherFloorPlansFewerTasks() throws {
     let tasks = try (1...6).map { try Fixtures.task($0, "Task \($0)", rank: $0) }
     var cautious = try Fixtures.configuration()
-    cautious.energy.floor = 70
+    cautious.energy.minimumChargePercent = 70
+    cautious.energy.minimumBedtimeChargePercent = 80
 
     let usual = try week(tasks, day: 7, dayCount: 1)
     let fewer = try week(tasks, day: 7, dayCount: 1, configuration: cautious)
@@ -123,7 +124,8 @@ private func taskIDs(_ day: WeekPlan.Day) -> Set<UUID> {
     var task = try Fixtures.task(1, "Tax return", cadence: nil, steps: [step], mustHappenBy: try Fixtures.november(7))
     task.effort = Effort(physical: .none, mental: .none, feeling: .neutral)
     var tired = try Fixtures.configuration()
-    tired.energy.floor = 95
+    tired.energy.minimumChargePercent = 95
+    tired.energy.minimumBedtimeChargePercent = 105
 
     let plan = try week([task], day: 7, dayCount: 1, configuration: tired).days[0].plan
     let item = try #require(plan.items.first)
@@ -159,10 +161,10 @@ private func weekOff() -> Routine {
 @Test func aLargerEveningReservePlansFewerTasks() throws {
     let tasks = try (1...6).map { try Fixtures.task($0, "Task \($0)", rank: $0) }
     var usual = try Fixtures.configuration()
-    usual.energy.floor = 0
-    usual.energy.eveningReserve = 0
+    usual.energy.minimumChargePercent = 0
+    usual.energy.minimumBedtimeChargePercent = 0
     var reserved = usual
-    reserved.energy.eveningReserve = 75
+    reserved.energy.minimumBedtimeChargePercent = 75
 
     let all = try week(tasks, day: 7, dayCount: 1, configuration: usual)
     let fewer = try week(tasks, day: 7, dayCount: 1, configuration: reserved)
@@ -248,7 +250,8 @@ private func fridayAndWeekend() throws -> [DayContext] {
 
 private func tired() throws -> PlannerConfiguration {
     var configuration = try Fixtures.configuration()
-    configuration.energy.floor = 95
+    configuration.energy.minimumChargePercent = 95
+    configuration.energy.minimumBedtimeChargePercent = 105
     return configuration
 }
 

@@ -27,6 +27,7 @@
 		8DFF9B70407F4151E69AA7E6 /* TonyUIModels.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 92E1DB3C7EFBF2E4C7182485 /* TonyUIModels.framework */; };
 		980646D8C60CA37DE001382E /* TonyWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C7046FE42E4BC915F63A57D1 /* TonyWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A1B2C3D4E5F6071829304A71 /* MemberwiseInit in Frameworks */ = {isa = PBXBuildFile; productRef = A1B2C3D4E5F6071829304A61 /* MemberwiseInit */; };
+		A1B2C3D4E5F6071829304A81 /* Yams in Frameworks */ = {isa = PBXBuildFile; productRef = A1B2C3D4E5F6071829304A82 /* Yams */; };
 		A1B2C3D4E5F6071829304A72 /* MemberwiseInit in Frameworks */ = {isa = PBXBuildFile; productRef = A1B2C3D4E5F6071829304A62 /* MemberwiseInit */; };
 		A1B2C3D4E5F6071829304A73 /* MemberwiseInit in Frameworks */ = {isa = PBXBuildFile; productRef = A1B2C3D4E5F6071829304A63 /* MemberwiseInit */; };
 		A1B2C3D4E5F6071829304A74 /* MemberwiseInit in Frameworks */ = {isa = PBXBuildFile; productRef = A1B2C3D4E5F6071829304A64 /* MemberwiseInit */; };
@@ -403,6 +404,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A1B2C3D4E5F6071829304A71 /* MemberwiseInit in Frameworks */,
+				A1B2C3D4E5F6071829304A81 /* Yams in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -855,6 +857,7 @@
 			name = TonyCore;
 			packageProductDependencies = (
 				A1B2C3D4E5F6071829304A61 /* MemberwiseInit */,
+				A1B2C3D4E5F6071829304A82 /* Yams */,
 			);
 			productName = TonyCore;
 			productReference = 7CE18201EBE0DFB0CD1F370B /* TonyCore.framework */;
@@ -886,6 +889,7 @@
 			mainGroup = 2215C7F6F285C1F18DD63FEF;
 			packageReferences = (
 				A1B2C3D4E5F6071829304A5B /* XCRemoteSwiftPackageReference "swift-memberwise-init-macro" */,
+				A1B2C3D4E5F6071829304A80 /* XCRemoteSwiftPackageReference "Yams" */,
 			);
 			productRefGroup = 5FA8F5E077A1002A01BC8921 /* Products */;
 			projectDirPath = "";
@@ -2402,6 +2406,14 @@
 				version = 0.6.0;
 			};
 		};
+		A1B2C3D4E5F6071829304A80 /* XCRemoteSwiftPackageReference "Yams" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/jpsim/Yams";
+			requirement = {
+				kind = exactVersion;
+				version = 6.2.2;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -2424,6 +2436,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A1B2C3D4E5F6071829304A5B /* XCRemoteSwiftPackageReference "swift-memberwise-init-macro" */;
 			productName = MemberwiseInit;
+		};
+		A1B2C3D4E5F6071829304A82 /* Yams */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1B2C3D4E5F6071829304A80 /* XCRemoteSwiftPackageReference "Yams" */;
+			productName = Yams;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

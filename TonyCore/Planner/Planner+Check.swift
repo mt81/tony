@@ -80,8 +80,8 @@ extension Planner {
             let trial = forecast(plan.items + placed)
             let lowest = trial.lowestCharge(in: DateInterval(start: from, end: max(from, bedtime)))
             let atBedtime = trial.charge(at: bedtime.addingTimeInterval(-60))
-            let isWithin = (lowest ?? 100) >= configuration.energy.floor
-                && (atBedtime ?? 100) >= configuration.energy.floor + configuration.energy.eveningReserve
+            let isWithin = (lowest ?? 100) >= configuration.energy.minimumChargePercent
+                && (atBedtime ?? 100) >= configuration.energy.minimumBedtimeChargePercent
             return (task, isWithin ? .fits(start: first.interval.start, lowest: lowest, atBedtime: atBedtime) : .overBudget(start: first.interval.start, lowest: lowest, atBedtime: atBedtime))
         }
     }

@@ -1035,7 +1035,8 @@ private func heavyMorning() throws -> [CalendarEvent] {
 /// A floor high enough that the evening task gets a rest proposal before it.
 private func tired() throws -> PlannerConfiguration {
     var configuration = try PlannerConfiguration.bundled()
-    configuration.energy.floor = 95
+    configuration.energy.minimumChargePercent = 95
+    configuration.energy.minimumBedtimeChargePercent = 105
     return configuration
 }
 

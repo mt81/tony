@@ -1,6 +1,7 @@
 import Foundation
+import Yams
 
-/// Every tunable value of the planner, read from `PlannerConfiguration.json` so it can be changed without touching code.
+/// Every tunable value of the planner, read from `PlannerConfiguration.yaml` so it can be changed without touching code.
 public struct PlannerConfiguration: Codable, Sendable, Hashable {
     public var rankWeight: Double
     public var neglectWeight: Double
@@ -12,9 +13,9 @@ public struct PlannerConfiguration: Codable, Sendable, Hashable {
 
     /// The values shipped with the app.
     public static func bundled() throws -> PlannerConfiguration {
-        guard let url = #bundle.url(forResource: "PlannerConfiguration", withExtension: "json") else {
+        guard let url = #bundle.url(forResource: "PlannerConfiguration", withExtension: "yaml") else {
             throw CocoaError(.fileNoSuchFile)
         }
-        return try JSONDecoder().decode(PlannerConfiguration.self, from: Data(contentsOf: url))
+        return try YAMLDecoder().decode(PlannerConfiguration.self, from: String(contentsOf: url, encoding: .utf8))
     }
 }

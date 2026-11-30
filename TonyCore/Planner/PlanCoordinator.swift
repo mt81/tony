@@ -19,8 +19,8 @@ public struct PlannedDay: Sendable, Hashable {
     public var forecast: EnergyForecast? = nil
     /// For the Debug tools: each task against today's plan, by task, and the budget it was checked against, in %.
     public var checks: [UUID: TaskCheck] = [:]
-    public var floor: Double = 0
-    public var bedtimeMinimum: Double = 0
+    public var minimumCharge: Double = 0
+    public var minimumBedtimeCharge: Double = 0
 }
 
 extension Routine {
@@ -435,8 +435,8 @@ public actor PlanCoordinator {
             mode: mode,
             forecast: todayForecast,
             checks: Dictionary(checks.map { ($0.task.id, $0.check) }, uniquingKeysWith: { first, _ in first }),
-            floor: configuration.energy.floor,
-            bedtimeMinimum: configuration.energy.floor + configuration.energy.eveningReserve
+            minimumCharge: configuration.energy.minimumChargePercent,
+            minimumBedtimeCharge: configuration.energy.minimumBedtimeChargePercent
         )
         current = planned
         for subscriber in subscribers.values {
@@ -480,8 +480,8 @@ extension PlanCoordinator {
         }
         let energy = Planner.energyContext(routine: routine, busyIntervals: busyIntervals, tasks: tasks, completions: completions, from: today, dayCount: Self.dayCount, calendar: calendar, configuration: configuration.energy)
         let week = current?.week.days ?? []
-        let floor = configuration.energy.floor
-        let bedtimeMinimum = floor + configuration.energy.eveningReserve
+        let floor = configuration.energy.minimumChargePercent
+        let bedtimeMinimum = configuration.energy.minimumBedtimeChargePercent
         var time = Date.FormatStyle(date: .omitted, time: .shortened).locale(Locale(identifier: "en_GB"))
         time.timeZone = calendar.timeZone
         var weekday = Date.FormatStyle().weekday(.wide).day().locale(Locale(identifier: "en_GB"))
@@ -491,7 +491,7 @@ extension PlanCoordinator {
         }
 
         var lines = [
-            "Now \(now.formatted(weekday)) \(now.formatted(time)). Floor \(Int(floor))%, at bedtime \(Int(bedtimeMinimum))%.",
+            "Now \(now.formatted(weekday)) \(now.formatted(time)). Minimum charge \(Int(floor))%, at bedtime \(Int(bedtimeMinimum))%.",
             "Routine: work \(routine.workStart.hour ?? 0)–\(routine.workEnd.hour ?? 0), up \(routine.wakeTime.hour ?? 0), bed \(routine.bedtime.hour ?? 0). Morning charge \(percent(100 * energy.morning.reservoir / energy.morning.capacity)) of reservoir.",
         ]
         var start = energy.morning

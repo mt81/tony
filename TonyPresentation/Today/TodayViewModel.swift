@@ -89,7 +89,7 @@ public struct TodayViewModel {
     static func whyNotToday(_ state: TodayState, context: PresentationContext, flags: FeatureFlags) -> [String] {
         guard flags.showsCharge, let planned = state.planned else { return [] }
         let percent = { (charge: Double?) in charge.map { "\(Int($0.rounded()))%" } ?? "–" }
-        let limits = "needs \(percent(planned.floor)) all day and \(percent(planned.bedtimeMinimum)) at bedtime"
+        let limits = "needs \(percent(planned.minimumCharge)) all day and \(percent(planned.minimumBedtimeCharge)) at bedtime"
         return planned.tasks.compactMap { task in
             guard let check = planned.checks[task.id] else { return nil }
             let reason: String
