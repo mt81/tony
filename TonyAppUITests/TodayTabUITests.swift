@@ -85,6 +85,25 @@ final class TodayTabUITests: XCTestCase {
         tasks.delete(name)
     }
 
+    /// The day menu turns Keep today lighter on: a line says so, and its Undo takes it away.
+    @MainActor
+    func testKeepTodayLighterFromTheDayMenuAndUndo() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments += ["-now", "08:00", "-AppleLanguages", "(en)"]
+        app.terminate()
+        app.launch()
+
+        app.buttons["Today"].firstMatch.tap()
+        planTodayIfAsked(app)
+        app.buttons["dayMenu"].firstMatch.tap()
+        app.buttons["dayMode-lighter"].firstMatch.tap()
+        let undo = app.buttons["undoDayMode"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 5))
+        undo.tap()
+        XCTAssertTrue(undo.waitForNonExistence(timeout: 5))
+    }
+
     /// Data from earlier runs can leave yesterday's tasks unchecked; then Today waits for the answer before planning.
     private func planTodayIfAsked(_ app: XCUIApplication) {
         let planToday = app.buttons["planToday"]

@@ -133,10 +133,26 @@ public final class TodayStore {
         }
     }
 
-    /// Waits until the task picked last is in today's plan, or counted done.
+    /// Waits until the task picked last is in today's plan, or counted done, and the task dropped last is moved.
     func settle() async {
         await addingWork?.value
     }
+
+    /// Turns a day mode on in place of the one on; nil undoes it.
+    func setMode(_ mode: DayMode?) async {}
+
+    /// The rest question's Add: a nap joins today at the rest's time.
+    func acceptRest(_ rest: DayPlan.Rest) async {}
+
+    /// The rest question's ✕.
+    func dismissRest(_ rest: DayPlan.Rest) async {}
+
+    /// A dragged step dropped to start at `start`.
+    func drop(_ stepID: String, at start: Date) {}
+
+    func moveEarlier(_ item: DayPlan.Item) async {}
+
+    func moveLater(_ item: DayPlan.Item) async {}
 
     private func addToToday(_ taskID: UUID) async {
         await coordinator.addToToday(taskID)

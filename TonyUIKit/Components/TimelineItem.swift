@@ -59,6 +59,8 @@ public struct TimelineItem: View {
             ring(TonyColor.ring)
                 .padding(.top, TonySpacing.textGap)
                 .accessibilityHidden(true)
+        case .question:
+            EmptyView()
         case .meetings:
             Circle()
                 .fill(TonyColor.ink)
@@ -125,6 +127,8 @@ public struct TimelineItem: View {
                         .accessibilityIdentifier(ifPresent: action.accessibilityIdentifier)
                 }
             }
+        case .question:
+            EmptyView()
         case .day(let time, let title, _):
             VStack(alignment: .leading, spacing: TonySpacing.textGap) {
                 Text(time).tonyText(.labelSmall)

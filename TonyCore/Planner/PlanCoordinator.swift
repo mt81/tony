@@ -13,6 +13,8 @@ public struct PlannedDay: Sendable, Hashable {
     public var events: [CalendarEvent]
     /// Yesterday's tasks that were not checked off. While there are some, today is not planned.
     public var unchecked: [TonyTask]
+    /// The day mode the user turned on; nil when none is.
+    public var mode: DayMode? = nil
 }
 
 extension Routine {
@@ -155,6 +157,26 @@ public actor PlanCoordinator {
         }
         await update(.answered)
     }
+
+    /// Turns a day mode on, in place of the one on, and plans today again; nil undoes it: the plan from before comes back,
+    /// without what was done since and with what was added since.
+    public func setMode(_ mode: DayMode?) async {}
+
+    /// The rest question's Add: a nap of the rest's length joins today as a task, at the rest's time.
+    public func acceptRest(_ rest: DayPlan.Rest, named name: String) async throws {}
+
+    /// The rest question's ✕: the rest is not proposed again today.
+    public func dismissRest(_ rest: DayPlan.Rest) async {}
+
+    /// Moves the step to start at `start`, or at the first free minute after it that is not past or on a meeting.
+    /// The later steps of its task shift by as much, keeping their order and gaps.
+    public func move(_ item: DayPlan.Item, to start: Date) async {}
+
+    /// Moves the step to the nearest free slot that ends before it starts.
+    public func moveEarlier(_ item: DayPlan.Item) async {}
+
+    /// Moves the step to the nearest free slot that starts after it ends.
+    public func moveLater(_ item: DayPlan.Item) async {}
 
     /// Call when tasks or the routine change: the days after today are planned again.
     public func tasksChanged() async {

@@ -103,7 +103,8 @@ private struct Setup {
         access: PermissionStatus = .granted,
         forecast: WeatherCondition? = nil,
         plantsNeed: Set<WeatherCondition> = [],
-        day: Int = 7
+        day: Int = 7,
+        configuration: PlannerConfiguration? = nil
     ) throws {
         tasks = [
             try Fixtures.task(1, "Plants", rank: 0, requirements: Requirements(neededWeather: plantsNeed)),
@@ -118,7 +119,8 @@ private struct Setup {
             repository: repository,
             calendarSource: calendarSource,
             weatherSource: weatherSource,
-            calendar: Fixtures.calendar
+            calendar: Fixtures.calendar,
+            configuration: try configuration ?? Fixtures.configuration()
         ) { clock.now }
     }
 
@@ -543,4 +545,341 @@ private func plannedToday(_ taskID: UUID, in planned: PlannedDay) -> [DayPlan.It
     let completions = await setup.repository.completions()
     #expect(completions.contains { $0.taskID == task.id && $0.stepID == nil && $0.outcome == .done && $0.date == now })
     #expect(completions.contains { $0.taskID == task.id && $0.stepID == task.steps[0].id && $0.outcome == .done && $0.date == now })
+}
+
+// MARK: Day modes
+
+/// The index of the first day after today that holds the task; nil when none does.
+private func firstLaterDay(of taskID: UUID, in planned: PlannedDay) -> Int? {
+    planned.week.days.indices.dropFirst().first { planned.week.days[$0].plan.items.contains { $0.taskID == taskID } }
+}
+
+private func taskIDsToday(_ planned: PlannedDay) -> Set<UUID> {
+    Set(planned.plan.items.map(\.taskID))
+}
+
+/// No floor and no evening reserve: every due task fits today, so only the day mode decides.
+private func lenient() throws -> PlannerConfiguration {
+    var configuration = try Fixtures.configuration()
+    configuration.energy.floor = 0
+    configuration.energy.eveningReserve = 0
+    return configuration
+}
+
+/// Plants and Vacuum (30 min), then four tasks of 45 min ranked after them, with meetings from 9:00 to 19:00:
+/// 6 hours free between waking and bedtime, so half is 3 hours.
+private func busySaturday() throws -> (setup: Setup, tasks: [TonyTask]) {
+    let setup = try Setup(configuration: lenient())
+    let meetings = DateInterval(start: try Fixtures.november(7, hour: 9), end: try Fixtures.november(7, hour: 19))
+    setup.calendarSource.replaceEvents([CalendarEvent(interval: meetings, title: "Offsite")])
+    let longer = try (3...6).map { number in
+        try Fixtures.task(number, "Task \(number)", rank: number, steps: [Step(id: try Fixtures.identifier(number * 100), name: "Task \(number)", mode: .active, duration: 45 * 60)])
+    }
+    return (setup, setup.tasks + longer)
+}
+
+@Test func skipTodayKeepsOnlyTheTasksWithADeadlineAndMovesTheOthersToALaterDay() async throws {
+    let setup = try Setup()
+    let passport = try Fixtures.task(3, "Passport", cadence: nil, mustHappenBy: try Fixtures.november(7))
+    await setup.repository.save(passport)
+    await setup.coordinator.start()
+    let before = try await setup.current()
+    #expect(taskIDsToday(before) == Set(setup.tasks.map(\.id) + [passport.id]))
+
+    await setup.coordinator.setMode(.skip)
+    let after = try await setup.current()
+
+    #expect(after.mode == .skip)
+    #expect(taskIDsToday(after) == [passport.id])
+    for task in setup.tasks {
+        let movedTo = try #require(firstLaterDay(of: task.id, in: after))
+        #expect(movedTo < (firstLaterDay(of: task.id, in: before) ?? .max))
+    }
+}
+
+@Test func keepTodayLighterKeepsTasksByScoreUntilHalfTheDaysFreeTimeIsFull() async throws {
+    let (setup, tasks) = try busySaturday()
+    for task in tasks.dropFirst(2) {
+        await setup.repository.save(task)
+    }
+    await setup.coordinator.start()
+    #expect(taskIDsToday(try await setup.current()) == Set(tasks.map(\.id)))
+
+    await setup.coordinator.setMode(.lighter)
+    let after = try await setup.current()
+
+    // 30 + 30 + 45 + 45 minutes fill 2.5 of the 3 hours; a fifth task would not fit.
+    #expect(after.mode == .lighter)
+    #expect(taskIDsToday(after) == Set(tasks.prefix(4).map(\.id)))
+    for task in tasks.dropFirst(4) {
+        #expect(firstLaterDay(of: task.id, in: after) != nil)
+    }
+}
+
+@Test func aTaskDoneTodayCountsTowardTheHalfOfKeepTodayLighter() async throws {
+    let (setup, tasks) = try busySaturday()
+    for task in tasks.dropFirst(2) {
+        await setup.repository.save(task)
+    }
+    // Task 3 was done before 8:00: its 45 minutes count, so only 2.25 of the 3 hours are left.
+    let doneAt = try Fixtures.november(7, hour: 7, minute: 45)
+    await setup.repository.save(Completion(id: UUID(), taskID: tasks[2].id, stepID: tasks[2].steps[0].id, date: doneAt, outcome: .done))
+    await setup.repository.save(Completion(id: UUID(), taskID: tasks[2].id, date: doneAt, outcome: .done))
+    await setup.coordinator.start()
+
+    await setup.coordinator.setMode(.lighter)
+
+    #expect(taskIDsToday(try await setup.current()) == Set([tasks[0], tasks[1], tasks[3]].map(\.id)))
+}
+
+@Test func undoRestoresThePlanFromBeforeTheMode() async throws {
+    let setup = try Setup()
+    await setup.coordinator.start()
+    let before = try await setup.current()
+
+    await setup.coordinator.setMode(.skip)
+    await setup.coordinator.setMode(nil)
+    let after = try await setup.current()
+
+    #expect(after.mode == nil)
+    #expect(after.week == before.week)
+}
+
+@Test func undoLeavesOutWhatWasDoneSinceAndKeepsWhatWasAdded() async throws {
+    let setup = try Setup()
+    let passport = try Fixtures.task(3, "Passport", cadence: nil, mustHappenBy: try Fixtures.november(7))
+    let meal = try mealPrep()
+    await setup.repository.save(passport)
+    await setup.repository.save(meal)
+    await setup.coordinator.start()
+
+    await setup.coordinator.setMode(.skip)
+    let passportItem = try #require(try await setup.current().plan.items.first { $0.taskID == passport.id })
+    try await setup.coordinator.record(.done, on: passportItem)
+    await setup.coordinator.addToToday(meal.id)
+    await setup.coordinator.setMode(nil)
+
+    #expect(taskIDsToday(try await setup.current()) == Set(setup.tasks.map(\.id) + [meal.id]))
+}
+
+@Test func turningTheOtherModeOnReplacesTheFirstAndUndoStillRestoresTheOriginalPlan() async throws {
+    let (setup, tasks) = try busySaturday()
+    let (fresh, _) = try busySaturday()
+    for task in tasks.dropFirst(2) {
+        await setup.repository.save(task)
+        await fresh.repository.save(task)
+    }
+    await setup.coordinator.start()
+    await fresh.coordinator.start()
+    let original = try await setup.current()
+    await fresh.coordinator.setMode(.lighter)
+
+    await setup.coordinator.setMode(.skip)
+    await setup.coordinator.setMode(.lighter)
+    let swapped = try await setup.current()
+    await setup.coordinator.setMode(nil)
+
+    #expect(swapped.mode == .lighter)
+    #expect(taskIDsToday(swapped) == taskIDsToday(try await fresh.current()))
+    #expect(try await setup.current().week == original.week)
+}
+
+@Test func aDayModeEndsAtMidnight() async throws {
+    let setup = try Setup()
+    await setup.coordinator.start()
+    await setup.coordinator.setMode(.skip)
+
+    setup.clock.set(try Fixtures.november(8, hour: 8))
+    await setup.coordinator.refresh()
+
+    #expect(try await setup.current().mode == nil)
+}
+
+@Test func aDayModeStaysWhenComingBack() async throws {
+    let setup = try Setup()
+    await setup.coordinator.start()
+    await setup.coordinator.setMode(.skip)
+    let skipped = try await setup.current()
+
+    setup.clock.set(try Fixtures.november(7, hour: 10))
+    await setup.coordinator.refresh()
+    let after = try await setup.current()
+
+    #expect(after.mode == .skip)
+    #expect(after.week == skipped.week)
+}
+
+// MARK: Rests
+
+/// Plants and Vacuum already done; a task of no effort due today, in the evening; a floor high enough to want a rest before it.
+private func tiredSaturday() async throws -> (setup: Setup, taxReturn: TonyTask) {
+    var configuration = try Fixtures.configuration()
+    configuration.energy.floor = 95
+    let setup = try Setup(configuration: configuration)
+    let doneAt = try Fixtures.november(7, hour: 7, minute: 30)
+    for task in setup.tasks {
+        await setup.repository.save(Completion(id: UUID(), taskID: task.id, stepID: task.steps[0].id, date: doneAt, outcome: .done))
+        await setup.repository.save(Completion(id: UUID(), taskID: task.id, date: doneAt, outcome: .done))
+    }
+    let step = Step(id: try Fixtures.identifier(300), name: "Tax return", mode: .active, duration: 30 * 60, requirements: Requirements(windows: [.evening]))
+    var taxReturn = try Fixtures.task(3, "Tax return", cadence: nil, steps: [step], mustHappenBy: try Fixtures.november(7))
+    taxReturn.effort = Effort(physical: .none, mental: .none, feeling: .neutral)
+    await setup.repository.save(taxReturn)
+    return (setup, taxReturn)
+}
+
+@Test func addingTheRestPutsANapTaskInTodayAtTheRestsTime() async throws {
+    let (setup, taxReturn) = try await tiredSaturday()
+    await setup.coordinator.start()
+    let before = try await setup.current()
+    let rest = try #require(before.plan.rests.first)
+    let taxItem = try #require(before.plan.items.first { $0.taskID == taxReturn.id })
+
+    try await setup.coordinator.acceptRest(rest, named: "Nap")
+    let after = try await setup.current()
+
+    let nap = try #require(after.tasks.first { $0.kind == .rest })
+    #expect(nap.name == "Nap")
+    #expect(nap.steps.map(\.duration) == [rest.interval.duration])
+    #expect(after.plan.items.first { $0.taskID == nap.id }?.interval == rest.interval)
+    #expect(after.plan.items.first { $0.taskID == taxReturn.id }?.interval == taxItem.interval)
+    #expect(after.plan.rests.isEmpty)
+}
+
+@Test func closingTheRestHidesItForTheRestOfTheDay() async throws {
+    let (setup, taxReturn) = try await tiredSaturday()
+    await setup.coordinator.start()
+    let before = try await setup.current()
+    let rest = try #require(before.plan.rests.first)
+
+    await setup.coordinator.dismissRest(rest)
+    setup.clock.set(try Fixtures.november(7, hour: 9))
+    await setup.coordinator.refresh()
+    let after = try await setup.current()
+
+    #expect(after.plan.rests.isEmpty)
+    #expect(after.plan.items.first { $0.taskID == taxReturn.id }?.interval == before.plan.items.first { $0.taskID == taxReturn.id }?.interval)
+}
+
+// MARK: Moving
+
+/// Strip the bed, then make it an hour later: two active steps of 15 minutes.
+private func bedSheets() throws -> TonyTask {
+    try Fixtures.task(7, "Bed sheets", rank: 2, steps: [
+        Step(id: try Fixtures.identifier(701), name: "Strip the bed", mode: .active, duration: 15 * 60, minimumGapToNextStep: 60 * 60),
+        Step(id: try Fixtures.identifier(702), name: "Make the bed", mode: .active, duration: 15 * 60),
+    ])
+}
+
+private func item(of taskID: UUID, in setup: Setup) async throws -> DayPlan.Item {
+    try #require(try await setup.current().plan.items.first { $0.taskID == taskID })
+}
+
+@Test func aMovedStepStartsWhereTheUserPutsIt() async throws {
+    let setup = try Setup()
+    await setup.coordinator.start()
+    let plants = try await item(of: setup.tasks[0].id, in: setup)
+    let vacuum = try await item(of: setup.tasks[1].id, in: setup)
+    let three = try Fixtures.november(7, hour: 15)
+
+    await setup.coordinator.move(vacuum, to: three)
+
+    #expect(try await item(of: setup.tasks[1].id, in: setup).interval == DateInterval(start: three, duration: vacuum.interval.duration))
+    #expect(try await item(of: setup.tasks[0].id, in: setup).interval == plants.interval)
+}
+
+@Test func theLaterStepsOfAMovedTaskShiftWithItKeepingTheirOrderAndGaps() async throws {
+    let setup = try Setup()
+    let sheets = try bedSheets()
+    await setup.repository.save(sheets)
+    await setup.coordinator.start()
+    let before = try await setup.current().plan.items.filter { $0.taskID == sheets.id }
+    #expect(before.count == 2)
+    let two = try Fixtures.november(7, hour: 14)
+
+    await setup.coordinator.move(before[0], to: two)
+    let after = try await setup.current().plan.items.filter { $0.taskID == sheets.id }
+
+    let shift = two.timeIntervalSince(before[0].interval.start)
+    #expect(after.map(\.stepID) == before.map(\.stepID))
+    #expect(after.map(\.interval) == before.map { DateInterval(start: $0.interval.start.addingTimeInterval(shift), duration: $0.interval.duration) })
+}
+
+@Test func aStepMovedIntoThePastStartsNow() async throws {
+    let setup = try Setup()
+    await setup.coordinator.start()
+    let vacuum = try await item(of: setup.tasks[1].id, in: setup)
+
+    await setup.coordinator.move(vacuum, to: try Fixtures.november(7, hour: 7))
+
+    #expect(try await item(of: setup.tasks[1].id, in: setup).interval.start == (try Fixtures.november(7, hour: 8)))
+}
+
+@Test func aStepMovedOntoAMeetingStartsWhenTheMeetingEnds() async throws {
+    let setup = try Setup()
+    let dentist = DateInterval(start: try Fixtures.november(7, hour: 15), end: try Fixtures.november(7, hour: 16))
+    setup.calendarSource.replaceEvents([CalendarEvent(interval: dentist, title: "Dentist")])
+    await setup.coordinator.start()
+    let vacuum = try await item(of: setup.tasks[1].id, in: setup)
+
+    await setup.coordinator.move(vacuum, to: try Fixtures.november(7, hour: 15, minute: 30))
+
+    #expect(try await item(of: setup.tasks[1].id, in: setup).interval.start == dentist.end)
+}
+
+@Test(.tags(.toVerify)) func aStepMovedOntoAnotherActiveStepStartsWhenThatOneEnds() async throws {
+    let setup = try Setup()
+    await setup.coordinator.start()
+    let plants = try await item(of: setup.tasks[0].id, in: setup)
+    let vacuum = try await item(of: setup.tasks[1].id, in: setup)
+
+    await setup.coordinator.move(vacuum, to: plants.interval.start.addingTimeInterval(10 * 60))
+
+    #expect(try await item(of: setup.tasks[1].id, in: setup).interval.start == plants.interval.end)
+}
+
+@Test func aStepCanBeMovedOutsideItsWindows() async throws {
+    let setup = try Setup()
+    let meal = try mealPrep(windows: [.evening])
+    await setup.repository.save(meal)
+    await setup.coordinator.start()
+    await setup.coordinator.addToToday(meal.id)
+    let ten = try Fixtures.november(7, hour: 10)
+
+    await setup.coordinator.move(try await item(of: meal.id, in: setup), to: ten)
+
+    #expect(try await item(of: meal.id, in: setup).interval.start == ten)
+}
+
+@Test(.tags(.toVerify)) func moveEarlierTakesTheNearestFreeSlotThatEndsBeforeTheStep() async throws {
+    let setup = try Setup()
+    await setup.coordinator.start()
+    await setup.coordinator.move(try await item(of: setup.tasks[1].id, in: setup), to: try Fixtures.november(7, hour: 15))
+
+    await setup.coordinator.moveEarlier(try await item(of: setup.tasks[1].id, in: setup))
+
+    #expect(try await item(of: setup.tasks[1].id, in: setup).interval.start == (try Fixtures.november(7, hour: 14, minute: 30)))
+}
+
+@Test(.tags(.toVerify)) func moveLaterTakesTheNearestFreeSlotThatStartsAfterTheStep() async throws {
+    let setup = try Setup()
+    let call = DateInterval(start: try Fixtures.november(7, hour: 15, minute: 30), end: try Fixtures.november(7, hour: 16, minute: 30))
+    setup.calendarSource.replaceEvents([CalendarEvent(interval: call, title: "Call")])
+    await setup.coordinator.start()
+    await setup.coordinator.move(try await item(of: setup.tasks[1].id, in: setup), to: try Fixtures.november(7, hour: 15))
+
+    await setup.coordinator.moveLater(try await item(of: setup.tasks[1].id, in: setup))
+
+    #expect(try await item(of: setup.tasks[1].id, in: setup).interval.start == call.end)
+}
+
+@Test(.tags(.toVerify)) func moveEarlierWithNoFreeSlotBeforeLeavesTheStepWhereItIs() async throws {
+    let setup = try Setup()
+    await setup.coordinator.start()
+    let first = try #require(try await setup.current().plan.items.first)
+    #expect(first.interval.start == (try Fixtures.november(7, hour: 8)))
+
+    await setup.coordinator.moveEarlier(first)
+
+    #expect(try await setup.current().plan.items.first { $0.stepID == first.stepID }?.interval == first.interval)
 }

@@ -11,6 +11,8 @@ public struct TodayViewModel {
     public struct TimelineEntry: Identifiable, Equatable {
         public var id: String
         public var item: TimelineItemDataModel
+        /// A task dropped here starts right after this entry.
+        public var dropAfter: DropDataModel? = nil
     }
 
     @MemberwiseInit(.public)
@@ -32,6 +34,10 @@ public struct TodayViewModel {
     public var headline: AttributedString { Self.headline(store.state, context: context) }
     /// What Tony says about the day.
     public var briefing: AttributedString { Self.briefing(store.state, context: context) }
+    /// Skip today and Keep today lighter.
+    public var dayMenu: MenuDataModel { Self.dayMenu(store.state, context: context, store: store) }
+    /// Says which day mode is on, with Undo; nil when none is.
+    public var modeLine: NoticeLineDataModel? { Self.modeLine(store.state, context: context, store: store) }
     /// Asks for the calendar while Tony cannot read it; nil once he can.
     public var calendar: CalendarCardDataModel? { Self.calendar(store.state, context: context, store: store) }
     /// Yesterday's tasks to tick; while they wait, there is no timeline.
@@ -76,6 +82,14 @@ public struct TodayViewModel {
         }
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
         return (try? AttributedString(markdown: worded.text, options: options)) ?? AttributedString(worded.text)
+    }
+
+    static func dayMenu(_ state: TodayState, context: PresentationContext, store: TodayStore) -> MenuDataModel {
+        MenuDataModel(title: "", systemImage: "ellipsis", items: [])
+    }
+
+    static func modeLine(_ state: TodayState, context: PresentationContext, store: TodayStore) -> NoticeLineDataModel? {
+        nil
     }
 
     static func calendar(_ state: TodayState, context: PresentationContext, store: TodayStore) -> CalendarCardDataModel? {

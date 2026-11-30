@@ -19,7 +19,8 @@ private struct Day {
         calendarAccess: FakePermissionProvider = FakePermissionProvider(status: .granted),
         languageService: (any LanguageService)? = nil,
         language: String = "en_GB",
-        flags: FeatureFlags = FeatureFlags(showsCharge: false)
+        flags: FeatureFlags = FeatureFlags(showsCharge: false),
+        configuration: PlannerConfiguration? = nil
     ) throws {
         let clock = TestClock(try Sample.november(10, hour: hour))
         self.clock = clock
@@ -28,7 +29,8 @@ private struct Day {
             repository: repository,
             calendarSource: FakeCalendarSource(events: meetings),
             weatherSource: FakeWeatherSource(),
-            calendar: Sample.calendar
+            calendar: Sample.calendar,
+            configuration: try configuration ?? .bundled()
         ) { clock.now }
         let permissions = PermissionStore.fake(calendarAccess)
         self.permissions = permissions
@@ -92,6 +94,25 @@ extension TodayViewModel {
     fileprivate var meetings: [String] {
         timeline.compactMap { entry in
             if case .meetings(let time, let title, let detail) = entry.item { "\(time) \(title) \(detail)" } else { nil }
+        }
+    }
+
+    fileprivate var questions: [TimelineItemDataModel.Question] {
+        timeline.compactMap { entry in
+            if case .question(let question) = entry.item { question } else { nil }
+        }
+    }
+
+    /// The timeline in order: a task by its title, a question as "?", meetings as "meetings", now as "now".
+    fileprivate var outline: [String] {
+        timeline.compactMap { entry in
+            switch entry.item {
+            case .task(let item, _): item.title
+            case .question: "?"
+            case .meetings: "meetings"
+            case .now: "now"
+            default: nil
+            }
         }
     }
 
@@ -834,4 +855,267 @@ extension TodayViewModel {
     #else
     #expect(!FeatureFlags.local.showsCharge)
     #endif
+}
+
+// MARK: Day modes
+
+@MainActor
+@Test func theDayMenuOffersSkipTodayAndKeepTodayLighterInBothLanguages() async throws {
+    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")])
+    let english = await day.open().dayMenu
+    let french = day.viewModel(language: "fr_FR").dayMenu
+
+    #expect(english.title == "Day options")
+    #expect(english.items.map(\.button.title) == ["Skip today", "Keep today lighter"])
+    #expect(english.items.map(\.button.systemImage) == ["pause", "circle.lefthalf.filled"])
+    #expect(english.items.allSatisfy { !$0.isChecked })
+    #expect(french.title == "Options de la journée")
+    #expect(french.items.map(\.button.title) == ["Sauter la journée", "Alléger la journée"])
+}
+
+@MainActor
+@Test func noModeLineWhileNoModeIsOn() async throws {
+    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")])
+
+    #expect(await day.open().modeLine == nil)
+}
+
+@MainActor
+@Test func skipTodayShowsItsLineAndHeadlineAndUndoBringsThePlanBack() async throws {
+    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants"), try Sample.task(2, "Vacuum")])
+    let viewModel = await day.open()
+    let before = viewModel.taskItems.map(\.title)
+
+    viewModel.dayMenu.items[0].button.action.execute()
+    await day.store.settle()
+
+    #expect(viewModel.taskItems.isEmpty)
+    #expect(String(viewModel.headline.characters) == "A day off")
+    #expect(viewModel.modeLine?.text == "Skip today is on.")
+    #expect(viewModel.dayMenu.items.map(\.isChecked) == [true, false])
+    let undo = try #require(viewModel.modeLine?.undo)
+    #expect(undo.title == "Undo")
+
+    undo.action.execute()
+    await day.store.settle()
+
+    #expect(viewModel.modeLine == nil)
+    #expect(viewModel.taskItems.map(\.title) == before)
+}
+
+@MainActor
+@Test func keepTodayLighterSpeaksBothLanguages() async throws {
+    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")])
+    let english = await day.open()
+    let french = day.viewModel(language: "fr_FR")
+
+    await day.store.setMode(.lighter)
+
+    func emphasised(_ headline: AttributedString) -> [String] {
+        headline.runs.filter { $0.inlinePresentationIntent == .emphasized }.map { String(headline[$0.range].characters) }
+    }
+    #expect(String(english.headline.characters) == "A lighter day")
+    #expect(emphasised(english.headline) == ["lighter"])
+    #expect(english.modeLine?.text == "Keep today lighter is on.")
+    #expect(String(french.headline.characters) == "Une journée plus légère")
+    #expect(emphasised(french.headline) == ["plus légère"])
+    #expect(french.modeLine?.text == "La journée est allégée.")
+    #expect(french.modeLine?.undo.title == "Annuler")
+}
+
+@MainActor
+@Test func skipTodaySpeaksFrench() async throws {
+    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")])
+    let french = day.viewModel(language: "fr_FR")
+    await french.load()
+
+    await day.store.setMode(.skip)
+
+    #expect(String(french.headline.characters) == "Une journée de pause")
+    #expect(french.modeLine?.text == "La journée est sautée.")
+}
+
+@MainActor
+@Test func tappingTheModeThatIsOnUndoesIt() async throws {
+    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")])
+    let viewModel = await day.open()
+    await day.store.setMode(.lighter)
+    #expect(viewModel.dayMenu.items.map(\.isChecked) == [false, true])
+
+    viewModel.dayMenu.items[1].button.action.execute()
+    await day.store.settle()
+
+    #expect(viewModel.modeLine == nil)
+    #expect(viewModel.dayMenu.items.allSatisfy { !$0.isChecked })
+}
+
+@MainActor
+@Test func tappingTheOtherModeSwapsThem() async throws {
+    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")])
+    let viewModel = await day.open()
+    await day.store.setMode(.skip)
+
+    viewModel.dayMenu.items[1].button.action.execute()
+    await day.store.settle()
+
+    #expect(viewModel.dayMenu.items.map(\.isChecked) == [false, true])
+    #expect(viewModel.modeLine?.text == "Keep today lighter is on.")
+}
+
+// MARK: Energy in the briefing
+
+/// Four hours of meetings back to back from 9:00.
+private func heavyMorning() throws -> [CalendarEvent] {
+    try (9..<13).map { CalendarEvent(interval: DateInterval(start: try Sample.november(10, hour: $0), duration: 3600), title: "Meeting \($0)") }
+}
+
+@MainActor
+@Test func theBriefingSaysWhichTaskMovedForEnergyAndToWhichDayInBothLanguages() async throws {
+    let vacuum = try Sample.task(1, "Vacuum")
+    let day = try Day(hour: 8, tasks: [vacuum], meetings: try heavyMorning())
+    let english = await day.open()
+    let french = day.viewModel(language: "fr_FR")
+
+    let planned = try #require(day.store.state.planned)
+    #expect(planned.plan.movedForEnergy == [vacuum.id])
+    let later = try #require(planned.week.days.first { $0.plan.items.contains { $0.taskID == vacuum.id } })
+    func weekday(_ language: String) -> String {
+        later.date.formatted(Date.FormatStyle(timeZone: Sample.calendar.timeZone).weekday(.wide).locale(Locale(identifier: language)))
+    }
+    #expect(english.briefingText.hasSuffix("Vacuum moves to \(weekday("en_GB")) to save your energy."))
+    #expect(french.briefingText.hasSuffix("Vacuum passe à \(weekday("fr_FR")) pour garder ton énergie."))
+}
+
+@MainActor
+@Test func theBriefingSaysNothingAboutEnergyWhenItChangedNothing() async throws {
+    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")])
+
+    let viewModel = await day.open()
+
+    #expect(!viewModel.briefingText.contains("energy"))
+}
+
+// MARK: Rest question
+
+/// A floor high enough that the evening task gets a rest proposal before it.
+private func tired() throws -> PlannerConfiguration {
+    var configuration = try PlannerConfiguration.bundled()
+    configuration.energy.floor = 95
+    return configuration
+}
+
+/// A task of no effort due today, in the evening.
+private func taxReturn() throws -> TonyTask {
+    var task = try Sample.task(1, "Tax return", kind: .oneTime, cadence: nil, mustHappenBy: try Sample.november(10))
+    task.requirements.windows = [.evening]
+    task.effort = Effort(physical: .none, mental: .none, feeling: .neutral)
+    return task
+}
+
+@MainActor
+@Test func theRestQuestionShowsWhereTheRestWouldGoInBothLanguages() async throws {
+    let day = try Day(hour: 8, tasks: [try taxReturn()], configuration: try tired())
+    let english = await day.open()
+    let french = day.viewModel(language: "fr_FR")
+
+    #expect(english.outline.suffix(2) == ["?", "Tax return"])
+    let question = try #require(english.questions.first)
+    #expect(question.text == "A 20 min nap before Tax return? Tony thinks it will feel easier after.")
+    #expect(question.answer.title == "Add")
+    #expect(question.close.title == "Close")
+    let frenchQuestion = try #require(french.questions.first)
+    #expect(frenchQuestion.text == "Une sieste de 20 min avant Tax return ? Tony pense que ce sera plus facile après.")
+    #expect(frenchQuestion.answer.title == "Ajouter")
+    #expect(frenchQuestion.close.title == "Fermer")
+}
+
+@MainActor
+@Test func theBriefingNamesTheRestWhenOneIsProposedInBothLanguages() async throws {
+    let day = try Day(hour: 8, tasks: [try taxReturn()], configuration: try tired())
+    let english = await day.open()
+    let french = day.viewModel(language: "fr_FR")
+
+    #expect(english.briefingText.hasSuffix("A short nap before Tax return would save your energy."))
+    #expect(french.briefingText.hasSuffix("Une petite sieste avant Tax return garderait ton énergie."))
+}
+
+@MainActor
+@Test func addPutsANapInTheTimelineInPlaceOfTheQuestion() async throws {
+    let day = try Day(hour: 8, tasks: [try taxReturn()], configuration: try tired())
+    let viewModel = await day.open()
+
+    try #require(viewModel.questions.first).answer.action.execute()
+    await day.store.settle()
+
+    #expect(viewModel.questions.isEmpty)
+    #expect(viewModel.outline.suffix(2) == ["Nap", "Tax return"])
+}
+
+@MainActor
+@Test func theNapIsNamedInTheUsersLanguage() async throws {
+    let day = try Day(hour: 8, tasks: [try taxReturn()], language: "fr_FR", configuration: try tired())
+    let viewModel = await day.open(language: "fr_FR")
+
+    try #require(viewModel.questions.first).answer.action.execute()
+    await day.store.settle()
+
+    #expect(viewModel.taskItems.map(\.title).contains("Sieste"))
+}
+
+@MainActor
+@Test func closingTheRestQuestionHidesItAndKeepsTheTask() async throws {
+    let day = try Day(hour: 8, tasks: [try taxReturn()], configuration: try tired())
+    let viewModel = await day.open()
+    let time = viewModel.taskItems.last?.time
+
+    try #require(viewModel.questions.first).close.action.execute()
+    await day.store.settle()
+
+    #expect(viewModel.questions.isEmpty)
+    #expect(viewModel.taskItems.map(\.title) == ["Tax return"])
+    #expect(viewModel.taskItems.last?.time == time)
+}
+
+// MARK: Moving
+
+@MainActor
+@Test func eachTaskCanBeMovedEarlierOrLaterInBothLanguages() async throws {
+    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")])
+    let english = await day.open()
+    let french = day.viewModel(language: "fr_FR")
+
+    let item = try #require(english.taskItems.first)
+    #expect(item.dragID == (try day.items()[0].stepID.uuidString))
+    #expect(item.moveEarlier?.title == "Move earlier")
+    #expect(item.moveLater?.title == "Move later")
+    #expect(french.taskItems.first?.moveEarlier?.title == "Déplacer plus tôt")
+    #expect(french.taskItems.first?.moveLater?.title == "Déplacer plus tard")
+}
+
+@MainActor
+@Test func droppingATaskOnAnEntryStartsItRightAfterThatEntry() async throws {
+    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants"), try Sample.task(2, "Vacuum")], meetings: try morningMeetings())
+    let viewModel = await day.open()
+    let plants = try #require(try day.items().first { $0.taskID == (try Sample.identifier(1)) })
+    let meetings = try #require(viewModel.timeline.first { if case .meetings = $0.item { true } else { false } })
+
+    try #require(meetings.dropAfter).action.execute(plants.stepID.uuidString)
+    await day.store.settle()
+
+    #expect(viewModel.taskItems.first { $0.title == "Plants" }?.time == "11:00")
+    #expect(viewModel.outline.firstIndex(of: "Plants") == (viewModel.outline.firstIndex(of: "meetings") ?? 0) + 1)
+}
+
+@MainActor
+@Test func moveLaterMovesTheTaskToTheNextFreeSlot() async throws {
+    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")])
+    let viewModel = await day.open()
+    let before = viewModel.taskItems.first?.now
+
+    try #require(viewModel.taskItems.first?.moveLater).action.execute()
+    await day.store.settle()
+
+    #expect(viewModel.taskItems.first?.now == nil)
+    #expect(viewModel.taskItems.first?.time == "8:30")
+    #expect(before == "8:00 · a good moment to start")
 }

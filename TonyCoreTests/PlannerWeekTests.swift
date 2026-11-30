@@ -48,6 +48,16 @@ private func taskIDs(_ day: WeekPlan.Day) -> Set<UUID> {
     #expect(taskIDs(heavy.days[1]) == [vacuum.id])
 }
 
+@Test func aTaskMovedForTodaysEnergyIsRecordedForTheBriefing() throws {
+    let vacuum = try Fixtures.task(1, "Vacuum")
+
+    let calm = try week([vacuum], day: 6)
+    let heavy = try week([vacuum], busyIntervals: heavyFriday(), day: 6)
+
+    #expect(calm.days[0].plan.movedForEnergy.isEmpty)
+    #expect(heavy.days[0].plan.movedForEnergy == [vacuum.id])
+}
+
 @Test func aDeadlineIsNeverDropped() throws {
     let dueFriday = try Fixtures.task(1, "Tax return", cadence: nil, mustHappenBy: try Fixtures.november(6))
     let dueSaturday = try Fixtures.task(2, "Passport", cadence: nil, mustHappenBy: try Fixtures.november(7))
@@ -265,4 +275,30 @@ private func eveningDeadline(_ number: Int, _ name: String, due day: Int = 7, ca
 
     #expect(plan.items.count == 2)
     #expect(plan.rests.count == 1)
+}
+
+// MARK: Rest tasks
+
+private func nap() throws -> TonyTask {
+    TonyTask(
+        id: try Fixtures.identifier(50),
+        name: "Nap",
+        icon: "bed.double",
+        kind: .rest,
+        rank: 0,
+        steps: [Step(id: try Fixtures.identifier(5000), name: "Nap", mode: .active, duration: 20 * 60)],
+        createdAt: try Fixtures.november(7)
+    )
+}
+
+@Test func aDoneNapCountsAsSleep() throws {
+    let nap = try nap()
+
+    #expect(Planner.activityKind(of: nap.steps[0], in: nap) == .nap)
+}
+
+@Test(.tags(.toVerify)) func thePlannerNeverPlansARestTaskByItself() throws {
+    let plan = try week([try nap()], day: 7, dayCount: 2)
+
+    #expect(plan.days.allSatisfy { $0.plan.items.isEmpty })
 }
