@@ -219,7 +219,6 @@ private func fridayAndWeekend() throws -> [DayContext] {
 }
 
 @Test func theNextDayKeepsTheDeadlineAndTheCadence() throws {
-    let configuration = try Fixtures.configuration()
     let days = try fridayAndWeekend()
     let bySaturday = try Fixtures.task(1, "Passport", cadence: nil, mustHappenBy: try Fixtures.november(7))
     let byFriday = try Fixtures.task(2, "Tax return", cadence: nil, mustHappenBy: try Fixtures.november(6))

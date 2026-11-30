@@ -18,8 +18,6 @@ public struct DayPlan: Codable, Sendable, Hashable {
         public var stepID: UUID
         /// As long as the step takes at the charge it starts with.
         public var interval: DateInterval
-        /// The last moment the step can start for the rest of its task to still fit the day.
-        public var latestStart: Date
         public var reason: Reason
         /// The forecast charge when the step starts, in %.
         public var charge: Double? = nil

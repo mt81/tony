@@ -155,7 +155,6 @@ private func repository(with names: [String]) async throws -> (SwiftDataReposito
         taskID: UUID(),
         stepID: UUID(),
         interval: DateInterval(start: referenceDate, duration: 1800),
-        latestStart: referenceDate,
         reason: .earliestFit,
         charge: 82
     )

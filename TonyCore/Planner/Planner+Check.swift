@@ -64,7 +64,7 @@ extension Planner {
                 return (task, .noBlock)
             }
             let candidate = Candidate(task: task, remainingSteps: task.steps, score: 0, hasDeadline: task.mustHappenBy != nil)
-            let placed = placeAtTheirSpeed(
+            let placed = place(
                 candidate,
                 completions: [],
                 context: context,

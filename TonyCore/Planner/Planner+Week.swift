@@ -79,7 +79,7 @@ extension Planner {
         var movedForEnergy: [UUID] = []
         for candidate in today?.toPlace ?? candidates(index, context: context, from: energy.from, input: input, state: state) {
             func placed(_ candidate: Candidate) -> [DayPlan.Item] {
-                placeAtTheirSpeed(
+                place(
                     candidate,
                     completions: todays.filter { $0.taskID == candidate.task.id },
                     context: context,
@@ -259,13 +259,9 @@ private struct Today {
         func isDone(_ taskID: UUID, step stepID: UUID? = nil) -> Bool {
             todays.contains { $0.outcome == .done && $0.taskID == taskID && ($0.stepID == nil || (stepID != nil && $0.stepID == stepID)) }
         }
-        /// After Later, the step waits until the end of the block it was postponed in.
         func holds(_ item: DayPlan.Item) -> Bool {
-            let postponedUntil = todays.last { $0.stepID == item.stepID && $0.outcome == .later }
-                .flatMap { later in context.blocks.first { $0.interval.contains(later.date) } }
-                .map(\.interval.end)
-            return !(Planner.isActive(item, in: input.tasks) && busy.contains { $0.overlaps(item.interval) })
-                && postponedUntil.map { item.interval.start >= $0 } ?? true
+            !(Planner.isActive(item, in: input.tasks) && busy.contains { $0.overlaps(item.interval) })
+                && Planner.postponedUntil(item.stepID, completions: todays, context: context).map { item.interval.start >= $0 } ?? true
         }
         let open = saved.pinned.filter { item in
             input.tasks.contains { $0.id == item.taskID } && !isDone(item.taskID, step: item.stepID) && !refused.contains(item.taskID)

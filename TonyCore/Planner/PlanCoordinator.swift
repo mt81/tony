@@ -176,7 +176,7 @@ public actor PlanCoordinator {
         )
         try await repository.save(nap)
         guard let step = nap.steps.first else { return }
-        await editToday { $0.pinned.append(DayPlan.Item(taskID: nap.id, stepID: step.id, interval: rest.interval, latestStart: rest.interval.start, reason: .earliestFit)) }
+        await editToday { $0.pinned.append(DayPlan.Item(taskID: nap.id, stepID: step.id, interval: rest.interval, reason: .earliestFit)) }
     }
 
     /// The rest question's ✕: the rest is not proposed again today.

@@ -29,7 +29,6 @@ extension Planner {
         var plan = plan
         for index in plan.items.indices where plan.items[index].taskID == task.id && moving.contains(plan.items[index].stepID) {
             plan.items[index].interval = DateInterval(start: plan.items[index].interval.start.addingTimeInterval(shift), duration: plan.items[index].interval.duration)
-            plan.items[index].latestStart = max(plan.items[index].latestStart, plan.items[index].interval.start)
         }
         return plan
     }
