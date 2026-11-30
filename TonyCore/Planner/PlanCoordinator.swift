@@ -207,6 +207,11 @@ public actor PlanCoordinator {
         await update(.movedLater(item))
     }
 
+    /// Makes a new plan from now, for today and the next days, with no day mode. For the Debug tab.
+    public func replanToday() async {
+        await update(.replanToday)
+    }
+
     /// Call when tasks or the routine change: the days after today are planned again.
     public func tasksChanged() async {
         await update(.tasksChanged)
@@ -308,6 +313,8 @@ public actor PlanCoordinator {
                     break
                 case .replanToday:
                     week = planWeek()
+                    mode = nil
+                    beforeMode = nil
                 case .tasksChanged:
                     // A deadline is never dropped: a task due by today that the week does not hold yet joins today.
                     let inWeek = Set(week.days.flatMap { $0.plan.items.map(\.taskID) })

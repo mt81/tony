@@ -23,6 +23,13 @@ struct DebugTab: View {
                     } label: {
                         Text(verbatim: "Calendar check")
                     }
+                    // Today shows the new plan through the plans it follows.
+                    Button {
+                        Task { await stores.coordinator.replanToday() }
+                    } label: {
+                        Text(verbatim: "Replan today")
+                    }
+                    .accessibilityIdentifier("replanToday")
                 }
                 NavigationLink {
                     ComponentGallery()

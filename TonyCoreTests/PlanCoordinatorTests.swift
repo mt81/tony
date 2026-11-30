@@ -709,6 +709,19 @@ private func busySaturday() throws -> (setup: Setup, tasks: [TonyTask]) {
     #expect(after.week == skipped.week)
 }
 
+@Test func replanningTodayMakesANewPlanFromNowWithNoMode() async throws {
+    let setup = try Setup()
+    await setup.coordinator.start()
+    await setup.coordinator.setMode(.skip)
+    #expect(taskIDsToday(try await setup.current()).isEmpty)
+
+    await setup.coordinator.replanToday()
+    let replanned = try await setup.current()
+
+    #expect(replanned.mode == nil)
+    #expect(taskIDsToday(replanned) == Set(setup.tasks.map(\.id)))
+}
+
 // MARK: Rests
 
 /// Plants and Vacuum already done; a task of no effort due today, in the evening; a floor high enough to want a rest before it.
