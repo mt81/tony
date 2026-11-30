@@ -79,6 +79,8 @@ public enum TimelineItemDataModel: Equatable {
     case question(Question)
     case task(TaskItem, isLast: Bool)
     case meetings(time: String, title: String, detail: String)
+    /// Debug builds: the forecast charge at a time.
+    case charge(time: String, value: String)
     /// A later day: the day as its time and its tasks as its title.
     case day(time: String, title: String, isLast: Bool)
 }

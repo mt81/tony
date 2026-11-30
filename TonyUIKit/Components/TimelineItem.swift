@@ -62,6 +62,12 @@ public struct TimelineItem: View {
         case .question:
             Color.clear
                 .frame(width: TonySize.marker, height: 0)
+        case .charge:
+            Circle()
+                .fill(TonyColor.accentText)
+                .frame(width: TonySize.meetingsDot, height: TonySize.meetingsDot)
+                .frame(height: TonySize.meetingsMarkerHeight)
+                .accessibilityHidden(true)
         case .meetings:
             Circle()
                 .fill(TonyColor.ink)
@@ -136,6 +142,11 @@ public struct TimelineItem: View {
             }
         case .question(let question):
             TimelineQuestion(model: question)
+        case .charge(let time, let value):
+            Text(verbatim: "\(time) · \(value)")
+                .tonyText(.caption)
+                .foregroundStyle(TonyColor.accentText)
+                .padding(.top, TonySpacing.small)
         case .day(let time, let title, _):
             VStack(alignment: .leading, spacing: TonySpacing.textGap) {
                 Text(time).tonyText(.labelSmall)

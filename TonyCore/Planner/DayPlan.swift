@@ -40,20 +40,23 @@ public struct DayPlan: Codable, Sendable, Hashable {
     public var rests: [Rest] = []
     /// Tasks that did not fit today's energy and went to a later day, in the order they were left out.
     public var movedForEnergy: [UUID] = []
+    /// Tasks the user took off today, with Not today or a day mode, in that order.
+    public var leftToday: [UUID] = []
 }
 
 extension DayPlan {
     private enum CodingKeys: String, CodingKey {
-        case items, rests, movedForEnergy
+        case items, rests, movedForEnergy, leftToday
     }
 
-    /// Plans saved before `rests` or `movedForEnergy` existed read with none.
+    /// Plans saved before `rests`, `movedForEnergy` or `leftToday` existed read with none.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.init(
             items: try container.decode([Item].self, forKey: .items),
             rests: try container.decodeIfPresent([Rest].self, forKey: .rests) ?? [],
-            movedForEnergy: try container.decodeIfPresent([UUID].self, forKey: .movedForEnergy) ?? []
+            movedForEnergy: try container.decodeIfPresent([UUID].self, forKey: .movedForEnergy) ?? [],
+            leftToday: try container.decodeIfPresent([UUID].self, forKey: .leftToday) ?? []
         )
     }
 }

@@ -13,7 +13,8 @@ public struct EnergyContext: Sendable, Hashable {
 extension Planner {
     /// Plans the days in order: today from `now` to the minute, then each next day from where the one before leaves the charge.
     /// Tasks are taken by score while the charge stays above the floor, and above the floor plus the evening reserve at bedtime.
-    /// A task that does not fit goes to the later day with the lightest load that keeps its cadence, deadline and windows.
+    /// A task that does not fit slides to the next day that keeps its cadence, deadline and windows, and goes first there,
+    /// pushing that day's other tasks on. The `carriedOver` tasks start the week that way, on the first day that keeps them.
     /// A task with a deadline is never dropped.
     public static func planWeek(
         tasks: [TonyTask],
@@ -22,9 +23,16 @@ extension Planner {
         now: Date,
         energy: EnergyContext,
         calendar: Calendar,
-        configuration: PlannerConfiguration
+        configuration: PlannerConfiguration,
+        carriedOver: [UUID] = []
     ) -> WeekPlan {
         var week = WeekState(completions: completions, start: energy.morning)
+        for taskID in carriedOver {
+            if let task = tasks.first(where: { $0.id == taskID }), let day = nextLaterDay(for: task, after: -1, days: days, completions: completions, calendar: calendar) {
+                week.movedTo[taskID] = day
+                week.slidOrder.append(taskID)
+            }
+        }
         var planned: [WeekPlan.Day] = []
         for index in days.indices {
             planned.append(planDay(index, tasks: tasks, days: days, now: now, energy: energy, week: &week, calendar: calendar, configuration: configuration))
@@ -138,10 +146,10 @@ extension Planner {
         var completions: [Completion]
         /// The charge at the start of the day being planned.
         var start: EnergyState
-        /// Tasks moved to a later day, by the day's index.
+        /// Tasks slid to a later day, by the day's index.
         var movedTo: [UUID: Int] = [:]
-        /// What the tasks moved to each day cost, in %.
-        var movedCost: [Int: Double] = [:]
+        /// The tasks in the order they slid, which is their order on the day they slid to.
+        var slidOrder: [UUID] = []
     }
 
     private static func planDay(
@@ -193,8 +201,9 @@ extension Planner {
             configuration: configuration
         )
         .filter { week.movedTo[$0.task.id].map { $0 <= index } ?? true }
-        // Tasks moved here come first, then the ones with a deadline, then the rest by score.
-        let ordered = candidates.filter { week.movedTo[$0.task.id] == index }
+        // Tasks slid here come first, in the order they slid, then the ones with a deadline, then the rest by score.
+        let slidHere = week.slidOrder.compactMap { taskID in candidates.first { $0.task.id == taskID && week.movedTo[taskID] == index } }
+        let ordered = slidHere
             + candidates.filter { week.movedTo[$0.task.id] != index && $0.hasDeadline }
             + candidates.filter { week.movedTo[$0.task.id] != index && !$0.hasDeadline }
 
@@ -221,9 +230,10 @@ extension Planner {
             let next = forecast(stepActivities)
 
             if !isWithinBudget(next),
-               let later = cheapestLaterDay(for: task, after: index, days: days, completions: week.completions, movedCost: week.movedCost, calendar: calendar, configuration: configuration) {
+               let later = nextLaterDay(for: task, after: index, days: days, completions: week.completions, calendar: calendar) {
                 week.movedTo[task.id] = later
-                week.movedCost[later, default: 0] += cost(of: task, on: days[later].interval.start, calendar: calendar, configuration: configuration.energy)
+                week.slidOrder.removeAll { $0 == task.id }
+                week.slidOrder.append(task.id)
                 if isToday {
                     movedForEnergy.append(task.id)
                 }
@@ -284,18 +294,10 @@ extension Planner {
         (EnergyModel.duration(of: duration, atCharge: charge ?? 100, configuration) / 60).rounded() * 60
     }
 
-    /// The later day with the lightest load on which the task is still due, fits, and meets its deadline; nil when there is none.
-    static func cheapestLaterDay(
-        for task: TonyTask,
-        after index: Int,
-        days: [DayContext],
-        completions: [Completion],
-        movedCost: [Int: Double] = [:],
-        calendar: Calendar,
-        configuration: PlannerConfiguration
-    ) -> Int? {
+    /// The first day after `index` on which the task is still due, fits, and meets its deadline; nil when there is none.
+    static func nextLaterDay(for task: TonyTask, after index: Int, days: [DayContext], completions: [Completion], calendar: Calendar) -> Int? {
         let lastDay = task.mustHappenBy.map { calendar.startOfDay(for: $0) }
-        let options = days.indices.filter { later in
+        return days.indices.first { later in
             guard later > index else { return false }
             let context = days[later]
             let day = context.interval.start
@@ -305,39 +307,6 @@ extension Planner {
             return task.isDue(completions: completions, on: day, calendar: calendar)
                 && task.steps.allSatisfy { step in context.blocks.contains { fits(step, of: task, in: $0, conditions: context.conditions) } }
         }
-        return options.min { first, second in
-            let firstLoad = load(of: days[first], calendar: calendar, configuration: configuration.energy) + movedCost[first, default: 0]
-            let secondLoad = load(of: days[second], calendar: calendar, configuration: configuration.energy) + movedCost[second, default: 0]
-            return (firstLoad, first) < (secondLoad, second)
-        }
-    }
-
-    /// What a day's work and meetings cost, in %.
-    private static func load(of context: DayContext, calendar: Calendar, configuration: EnergyConfiguration) -> Double {
-        let busy = context.blocks.filter { $0.availability == .busy }.map { EnergyActivity(kind: .meeting, interval: $0.interval) }
-        let work = context.blocks.filter { $0.availability == .partiallyAvailable }.map { EnergyActivity(kind: .work, interval: $0.interval) }
-        return cost(of: busy + work, over: context.interval, calendar: calendar, configuration: configuration)
-    }
-
-    /// What the task's steps cost back to back from the start of the day, in %.
-    private static func cost(of task: TonyTask, on day: Date, calendar: Calendar, configuration: EnergyConfiguration) -> Double {
-        var cursor = day
-        var activities: [EnergyActivity] = []
-        for step in task.steps {
-            activities.append(EnergyActivity(kind: activityKind(of: step, in: task), interval: DateInterval(start: cursor, duration: step.duration)))
-            cursor = cursor.addingTimeInterval(step.duration + step.minimumGapToNextStep)
-        }
-        return cost(of: activities, over: DateInterval(start: day, end: max(cursor, day.addingTimeInterval(60))), calendar: calendar, configuration: configuration)
-    }
-
-    /// What the activities drain over the interval, awake, in % of a full reservoir.
-    private static func cost(of activities: [EnergyActivity], over interval: DateInterval, calendar: Calendar, configuration: EnergyConfiguration) -> Double {
-        let reference = EnergyState(reservoir: configuration.safte.capacity / 2, capacity: configuration.safte.capacity)
-        func end(_ activities: [EnergyActivity]) -> Double {
-            EnergyModel.forecast(from: reference, at: interval.start, until: interval.end, inputs: EnergyInputs(activities: activities), calendar: calendar, configuration: configuration)
-                .end.reservoir
-        }
-        return (end([]) - end(activities)) / (configuration.safte.capacity / 100)
     }
 
     /// Before the first active step that would drop the charge below the floor, a nap when it ends the day with more charge

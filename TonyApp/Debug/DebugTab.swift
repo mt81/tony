@@ -1,5 +1,6 @@
 #if DEBUG
 import SwiftUI
+import TonyCore
 import TonyPresentation
 import TonyScreens
 import TonyUIKit
@@ -23,6 +24,11 @@ struct DebugTab: View {
                     } label: {
                         Text(verbatim: "Calendar check")
                     }
+                    NavigationLink {
+                        PlanCheckView(coordinator: stores.coordinator)
+                    } label: {
+                        Text(verbatim: "Plan check")
+                    }
                     // Today shows the new plan through the plans it follows.
                     Button {
                         Task { await stores.coordinator.replanToday() }
@@ -40,6 +46,29 @@ struct DebugTab: View {
             .scrollContentBackground(.hidden)
             .background(TonyColor.canvas)
             .navigationTitle(Text(verbatim: "Debug"))
+        }
+    }
+}
+/// Why each task is or is not on each of the 7 days, as the planner sees it now.
+private struct PlanCheckView: View {
+    let coordinator: PlanCoordinator
+    @State private var lines: [String] = []
+
+    var body: some View {
+        List(lines.indices, id: \.self) { index in
+            Text(verbatim: lines[index])
+                .font(.caption.monospaced())
+                .textSelection(.enabled)
+        }
+        .navigationTitle(Text(verbatim: "Plan check"))
+        .toolbar {
+            ShareLink(item: lines.joined(separator: "\n"))
+        }
+        .task {
+            lines = await coordinator.planCheck()
+        }
+        .refreshable {
+            lines = await coordinator.planCheck()
         }
     }
 }

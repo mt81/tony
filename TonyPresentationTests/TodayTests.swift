@@ -668,7 +668,8 @@ private func dayWithGymOnSaturday() async throws -> (day: Day, plants: TonyTask,
     #expect(row.pick.title == "Add Gym to today")
     #expect(viewModel.addExisting == nil)
     #expect(viewModel.taskItems.map(\.title).contains("Gym"))
-    #expect(day.store.state.planned?.week.days.dropFirst().contains { $0.plan.items.contains { $0.taskID == gym.id } } == false)
+    // Today is extra: the gym stays on its usual later day too.
+    #expect(day.store.state.planned?.week.days.dropFirst().contains { $0.plan.items.contains { $0.taskID == gym.id } } == true)
 }
 
 @MainActor
@@ -849,6 +850,39 @@ extension TodayViewModel {
     #expect(withoutCharge.taskItems.first?.now == "8:00 · a good moment to start")
 }
 
+@MainActor
+@Test func withTheChargeFlagTheTimelineShowsTheChargeAtEachWakingHour() async throws {
+    let shown = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")], flags: FeatureFlags(showsCharge: true))
+    let hidden = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")])
+
+    let charges = await shown.open().timeline.compactMap { entry in
+        if case .charge(let time, _) = entry.item { time } else { nil }
+    }
+    let withoutFlag = await hidden.open().timeline.filter { entry in
+        if case .charge = entry.item { true } else { false }
+    }
+
+    // Up at 7:00, in bed at 23:00.
+    #expect(charges.first == "7:00")
+    #expect(charges.last == "22:00")
+    #expect(charges.count == 16)
+    #expect(withoutFlag.isEmpty)
+}
+
+@MainActor
+@Test func withTheChargeFlagEachTaskNotOnTodaySaysWhy() async throws {
+    let plants = try Sample.task(1, "Plants")
+    let gym = try Sample.task(2, "Gym")
+    let shown = try Day(hour: 8, tasks: [plants, gym], flags: FeatureFlags(showsCharge: true))
+    try await shown.repository.save(try Sample.done(gym, day: 9))
+    let hidden = try Day(hour: 8, tasks: [plants, gym])
+
+    let lines = await shown.open().whyNotToday
+
+    #expect(lines == ["Gym: not due today"])
+    #expect(await hidden.open().whyNotToday.isEmpty)
+}
+
 @Test func theChargeShowsOnlyInDebugBuilds() {
     #if DEBUG
     #expect(FeatureFlags.local.showsCharge)
@@ -964,14 +998,15 @@ extension TodayViewModel {
 
 // MARK: Energy in the briefing
 
-/// Four hours of meetings back to back from 9:00.
+/// Meetings back to back from 9:00 to 22:00.
 private func heavyMorning() throws -> [CalendarEvent] {
-    try (9..<13).map { CalendarEvent(interval: DateInterval(start: try Sample.november(10, hour: $0), duration: 3600), title: "Meeting \($0)") }
+    try (9..<22).map { CalendarEvent(interval: DateInterval(start: try Sample.november(10, hour: $0), duration: 3600), title: "Meeting \($0)") }
 }
 
 @MainActor
 @Test func theBriefingSaysWhichTaskMovedForEnergyAndToWhichDayInBothLanguages() async throws {
-    let vacuum = try Sample.task(1, "Vacuum")
+    var vacuum = try Sample.task(1, "Vacuum")
+    vacuum.effort = Effort(physical: .hard, mental: .none, feeling: .neutral)
     let day = try Day(hour: 8, tasks: [vacuum], meetings: try heavyMorning())
     let english = await day.open()
     let french = day.viewModel(language: "fr_FR")

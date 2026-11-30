@@ -47,7 +47,7 @@ extension Planner {
             items += placed
             occupied += placed.filter { isActive($0, in: tasks) }.map(\.interval)
         }
-        return charged(DayPlan(items: items, rests: plan.rests, movedForEnergy: plan.movedForEnergy), tasks: tasks, day: day, energy: energy, calendar: calendar, configuration: configuration)
+        return charged(DayPlan(items: items, rests: plan.rests, movedForEnergy: plan.movedForEnergy, leftToday: plan.leftToday), tasks: tasks, day: day, energy: energy, calendar: calendar, configuration: configuration)
     }
 
     /// Puts the task in today's first slot that fits its windows, or else in the first free slot, around the rest of the plan,
@@ -94,7 +94,7 @@ extension Planner {
         }
         let items = placed(task).nonEmpty ?? placed(inAnyWindow)
         week.days[0].plan = charged(
-            DayPlan(items: plan.items + items, rests: plan.rests, movedForEnergy: plan.movedForEnergy),
+            DayPlan(items: plan.items + items, rests: plan.rests, movedForEnergy: plan.movedForEnergy, leftToday: plan.leftToday),
             tasks: tasks,
             day: day,
             energy: energy,
@@ -120,7 +120,7 @@ extension Planner {
             items[index].charge = final.charge(at: items[index].interval.start)
         }
         let rests = plan.rests.filter { rest in items.contains { $0.stepID == rest.beforeStepID && $0.interval.start == rest.interval.end } }
-        return DayPlan(items: items, rests: rests, movedForEnergy: plan.movedForEnergy)
+        return DayPlan(items: items, rests: rests, movedForEnergy: plan.movedForEnergy, leftToday: plan.leftToday)
     }
 
     /// The day's charge with its fixed load and the items given.
@@ -156,10 +156,9 @@ extension Planner {
         )
     }
 
-    /// Takes the task off the first day and puts it on the later day with the lightest load that keeps its cadence,
-    /// deadline and windows. It leaves the week when no such day is left.
-    public static func moveToLaterDay(
-        _ taskID: UUID,
+    /// Takes the tasks off the first day; they go first on the next day that keeps them, and the later days are planned again.
+    public static func slideToTomorrow(
+        _ taskIDs: [UUID],
         in week: WeekPlan,
         tasks: [TonyTask],
         completions: [Completion],
@@ -171,34 +170,27 @@ extension Planner {
         var week = week
         guard !week.days.isEmpty else { return week }
         var today = week.days[0].plan
-        today.items.removeAll { $0.taskID == taskID }
+        let leaving = Set(taskIDs)
+        today.items.removeAll { leaving.contains($0.taskID) }
         today.rests.removeAll { rest in !today.items.contains { $0.stepID == rest.beforeStepID } }
+        today.leftToday.removeAll { leaving.contains($0) }
+        today.leftToday += taskIDs
         week.days[0].plan = today
-        // A nap is for today only.
-        guard
-            let task = tasks.first(where: { $0.id == taskID }),
-            task.kind != .rest,
-            let later = cheapestLaterDay(for: task, after: 0, days: days, completions: completions, calendar: calendar, configuration: configuration),
-            week.days.indices.contains(later)
-        else {
-            return week
-        }
-        week.days[later].plan = placeAgain(
-            [taskID],
-            in: week.days[later].plan,
-            tasks: tasks,
-            completions: completions,
-            context: days[later],
-            now: days[later].interval.start,
-            energy: energy,
-            calendar: calendar,
-            configuration: configuration
-        )
-        return week
+        return planLaterDays(of: week, tasks: tasks, completions: completions, days: days, energy: energy, calendar: calendar, configuration: configuration)
     }
 
-    /// Plans the days after the first one again, from where the first day's plan leaves the charge, with its tasks counted as done.
-    /// The first day stays as it is.
+    /// The tasks that left the first day and are not back on it, in the order they left: they go first on the next days.
+    static func carriedOver(from plan: DayPlan) -> [UUID] {
+        let onPlan = Set(plan.items.map(\.taskID))
+        var carried: [UUID] = []
+        for taskID in plan.movedForEnergy + plan.leftToday where !onPlan.contains(taskID) && !carried.contains(taskID) {
+            carried.append(taskID)
+        }
+        return carried
+    }
+
+    /// Plans the days after the first one again, from where the first day's plan leaves the charge, with its tasks counted as done
+    /// and the tasks that left it first in line. The first day stays as it is.
     public static func planLaterDays(
         of week: WeekPlan,
         tasks: [TonyTask],
@@ -234,7 +226,8 @@ extension Planner {
             now: laterDays[0].interval.start,
             energy: EnergyContext(morning: endOfFirstDay, sleep: energy.sleep, activities: energy.activities),
             calendar: calendar,
-            configuration: configuration
+            configuration: configuration,
+            carriedOver: carriedOver(from: first.plan).filter { taskID in tasks.first { $0.id == taskID }?.kind != .rest }
         ).days
         // Rests are proposed for today only.
         for index in later.indices {

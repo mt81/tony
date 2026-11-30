@@ -2,7 +2,7 @@ import Foundation
 
 /// Skip today and Keep today lighter, and their Undo.
 extension Planner {
-    /// Turns the mode on over the week: the tasks it leaves out of today go to their cheapest later day.
+    /// Turns the mode on over the week: the tasks it leaves out of today slide to the next days, first in line.
     public static func apply(
         _ mode: DayMode,
         to week: WeekPlan,
@@ -29,10 +29,7 @@ extension Planner {
             case .lighter:
                 lighterLeaves(taskIDs, plan: today.plan, hasDeadline: hasDeadline, tasks: tasks, completions: completions, context: context, calendar: calendar, configuration: configuration)
             }
-        var week = week
-        for taskID in leaving {
-            week = moveToLaterDay(taskID, in: week, tasks: tasks, completions: completions, days: days, energy: energy, calendar: calendar, configuration: configuration)
-        }
+        var week = slideToTomorrow(leaving, in: week, tasks: tasks, completions: completions, days: days, energy: energy, calendar: calendar, configuration: configuration)
         week.days[0].plan = charged(week.days[0].plan, tasks: tasks, day: context.interval, energy: energy, calendar: calendar, configuration: configuration)
         return week
     }
