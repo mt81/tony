@@ -132,7 +132,7 @@ enum PreviewSamples {
                 ),
                 subtasks: SubtasksSectionDataModel(
                     header: "Sub tasks",
-                    subtasks: [subtask("Load the washing machine", minutes: 10), subtask("Hang to dry", minutes: 15), subtask("Fold", minutes: 15)],
+                    rows: [subtask("Load the washing machine", minutes: 10), subtask("Hang to dry", minutes: 15), subtask("Fold", minutes: 15)].map { .subtask($0) },
                     add: ButtonDataModel(title: "Add a sub task", systemImage: "plus", action: noAction),
                     canDelete: true,
                     move: Action(id: "preview") { _ in },

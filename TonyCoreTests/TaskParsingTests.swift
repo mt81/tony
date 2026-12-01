@@ -148,16 +148,27 @@ private func draft(_ sentence: String, model: TaskReading?) async throws -> Task
 }
 
 @Test func subtasksAreKeptOnlyForATaskOfSeveralSensibleSteps() async throws {
-    let wash = StepTemplate(name: "Wash", mode: .active, duration: 10 * 60)
-    let fold = StepTemplate(name: "Fold", mode: .active, duration: 15 * 60)
-    let unnamed = StepTemplate(name: " ", mode: .active, duration: 10 * 60)
-    let endless = StepTemplate(name: "Dry", mode: .active, duration: 24 * 3600)
+    let wash = StepTemplate(name: "Wash", duration: 10 * 60)
+    let fold = StepTemplate(name: "Fold", duration: 15 * 60)
+    let unnamed = StepTemplate(name: " ", duration: 10 * 60)
+    let endless = StepTemplate(name: "Dry", duration: 24 * 3600)
     func subtasks(_ steps: [StepTemplate]) async throws -> [StepTemplate] {
         try await draft("Do the laundry", model: TaskReading(name: "Do the laundry", subtasks: steps)).subtasks
     }
 
     #expect(try await subtasks([wash, unnamed, endless, fold]) == [wash, fold])
     #expect(try await subtasks([wash, endless]) == [])
+}
+
+@Test func waitsReadInTheSentenceStayBetweenSubtasksOnly() async throws {
+    let load = StepTemplate(name: "Load", duration: 10 * 60, minimumGapToNextStep: 45 * 60)
+    let move = StepTemplate(name: "Move to the dryer", duration: 5 * 60, minimumGapToNextStep: 60 * 60)
+    let fold = StepTemplate(name: "Fold", duration: 15 * 60, minimumGapToNextStep: 30 * 60)
+    let reading = TaskReading(name: "Do the laundry", subtasks: [load, move, fold])
+
+    let subtasks = try await draft("Do the laundry", model: reading).subtasks
+
+    #expect(subtasks.map(\.minimumGapToNextStep) == [45 * 60, 60 * 60, 0])
 }
 
 @Test(arguments: ["leaf", "", "🧺 laundry"])

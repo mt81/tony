@@ -17,7 +17,7 @@ public struct TaskTemplate: Codable, Sendable, Hashable {
 @MemberwiseInit(.public)
 public struct StepTemplate: Codable, Sendable, Hashable {
     public var name: String
-    public var mode: Step.Mode
+    public var mode: Step.Mode = .active
     public var duration: TimeInterval
     public var minimumGapToNextStep: TimeInterval = 0
     /// Nil when the step is as hard as its task.

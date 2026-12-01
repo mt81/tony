@@ -292,7 +292,8 @@ struct TaskFormView: View {
     private var subtasksSection: some View {
         let subtasks = model.subtasks
         return Section {
-            ForEach(subtasks.subtasks) { subtask in
+            ForEach(subtasks.rows) { row in
+                if case .subtask(let subtask) = row {
                 HStack(spacing: TonySpacing.medium) {
                     TextFieldView(subtask.name)
                         .tonyText(.bodyLarge)
@@ -303,6 +304,7 @@ struct TaskFormView: View {
                         .fixedSize()
                 }
                 .frame(minHeight: TonySize.touchTarget)
+                }
             }
             .onMove { subtasks.move.execute(Move(source: $0, destination: $1)) }
             .onDelete { subtasks.delete.execute($0) }

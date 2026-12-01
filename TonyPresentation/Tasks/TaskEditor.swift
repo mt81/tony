@@ -185,6 +185,9 @@ public enum TaskEditor {
         case stepAdded(id: UUID)
         case stepsMoved(from: IndexSet, to: Int)
         case stepsDeleted(IndexSet)
+        case waitAdded
+        case waitMinutesChanged(id: UUID, minutes: Int)
+        case waitRemoved(id: UUID)
         /// The catalogue's answer for a name; nil when it does not know it.
         case stepsSuggested(forName: String, steps: [Step]?, effort: Effort? = nil)
         case physicalEffortChanged(Effort.Physical)
@@ -284,6 +287,8 @@ public enum TaskEditor {
             if state.task.steps.count > offsets.count {
                 state.task.steps.remove(atOffsets: offsets)
             }
+        case .waitAdded, .waitMinutesChanged, .waitRemoved:
+            break
         case .stepsSuggested(let name, let steps, let effort):
             guard state.isNew, name == state.trimmedName else { break }
             state.catalogueEffort = effort

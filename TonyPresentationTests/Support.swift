@@ -39,7 +39,7 @@ enum Sample {
             kind: kind,
             rank: number,
             cadence: cadence,
-            steps: [Step(id: try identifier(number * 100), name: name, mode: .active, duration: 30 * 60)],
+            steps: [Step(id: try identifier(number * 100), name: name, duration: 30 * 60)],
             mustHappenBy: mustHappenBy,
             createdAt: try november(1)
         )
@@ -143,8 +143,8 @@ struct FakeCatalog: TaskCatalog {
         guard name.localizedCaseInsensitiveContains("laundry") else { return nil }
         return TaskTemplate(
             steps: [
-                StepTemplate(name: "Load", mode: .active, duration: 600),
-                StepTemplate(name: "Wash", mode: .background, duration: 2700),
+                StepTemplate(name: "Load", duration: 600, minimumGapToNextStep: 2700),
+                StepTemplate(name: "Fold", duration: 900),
             ],
             effort: Effort(physical: .light, mental: .none, feeling: .tedious)
         )
@@ -267,4 +267,9 @@ final class FakeLanguageService: LanguageService {
         asked.withLock { $0.append((instructions, plan)) }
         return answer
     }
+}
+
+extension Tag {
+    /// The rule comes from what the code does where the spec is silent: Matteo verifies it before it counts as spec.
+    @Tag static var toVerify: Self
 }

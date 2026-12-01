@@ -96,7 +96,6 @@ private let drainCases: [DrainCase] = [
     DrainCase(name: "a moderate, enjoyable task", activities: [(.task(Effort(physical: .moderate, mental: .none, feeling: .enjoyable)), 0, 60)], cost: 20 * 0.5 + 2),
     DrainCase(name: "a demanding task", activities: [(.task(Effort(physical: .none, mental: .demanding)), 0, 60)], cost: 5 + 20 * 15 / 60 + 2),
     DrainCase(name: "two steps with a break", activities: [(.task(neutral), 0, 30), (.task(neutral), 40, 30)], cost: 2 * (2.5 + 2) - 5),
-    DrainCase(name: "a step that runs on its own", activities: [(.backgroundTask, 0, 60)], cost: 0),
     DrainCase(name: "a vigorous workout", activities: [(.workout(.vigorous), 0, 60)], cost: 15),
     DrainCase(name: "a light workout", activities: [(.workout(.light), 0, 60)], cost: -5),
     DrainCase(name: "a walk", activities: [(.walk, 0, 20)], cost: -7),

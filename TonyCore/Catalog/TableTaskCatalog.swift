@@ -16,7 +16,7 @@ public struct TableTaskCatalog: TaskCatalog {
     public struct StepEntry: Codable, Sendable, Hashable {
         /// The step's name, by language code.
         public var name: [String: String]
-        public var mode: Step.Mode
+        public var mode: Step.Mode = .active
         public var minutes: Int
         public var gapMinutes: Int = 0
         /// Nil when the step is as hard as its task.

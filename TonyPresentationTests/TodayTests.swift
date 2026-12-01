@@ -584,7 +584,7 @@ private func morningMeetings() throws -> [CalendarEvent] {
     #expect(form.delete == nil)
     #expect(viewModel.editor == nil)
     #expect(await day.repository.savedTasks.map(\.name) == ["Laundry"])
-    #expect(await day.repository.savedTasks.first?.steps.map(\.name) == ["Load", "Wash"])
+    #expect(await day.repository.savedTasks.first?.steps.map(\.name) == ["Load", "Fold"])
     // Today's plan stays; the new task joins the next days.
     let laundry = try #require(await day.repository.savedTasks.first)
     #expect(viewModel.taskItems.isEmpty)

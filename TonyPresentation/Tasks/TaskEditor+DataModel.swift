@@ -473,10 +473,10 @@ extension TaskEditor {
 
         return SubtasksSectionDataModel(
             header: localized("Sub tasks", locale),
-            subtasks: steps.map { step in
+            rows: steps.map { step in
                 let minutes = Int(step.duration / 60)
                 let choices = Set(durationChoices + [minutes]).sorted()
-                return SubtaskDataModel(
+                return .subtask(SubtaskDataModel(
                     id: step.id,
                     name: TextFieldDataModel(
                         title: localized("Sub task", locale),
@@ -492,7 +492,7 @@ extension TaskEditor {
                             Int(minutes).map { edit(.stepMinutesChanged(id: id, minutes: $0)) }
                         }
                     )
-                )
+                ))
             },
             add: ButtonDataModel(
                 title: localized("Add a sub task", locale),
@@ -500,6 +500,7 @@ extension TaskEditor {
                 accessibilityIdentifier: "addSubtask",
                 action: TonyUIModels.Action(id: "stepAdded") { _ in edit(.stepAdded(id: UUID())) }
             ),
+            addWait: nil,
             canDelete: steps.count > 1,
             move: TonyUIModels.Action(id: "stepsMoved") { move in edit(.stepsMoved(from: move.source, to: move.destination)) },
             delete: TonyUIModels.Action(id: "stepsDeleted") { edit(.stepsDeleted($0)) }

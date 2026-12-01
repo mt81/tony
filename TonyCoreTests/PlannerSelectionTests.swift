@@ -103,24 +103,22 @@ private func sixTasks() throws -> [TonyTask] {
     #expect(try selectedNames(tasks, conditions: DayConditions()) == ["Run", "Haircut", "Walk"])
 }
 
-/// During work hours, active steps fit only the lunch break; background steps fit any time.
-@Test func activeStepsNeedFreeTimeAndBackgroundStepsFitWorkHours() throws {
+/// During work hours, steps fit only the lunch break.
+@Test func stepsDuringWorkHoursFitOnlyTheLunchBreak() throws {
     let duringWork = Requirements(windows: [.workday])
-    let longerThanLunch = Step(id: try Fixtures.identifier(100), name: "Vacuum", mode: .active, duration: 90 * 60)
-    let duringLunch = Step(id: try Fixtures.identifier(300), name: "Call", mode: .active, duration: 30 * 60)
-    let background = Step(id: try Fixtures.identifier(200), name: "Wash", mode: .background, duration: 30 * 60)
+    let longerThanLunch = Step(id: try Fixtures.identifier(100), name: "Vacuum", duration: 90 * 60)
+    let duringLunch = Step(id: try Fixtures.identifier(300), name: "Call", duration: 30 * 60)
     let tasks = [
         try Fixtures.task(1, "Vacuum", rank: 0, requirements: duringWork, steps: [longerThanLunch]),
-        try Fixtures.task(2, "Laundry", rank: 1, requirements: duringWork, steps: [background]),
         try Fixtures.task(3, "Call the bank", rank: 2, requirements: duringWork, steps: [duringLunch]),
     ]
 
-    #expect(try selectedNames(tasks, day: 6) == ["Laundry", "Call the bank"])
+    #expect(try selectedNames(tasks, day: 6) == ["Call the bank"])
 }
 
 @Test func stepsDoNotFitTheNightOrABlockThatIsTooShort() throws {
-    let allDay = Step(id: try Fixtures.identifier(100), name: "Deep clean", mode: .active, duration: 9 * 3600)
-    let short = Step(id: try Fixtures.identifier(200), name: "Tidy", mode: .active, duration: 6 * 3600)
+    let allDay = Step(id: try Fixtures.identifier(100), name: "Deep clean", duration: 9 * 3600)
+    let short = Step(id: try Fixtures.identifier(200), name: "Tidy", duration: 6 * 3600)
     let tasks = [
         try Fixtures.task(1, "Deep clean", rank: 0, steps: [allDay]),
         try Fixtures.task(2, "Tidy", rank: 1, steps: [short]),
@@ -131,7 +129,7 @@ private func sixTasks() throws -> [TonyTask] {
 
 @Test func stepsDoneTodayAreNotRemaining() throws {
     let task = try Fixtures.laundry()
-    let washDone = Completion(
+    let loadDone = Completion(
         id: UUID(),
         taskID: task.id,
         stepID: task.steps[0].id,
@@ -141,14 +139,14 @@ private func sixTasks() throws -> [TonyTask] {
 
     let candidates = Planner.candidates(
         tasks: [task],
-        completions: [washDone],
+        completions: [loadDone],
         context: try Fixtures.dayContext(day: 7),
         now: try Fixtures.november(7, hour: 7),
         calendar: Fixtures.calendar,
         configuration: try Fixtures.configuration()
     )
 
-    #expect(candidates.first?.remainingSteps.map(\.name) == ["Dry", "Fold"])
+    #expect(candidates.first?.remainingSteps.map(\.name) == ["Move to the dryer", "Fold"])
 }
 
 // MARK: Score

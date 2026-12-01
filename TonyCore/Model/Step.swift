@@ -11,7 +11,7 @@ public struct Step: Codable, Sendable, Hashable, Identifiable {
 
     public var id: UUID
     public var name: String
-    public var mode: Mode
+    public var mode: Mode = .active
     public var duration: TimeInterval
     public var minimumGapToNextStep: TimeInterval = 0
     public var requirements: Requirements = Requirements()

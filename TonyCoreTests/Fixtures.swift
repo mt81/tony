@@ -31,12 +31,11 @@ enum Fixtures {
             cadence: .every(5, .day),
             requirements: Requirements(location: .home),
             steps: [
-                Step(id: try identifier(2), name: "Wash", mode: .background, duration: 45 * 60),
-                Step(id: try identifier(3), name: "Dry", mode: .background, duration: 60 * 60, minimumGapToNextStep: 30 * 60),
+                Step(id: try identifier(2), name: "Load", duration: 10 * 60, minimumGapToNextStep: 45 * 60),
+                Step(id: try identifier(3), name: "Move to the dryer", duration: 5 * 60, minimumGapToNextStep: 90 * 60),
                 Step(
                     id: try identifier(4),
                     name: "Fold",
-                    mode: .active,
                     duration: 15 * 60,
                     requirements: Requirements(windows: [.evening])
                 ),
@@ -74,7 +73,7 @@ enum Fixtures {
         steps: [Step]? = nil,
         mustHappenBy: Date? = nil
     ) throws -> TonyTask {
-        let singleStep = Step(id: try identifier(number * 100), name: name, mode: .active, duration: 30 * 60)
+        let singleStep = Step(id: try identifier(number * 100), name: name, duration: 30 * 60)
         return TonyTask(
             id: try identifier(number),
             name: name,
