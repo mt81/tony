@@ -42,6 +42,8 @@ public struct TodayViewModel {
     public var modeLine: NoticeLineDataModel? { Self.modeLine(store.state, context: context, store: store) }
     /// Asks to connect the calendar while Tony cannot read it; nil once he can, and for the rest of a day it was dismissed.
     public var calendar: QuestionDataModel? { Self.calendar(store.state, context: context, store: store) }
+    /// Offers to plan with Health until it is answered or the card is closed.
+    public var health: AccessCardDataModel? { Self.health(store.state, context: context, store: store) }
     /// Yesterday's tasks to tick; while they wait, there is no timeline.
     public var yesterday: YesterdayCardDataModel? { Self.yesterday(store.state, context: context, store: store) }
     /// Today's date, on the left of its day.
@@ -214,6 +216,10 @@ public struct TodayViewModel {
                 }
             )
         )
+    }
+
+    static func health(_ state: TodayState, context: PresentationContext, store: TodayStore) -> AccessCardDataModel? {
+        nil
     }
 
     /// What is done or over, the tasks whose time has passed, now, the tasks to do and the meetings to come, in time order. Empty while yesterday's list waits.

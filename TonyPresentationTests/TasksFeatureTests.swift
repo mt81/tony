@@ -326,7 +326,7 @@ private func dataModel(_ state: TasksFeature.State, language: String = "en") thr
     let task = try Sample.task(1, "Laundry")
     let now = try Sample.november(10, hour: 9)
     let repository = FakeRepository(tasks: [task])
-    let coordinator = PlanCoordinator(repository: repository, calendarSource: FakeCalendarSource(), weatherSource: FakeWeatherSource(), calendar: Sample.calendar) { now }
+    let coordinator = PlanCoordinator(repository: repository, calendarSource: FakeCalendarSource(), weatherSource: FakeWeatherSource(), healthSource: FakeHealthSource(), calendar: Sample.calendar) { now }
     let environment = TasksFeature.Environment(repository: repository, catalog: nil, locale: Locale(identifier: "en"), calendar: Sample.calendar, coordinator: coordinator)
 
     let action = await TasksFeature.run(.markDone(id: task.id), in: environment)

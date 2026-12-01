@@ -69,6 +69,41 @@ private actor InMemoryRepository: Repository {
 
     func savedPlan() -> SavedPlan? { storedPlan }
     func save(_ plan: SavedPlan) { storedPlan = plan }
+
+    private(set) var storedNights: [Night] = []
+    private(set) var storedWorkoutDays: [WorkoutDay] = []
+
+    func setNights(_ nights: [Night]) { storedNights = nights }
+    func nights() -> [Night] { storedNights }
+    func save(_ night: Night) {
+        storedNights.removeAll { $0.day == night.day }
+        storedNights.append(night)
+    }
+    func workoutDays() -> [WorkoutDay] { storedWorkoutDays }
+    func save(_ workoutDay: WorkoutDay) {
+        storedWorkoutDays.removeAll { $0.day == workoutDay.day }
+        storedWorkoutDays.append(workoutDay)
+    }
+}
+
+/// Gives fixed samples, or fails like Health on a locked iPhone; keeps the intervals it was asked for.
+private final class FakeHealthSource: HealthSource {
+    private let given: HealthSamples
+    private let fails: Bool
+    private let asked = Mutex<[DateInterval]>([])
+
+    init(samples: HealthSamples = HealthSamples(), fails: Bool = false) {
+        given = samples
+        self.fails = fails
+    }
+
+    var intervals: [DateInterval] { asked.withLock { $0 } }
+
+    func samples(in interval: DateInterval) throws -> HealthSamples {
+        asked.withLock { $0.append(interval) }
+        if fails { throw CocoaError(.fileReadNoPermission) }
+        return given
+    }
 }
 
 /// Answers with a fixed forecast, and counts how often it is asked.
@@ -94,6 +129,7 @@ private struct Setup {
     let repository: InMemoryRepository
     let calendarSource: FakeCalendarSource
     let weatherSource: FakeWeatherSource
+    let healthSource: FakeHealthSource
     let coordinator: PlanCoordinator
     let tasks: [TonyTask]
 
@@ -104,6 +140,7 @@ private struct Setup {
         forecast: WeatherCondition? = nil,
         plantsNeed: Set<WeatherCondition> = [],
         day: Int = 7,
+        health: FakeHealthSource = FakeHealthSource(),
         configuration: PlannerConfiguration? = nil
     ) throws {
         tasks = [
@@ -115,10 +152,12 @@ private struct Setup {
         repository = InMemoryRepository(tasks: tasks, routine: routine)
         calendarSource = FakeCalendarSource(access: access)
         weatherSource = FakeWeatherSource(forecast: forecast)
+        healthSource = health
         coordinator = PlanCoordinator(
             repository: repository,
             calendarSource: calendarSource,
             weatherSource: weatherSource,
+            healthSource: health,
             calendar: Fixtures.calendar,
             configuration: try configuration ?? Fixtures.configuration()
         ) { clock.now }
@@ -949,4 +988,101 @@ private func item(of taskID: UUID, in setup: Setup) async throws -> DayPlan.Item
     await setup.coordinator.moveEarlier(first)
 
     #expect(try await setup.current().plan.items.first { $0.stepID == first.stepID }?.interval == first.interval)
+}
+
+// MARK: Health
+
+private func asleep(_ start: Date, _ end: Date) -> SleepSample {
+    SleepSample(interval: DateInterval(start: start, end: end), stage: .asleep)
+}
+
+/// Whether today's forecast is asleep at that hour of 7 November.
+private func isAsleep(atHour hour: Int, in setup: Setup) async throws -> Bool {
+    let forecast = try #require(try await setup.current().forecast)
+    return forecast.asleep[hour * 60]
+}
+
+@Test func planningKeepsOneNightAndOneDayOfWorkoutsPerDayOfTheWarmUpFromHealth() async throws {
+    let samples = HealthSamples(
+        sleep: [
+            asleep(try Fixtures.november(6, hour: 23), try Fixtures.november(7, hour: 7)),
+            // Before the 7 warm-up days.
+            asleep(try Fixtures.november(4, hour: 23) - 6 * 86_400, try Fixtures.november(5, hour: 7) - 6 * 86_400),
+        ],
+        workouts: [WorkoutSample(interval: DateInterval(start: try Fixtures.november(6, hour: 18), duration: 3600), averageMETs: 7)]
+    )
+    let setup = try Setup(health: FakeHealthSource(samples: samples))
+
+    await setup.coordinator.start()
+
+    let night = Night(
+        day: try Fixtures.november(7),
+        interval: DateInterval(start: try Fixtures.november(6, hour: 23), end: try Fixtures.november(7, hour: 7)),
+        minutesAsleep: 480,
+        awakenings: 0,
+        source: .sleepTracker
+    )
+    #expect(await setup.repository.storedNights == [night])
+    let workouts = await setup.repository.storedWorkoutDays
+    let sixth = try Fixtures.november(6)
+    let warmUpStart = try Fixtures.november(7) - 7 * 86_400
+    #expect(workouts.first { $0.day == sixth }?.workouts == [
+        Workout(interval: DateInterval(start: try Fixtures.november(6, hour: 18), duration: 3600), intensity: .vigorous)
+    ])
+    #expect(workouts.allSatisfy { $0.day >= warmUpStart })
+}
+
+@Test func lastNightFromHealthPlansTodaysMorning() async throws {
+    let samples = HealthSamples(sleep: [asleep(try Fixtures.november(7, hour: 2), try Fixtures.november(7, hour: 6))])
+    let setup = try Setup(health: FakeHealthSource(samples: samples))
+
+    await setup.coordinator.start()
+
+    #expect(try await isAsleep(atHour: 1, in: setup) == false)
+    #expect(try await isAsleep(atHour: 3, in: setup))
+}
+
+@Test func withoutHealthDataTheRoutinesNightsPlanTheDay() async throws {
+    let setup = try Setup()
+
+    await setup.coordinator.start()
+
+    #expect(try await isAsleep(atHour: 1, in: setup))
+    #expect(await setup.repository.storedNights.isEmpty)
+}
+
+@Test func whenHealthCannotBeReadTheNightsKeptBeforePlanTheDay() async throws {
+    let setup = try Setup(health: FakeHealthSource(fails: true))
+    let kept = Night(
+        day: try Fixtures.november(7),
+        interval: DateInterval(start: try Fixtures.november(7, hour: 2), end: try Fixtures.november(7, hour: 6)),
+        minutesAsleep: 240,
+        awakenings: 0,
+        source: .sleepTracker
+    )
+    await setup.repository.setNights([kept])
+
+    await setup.coordinator.start()
+
+    #expect(try await isAsleep(atHour: 1, in: setup) == false)
+    #expect(try await isAsleep(atHour: 3, in: setup))
+    #expect(await setup.repository.storedNights == [kept])
+}
+
+@Test func thePlanCheckHasALinePerNightWithItsSourceTimesAwakeningsAndHeartRate() async throws {
+    let samples = HealthSamples(
+        sleep: [
+            asleep(try Fixtures.november(6, hour: 23, minute: 10), try Fixtures.november(7, hour: 2)),
+            SleepSample(interval: DateInterval(start: try Fixtures.november(7, hour: 2), duration: 300), stage: .awake),
+            asleep(try Fixtures.november(7, hour: 2, minute: 5), try Fixtures.november(7, hour: 6, minute: 50)),
+        ],
+        heartRates: [HeartRateSample(date: try Fixtures.november(7, hour: 3), beatsPerMinute: 54)]
+    )
+    let setup = try Setup(health: FakeHealthSource(samples: samples))
+    await setup.coordinator.start()
+
+    let lines = await setup.coordinator.planCheck()
+
+    #expect(lines.contains("Night to Saturday 7: sleep tracker 23:10–06:50, 1 awakening, heart rate 54."))
+    #expect(lines.contains("Night to Friday 6: routine 23:00–07:00."))
 }

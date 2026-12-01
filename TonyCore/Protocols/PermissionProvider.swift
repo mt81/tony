@@ -3,8 +3,10 @@ import Foundation
 /// A system permission Tony asks for, only after the user taps a call to action that needs it.
 public enum Permission: String, Sendable, CaseIterable {
     case calendar
+    case health
 }
 
+/// Health never says whether reading was refused: once its prompt is answered, it counts as granted.
 public enum PermissionStatus: String, Sendable, CaseIterable {
     case notDetermined
     case granted

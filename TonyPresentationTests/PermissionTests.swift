@@ -88,3 +88,31 @@ private func viewModel(_ store: PermissionStore, language: String = "en") throws
 
     #expect(words == ("Planifier autour de tes événements", "Continuer", "Fermer"))
 }
+
+@MainActor
+@Test func theHealthSheetSaysWhatTonyReadsInBothLanguages() async throws {
+    let health = FakePermissionProvider(.health, status: .notDetermined)
+    let store = PermissionStore.fake(FakePermissionProvider(status: .granted), health)
+
+    let asking = Task { await store.request(.health) }
+    await store.untilAsking()
+    let sheet = try viewModel(store)
+    let french = try viewModel(store, language: "fr")
+    let shown = (sheet.title, sheet.explanation, sheet.grant.title, sheet.illustration)
+    let frenchWords = (french.title, french.explanation, french.grant.title)
+    sheet.grant.action.execute()
+
+    #expect(shown == (
+        "Plan around your energy",
+        "Tony reads how long you slept, your workouts, your heart rate at night and your steps. He keeps only daily totals, and nothing leaves your iPhone.",
+        "Continue",
+        .tony
+    ))
+    #expect(frenchWords == (
+        "Planifier autour de ton énergie",
+        "Tony lit combien de temps tu as dormi, tes entraînements, ton rythme cardiaque la nuit et tes pas. Il ne garde que des totaux par jour, et rien ne quitte ton iPhone.",
+        "Continuer"
+    ))
+    #expect(await asking.value == .granted)
+    #expect(await health.requestCount == 1)
+}

@@ -130,6 +130,10 @@ public final class YouStore {
         await load()
     }
 
+    func allowHealth() async {
+        _ = await permissions.request(.health)
+    }
+
     func dismissAlert() {
         state.hasFailed = false
     }

@@ -140,6 +140,20 @@ public actor SwiftDataRepository: Repository {
         try modelContext.save()
     }
 
+    // MARK: Health
+
+    public func nights() throws -> [Night] {
+        []
+    }
+
+    public func save(_ night: Night) throws {}
+
+    public func workoutDays() throws -> [WorkoutDay] {
+        []
+    }
+
+    public func save(_ workoutDay: WorkoutDay) throws {}
+
     // MARK: Records
 
     private func taskRecords() throws -> [TaskRecord] {

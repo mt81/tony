@@ -51,6 +51,7 @@ extension TodayViewModel {
             repository: repository,
             calendarSource: PreviewCalendarSource(events: meetings),
             weatherSource: PreviewWeatherSource(),
+            healthSource: PreviewHealthSource(),
             calendar: calendar
         ) { now }
         let access: PermissionStatus = canAllowCalendar ? .notDetermined : .granted

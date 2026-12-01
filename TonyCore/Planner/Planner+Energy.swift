@@ -13,10 +13,13 @@ public struct EnergyContext: Sendable, Hashable {
 /// The energy side of planning: the week's starting charge and fixed load, what a step drains, and the rest proposal.
 extension Planner {
 
-    /// The energy context of `dayCount` days from the start of `day`. The first morning's charge comes from the routine's nights
-    /// over the warm-up days, from a full reservoir, with the work, meetings and steps done on those days.
+    /// The energy context of `dayCount` days from the start of `day`. The first morning's charge comes from the nights
+    /// over the warm-up days, from a full reservoir, with the work, meetings, workouts and steps done on those days.
+    /// A night kept from Health takes the place of the routine's night that ends the same day.
     public static func energyContext(
         routine: Routine,
+        nights: [Night],
+        workoutDays: [WorkoutDay],
         busyIntervals: [DateInterval],
         tasks: [TonyTask],
         completions: [Completion],

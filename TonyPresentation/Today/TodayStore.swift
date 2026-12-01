@@ -92,6 +92,14 @@ public final class TodayStore {
         }
     }
 
+    /// Asks for Health through the permission sheet; once answered, plans again with it.
+    func planWithSleep() async {
+        _ = await permissions.request(.health)
+    }
+
+    /// Hides the health card for good, across launches.
+    func closeHealthCard() async {}
+
     /// Hides the calendar question until the day after `date`, across launches.
     func dismissCalendarQuestion(at date: Date) async {
         state.calendarQuestionDismissed = date

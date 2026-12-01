@@ -18,6 +18,7 @@ private struct Day {
         repository: FakeRepository? = nil,
         meetings: [CalendarEvent] = [],
         calendarAccess: FakePermissionProvider = FakePermissionProvider(status: .granted),
+        healthAccess: FakePermissionProvider = FakePermissionProvider(.health, status: .granted),
         languageService: (any LanguageService)? = nil,
         language: String = "en_GB",
         flags: FeatureFlags = FeatureFlags(showsCharge: false),
@@ -30,10 +31,11 @@ private struct Day {
             repository: self.repository,
             calendarSource: FakeCalendarSource(events: meetings),
             weatherSource: FakeWeatherSource(),
+            healthSource: FakeHealthSource(),
             calendar: Sample.calendar,
             configuration: try configuration ?? .bundled()
         ) { clock.now }
-        let permissions = PermissionStore.fake(calendarAccess)
+        let permissions = PermissionStore.fake(calendarAccess, healthAccess)
         self.permissions = permissions
         store = TodayStore(
             coordinator: coordinator,
@@ -486,6 +488,80 @@ private func morningMeetings() throws -> [CalendarEvent] {
     #expect(hidden == nil)
     #expect(laterToday == nil)
     #expect(tomorrow != nil)
+}
+
+// MARK: Health
+
+@MainActor
+@Test func untilHealthIsAnsweredTodayOffersToPlanWithYourSleepInBothLanguages() async throws {
+    let undecided = try Day(hour: 8, tasks: [], healthAccess: FakePermissionProvider(.health, status: .notDetermined))
+    let answered = try Day(hour: 8, tasks: [])
+
+    let card = try #require(await undecided.open().health)
+    let french = try #require(undecided.viewModel(language: "fr").health)
+
+    #expect(card.title == "Your energy")
+    #expect(card.text == "Tony can plan around how you slept and how your days go. He reads sleep, workouts, heart rate at night and steps.")
+    #expect(card.allow?.title == "Plan with your sleep")
+    #expect(card.close?.title == "Close")
+    #expect(french.title == "Ton énergie")
+    #expect(french.text == "Tony peut planifier selon ton sommeil et le rythme de tes journées. Il lit ton sommeil, tes entraînements, ton rythme cardiaque la nuit et tes pas.")
+    #expect(french.allow?.title == "Planifier avec ton sommeil")
+    #expect(french.close?.title == "Fermer")
+    #expect(await answered.open().health == nil)
+}
+
+@MainActor
+@Test func planWithYourSleepAsksThroughTheHealthSheetAndTheCardGoesOnceAnswered() async throws {
+    let health = FakePermissionProvider(.health, status: .notDetermined, answer: .granted)
+    let day = try Day(hour: 8, tasks: [], healthAccess: health)
+    let viewModel = await day.open()
+
+    #expect(viewModel.health != nil)
+    let asking = Task { await day.store.planWithSleep() }
+    await day.permissions.untilAsking()
+    let asked = await health.requestCount
+    let sheetPermission = day.permissions.state.permission
+    await day.permissions.grant()
+    await asking.value
+
+    #expect(asked == 0)
+    #expect(sheetPermission == .health)
+    #expect(await health.requestCount == 1)
+    #expect(viewModel.health == nil)
+}
+
+@MainActor
+@Test func closingTheHealthSheetKeepsTheCard() async throws {
+    let health = FakePermissionProvider(.health, status: .notDetermined)
+    let day = try Day(hour: 8, tasks: [], healthAccess: health)
+    let viewModel = await day.open()
+
+    let asking = Task { await day.store.planWithSleep() }
+    await day.permissions.untilAsking()
+    day.permissions.notNow()
+    await asking.value
+
+    #expect(await health.requestCount == 0)
+    #expect(viewModel.health != nil)
+}
+
+@MainActor
+@Test func theHealthCardsCloseHidesItForGoodEvenAfterARelaunch() async throws {
+    let day = try Day(hour: 8, tasks: [], healthAccess: FakePermissionProvider(.health, status: .notDetermined))
+    let viewModel = await day.open()
+
+    let card = try #require(viewModel.health)
+    try #require(card.close).action.execute()
+    await day.store.settle()
+    let hidden = viewModel.health
+    day.clock.set(try Sample.november(12, hour: 8))
+    let relaunched = try Day(hour: 8, tasks: [], repository: day.repository, healthAccess: FakePermissionProvider(.health, status: .notDetermined))
+    relaunched.clock.set(try Sample.november(12, hour: 8))
+    let later = await relaunched.open().health
+
+    #expect(hidden == nil)
+    #expect(later == nil)
 }
 
 // MARK: Adding a task

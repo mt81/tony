@@ -18,7 +18,8 @@ public struct YouViewModel {
     public var initial: String? { Self.initial(store.state, context: context) }
     public var name: String { Self.name(store.state, context: context) }
     public var routine: RoutineCardDataModel { Self.routine(store.state, context: context, store: store) }
-    public var calendar: CalendarCardDataModel { Self.calendar(store.state, context: context, store: store) }
+    public var calendar: AccessCardDataModel { Self.calendar(store.state, context: context, store: store) }
+    public var health: AccessCardDataModel { Self.health(store.state, context: context, store: store) }
     public var isEditing: Bool { Self.isEditing(store.state) }
     public var editor: RoutineEditorDataModel? { Self.editor(store.state, context: context, store: store) }
     public var alert: AlertDataModel? { Self.alert(store.state, context: context, store: store) }
@@ -75,7 +76,7 @@ public struct YouViewModel {
         )
     }
 
-    static func calendar(_ state: YouState, context: PresentationContext, store: YouStore) -> CalendarCardDataModel {
+    static func calendar(_ state: YouState, context: PresentationContext, store: YouStore) -> AccessCardDataModel {
         let locale = context.locale
         let text =
             switch state.calendarAccess {
@@ -84,7 +85,7 @@ public struct YouViewModel {
             case .notDetermined, nil:
                 localized("Let Tony plan around your meetings. He reads when you are busy, never what the events are about.", locale)
             }
-        return CalendarCardDataModel(
+        return AccessCardDataModel(
             title: localized("Calendar", locale),
             text: text,
             textAccessibilityIdentifier: "calendarAccess",
@@ -96,6 +97,10 @@ public struct YouViewModel {
                 )
                 : nil
         )
+    }
+
+    static func health(_ state: YouState, context: PresentationContext, store: YouStore) -> AccessCardDataModel {
+        AccessCardDataModel(title: "", text: "", allow: nil)
     }
 
     static func isEditing(_ state: YouState) -> Bool {

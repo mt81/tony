@@ -17,7 +17,7 @@ extension YouViewModel {
         let store = YouStore(
             repository: repository,
             permissions: PermissionStore(providers: [PreviewPermissionProvider(fixedStatus: access)]) {},
-            coordinator: PlanCoordinator(repository: repository, calendarSource: PreviewCalendarSource(), weatherSource: PreviewWeatherSource(), calendar: .current) { .now },
+            coordinator: PlanCoordinator(repository: repository, calendarSource: PreviewCalendarSource(), weatherSource: PreviewWeatherSource(), healthSource: PreviewHealthSource(), calendar: .current) { .now },
             calendar: .current,
             locale: .current,
             now: { .now }

@@ -41,6 +41,7 @@ public actor PlanCoordinator {
     private let repository: any Repository
     private let calendarSource: any CalendarSource
     private let weatherSource: any WeatherSource
+    private let healthSource: any HealthSource
     private let calendar: Calendar
     private let now: @Sendable () -> Date
     /// Nil when the shipped values cannot be read: then nothing is planned.
@@ -66,6 +67,7 @@ public actor PlanCoordinator {
         repository: any Repository,
         calendarSource: any CalendarSource,
         weatherSource: any WeatherSource,
+        healthSource: any HealthSource,
         calendar: Calendar,
         configuration: PlannerConfiguration? = try? .bundled(),
         now: @escaping @Sendable () -> Date
@@ -73,6 +75,7 @@ public actor PlanCoordinator {
         self.repository = repository
         self.calendarSource = calendarSource
         self.weatherSource = weatherSource
+        self.healthSource = healthSource
         self.calendar = calendar
         self.configuration = configuration
         self.now = now
@@ -297,6 +300,8 @@ public actor PlanCoordinator {
         }
         let energy = Planner.energyContext(
             routine: routine,
+            nights: [],
+            workoutDays: [],
             busyIntervals: busyIntervals,
             tasks: tasks,
             completions: completions,
@@ -414,7 +419,7 @@ extension PlanCoordinator {
         let days = (0..<Self.dayCount).map { offset in
             DayContext(routine: routine, busyIntervals: busyIntervals, conditions: DayConditions(), day: calendar.date(byAdding: .day, value: offset, to: today) ?? today, calendar: calendar)
         }
-        let energy = Planner.energyContext(routine: routine, busyIntervals: busyIntervals, tasks: tasks, completions: completions, from: today, dayCount: Self.dayCount, calendar: calendar, configuration: configuration.energy)
+        let energy = Planner.energyContext(routine: routine, nights: [], workoutDays: [], busyIntervals: busyIntervals, tasks: tasks, completions: completions, from: today, dayCount: Self.dayCount, calendar: calendar, configuration: configuration.energy)
         let week = current?.week.days ?? []
         let floor = configuration.energy.minimumChargePercent
         let bedtimeMinimum = configuration.energy.minimumBedtimeChargePercent

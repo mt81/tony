@@ -121,6 +121,20 @@ actor FakeRepository: Repository {
         if failsOnSave { throw CocoaError(.fileWriteUnknown) }
         storedPlan = plan
     }
+
+    private var storedNights: [Night] = []
+    private var storedWorkoutDays: [WorkoutDay] = []
+
+    func nights() -> [Night] { storedNights }
+    func save(_ night: Night) {
+        storedNights.removeAll { $0.day == night.day }
+        storedNights.append(night)
+    }
+    func workoutDays() -> [WorkoutDay] { storedWorkoutDays }
+    func save(_ workoutDay: WorkoutDay) {
+        storedWorkoutDays.removeAll { $0.day == workoutDay.day }
+        storedWorkoutDays.append(workoutDay)
+    }
 }
 
 struct FakeCatalog: TaskCatalog {
@@ -152,6 +166,13 @@ struct FakeCalendarSource: CalendarSource {
     func changes() -> AsyncStream<Void> { AsyncStream { _ in } }
 }
 
+/// Always gives the same samples; none by default, as when reading is refused.
+struct FakeHealthSource: HealthSource {
+    var samples = HealthSamples()
+
+    func samples(in interval: DateInterval) -> HealthSamples { samples }
+}
+
 /// Always gives the same forecast; none by default.
 struct FakeWeatherSource: WeatherSource {
     var forecast: WeatherCondition?
@@ -173,14 +194,16 @@ final class TestClock: Sendable {
     }
 }
 
-/// Calendar access with a fixed answer to the system prompt, which the system asks only once. Counts the prompts.
+/// A permission, the calendar by default, with a fixed answer to the system prompt, which the system asks only once.
+/// Counts the prompts.
 actor FakePermissionProvider: PermissionProvider {
-    nonisolated let permission = Permission.calendar
+    nonisolated let permission: Permission
     private var current: PermissionStatus
     private let answer: PermissionStatus
     private(set) var requestCount = 0
 
-    init(status: PermissionStatus = .notDetermined, answer: PermissionStatus = .granted) {
+    init(_ permission: Permission = .calendar, status: PermissionStatus = .notDetermined, answer: PermissionStatus = .granted) {
+        self.permission = permission
         current = status
         self.answer = answer
     }
@@ -197,9 +220,11 @@ actor FakePermissionProvider: PermissionProvider {
 }
 
 extension PermissionStore {
-    /// A permission manager whose Settings button does nothing.
-    static func fake(_ provider: FakePermissionProvider = FakePermissionProvider(status: .granted)) -> PermissionStore {
-        PermissionStore(providers: [provider]) {}
+    /// A permission manager whose Settings button does nothing. Health is granted unless a provider says otherwise.
+    static func fake(_ providers: FakePermissionProvider...) -> PermissionStore {
+        let given = providers.isEmpty ? [FakePermissionProvider(status: .granted)] : providers
+        let health = given.contains { $0.permission == .health } ? [] : [FakePermissionProvider(.health, status: .granted)]
+        return PermissionStore(providers: given + health) {}
     }
 
     /// Waits until the permission sheet shows.

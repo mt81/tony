@@ -25,6 +25,10 @@ final class TodayState {
     var calendarAccess: PermissionStatus?
     /// When the calendar question was last dismissed; nil when it never was.
     var calendarQuestionDismissed: Date?
+    /// Nil until it has been read.
+    var healthAccess: PermissionStatus?
+    /// The health card was closed with its ✕, for good.
+    var isHealthCardClosed = false
     var editor: TaskEditor.State?
     var failure: Failure?
     /// Yesterday's tasks ticked as done in the list, before today is planned.

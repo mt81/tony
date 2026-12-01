@@ -32,4 +32,24 @@ final class YouTabUITests: XCTestCase {
         tasks.openTasks()
         XCTAssertTrue(tasks.row(taskName).waitForExistence(timeout: 5))
     }
+
+    /// Before Health is answered, the You tab's Allow Health access opens the Health sheet.
+    @MainActor
+    func testAllowHealthAccessOpensTheHealthSheet() {
+        continueAfterFailure = false
+        let app = XCUIApplication.tony(tasks: [])
+        app.resetAuthorizationStatus(for: .health)
+        app.launch()
+
+        app.buttons["You"].firstMatch.tap()
+        let allowHealth = app.buttons["allowHealth"]
+        XCTAssertTrue(allowHealth.waitForExistence(timeout: 5))
+        for _ in 0..<4 where !allowHealth.isHittable {
+            app.swipeUp()
+        }
+        allowHealth.tap()
+        XCTAssertTrue(app.staticTexts["Plan around your energy"].waitForExistence(timeout: 5))
+        app.buttons["permissionClose"].tap()
+        XCTAssertTrue(allowHealth.waitForExistence(timeout: 5))
+    }
 }

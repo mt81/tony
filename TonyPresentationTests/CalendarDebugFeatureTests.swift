@@ -17,6 +17,7 @@ private func environment(
         repository: repository,
         calendarSource: source,
         weatherSource: FakeWeatherSource(forecast: forecast),
+        healthSource: FakeHealthSource(),
         calendar: Sample.calendar
     ) { now }
     return CalendarDebugFeature.Environment(permissions: .fake(FakePermissionProvider(status: access)), repository: repository, coordinator: coordinator)

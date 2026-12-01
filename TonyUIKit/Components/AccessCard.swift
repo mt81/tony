@@ -2,10 +2,10 @@ import SwiftUI
 import TonyUIModels
 
 /// Where calendar access stands, with the button that asks for it.
-public struct CalendarCard: View {
-    private let model: CalendarCardDataModel
+public struct AccessCard: View {
+    private let model: AccessCardDataModel
 
-    public init(_ model: CalendarCardDataModel) {
+    public init(_ model: AccessCardDataModel) {
         self.model = model
     }
 
@@ -31,8 +31,8 @@ public struct CalendarCard: View {
 
 #if DEBUG
 #Preview("Calendar card") {
-    CalendarCard(
-        CalendarCardDataModel(
+    AccessCard(
+        AccessCardDataModel(
             title: "Calendar",
             text: "Tony doesn't see your calendar yet, so he can't plan around your meetings.",
             allow: ButtonDataModel(title: "Plan around my events", action: Action(id: "preview") { _ in })
@@ -42,8 +42,8 @@ public struct CalendarCard: View {
 }
 
 #Preview("Calendar card, largest text") {
-    CalendarCard(
-        CalendarCardDataModel(
+    AccessCard(
+        AccessCardDataModel(
             title: "Calendar",
             text: "Tony doesn't see your calendar yet, so he can't plan around your meetings.",
             allow: ButtonDataModel(title: "Plan around my events", action: Action(id: "preview") { _ in })

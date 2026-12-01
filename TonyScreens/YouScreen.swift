@@ -96,7 +96,7 @@ private struct CalendarSection: View {
     let viewModel: YouViewModel
 
     var body: some View {
-        CalendarCard(viewModel.calendar)
+        AccessCard(viewModel.calendar)
     }
 }
 

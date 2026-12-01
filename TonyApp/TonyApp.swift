@@ -57,6 +57,7 @@ struct AppStores {
             repository: repository,
             calendarSource: calendarSource,
             weatherSource: MetNorwayWeatherSource(calendar: .current),
+            healthSource: HealthKitSource(),
             calendar: .current,
             now: now
         )

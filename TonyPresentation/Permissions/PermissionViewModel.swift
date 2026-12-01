@@ -32,20 +32,20 @@ public struct PermissionViewModel {
 
     static func title(_ state: PermissionState, context: PresentationContext) -> String {
         switch state.permission {
-        case .calendar, nil: localized("Plan around your events", context.locale)
+        case .calendar, .health, nil: localized("Plan around your events", context.locale)
         }
     }
 
     static func illustration(_ state: PermissionState) -> Illustration {
         switch state.permission {
-        case .calendar, nil: .tony
+        case .calendar, .health, nil: .tony
         }
     }
 
     static func explanation(_ state: PermissionState, context: PresentationContext) -> String {
         let locale = context.locale
         return switch (state.permission, isRefused(state)) {
-        case (.calendar, false), (nil, _):
+        case (.calendar, false), (.health, _), (nil, _):
             localized("Tony reads when you’re busy, never what your events are about, and fits your tasks in the gaps. Nothing leaves your iPhone.", locale)
         case (.calendar, true):
             localized("Calendar access is off. Turn it on in Settings and Tony will plan around your events.", locale)

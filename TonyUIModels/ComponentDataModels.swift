@@ -193,13 +193,14 @@ public struct YesterdayCardDataModel: Equatable {
     public var plan: ButtonDataModel
 }
 
-/// Where calendar access stands, and the button that asks for it, if any.
+/// Where access to the calendar or Health stands, the button that asks for it, if any, and the ✕ that closes the card, if it can be.
 @MemberwiseInit(.public)
-public struct CalendarCardDataModel: Equatable {
+public struct AccessCardDataModel: Equatable {
     public var title: String
     public var text: String
     public var textAccessibilityIdentifier: String? = nil
     public var allow: ButtonDataModel?
+    public var close: ButtonDataModel? = nil
 }
 
 /// A large drawing that says what a screen is about.
