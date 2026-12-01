@@ -33,7 +33,7 @@ public struct AgendaItem: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(item.accessibilityLabel)
         case .question(let question):
-            AgendaQuestion(question)
+            QuestionView(question)
         case .now(let text):
             NowLine()
                 .accessibilityElement()
@@ -172,29 +172,6 @@ struct NowLine: View {
                 .frame(height: TonySize.nowLine)
         }
         .padding(.leading, -(TonySpacing.inset - TonySpacing.textGap))
-    }
-}
-
-/// A question Tony asks in the agenda: its text, then the button that answers it and Dismiss.
-struct AgendaQuestion: View {
-    private let model: QuestionDataModel
-
-    init(_ model: QuestionDataModel) {
-        self.model = model
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: TonySpacing.small) {
-            Text(model.text)
-                .tonyText(.body)
-                .foregroundStyle(TonyColor.ink)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            HStack(spacing: TonySpacing.medium) {
-                CompactButton(model.answer, style: .primary)
-                CompactButton(model.dismiss, style: .secondary)
-            }
-        }
-        .padding(EdgeInsets(top: TonySpacing.tight, leading: TonySpacing.panelInset, bottom: TonySpacing.inset, trailing: TonySpacing.small))
     }
 }
 

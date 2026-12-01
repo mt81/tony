@@ -101,7 +101,7 @@ private struct TodayCalendar: View {
 
     var body: some View {
         if let calendar = viewModel.calendar {
-            CalendarCard(calendar)
+            QuestionView(calendar)
         }
     }
 }

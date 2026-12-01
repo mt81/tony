@@ -56,8 +56,10 @@ public final class TodayStore {
     /// Plans the day, and reads the name and calendar access. Called when Today appears and when the app comes back.
     public func load() async {
         await coordinator.start()
-        let name = ((try? await repository.preferences()) ?? []).first { $0.key == Preference.userNameKey }?.value ?? ""
+        let preferences = (try? await repository.preferences()) ?? []
+        let name = preferences.first { $0.key == Preference.userNameKey }?.value ?? ""
         state.userName = name.isEmpty ? nil : name
+        state.calendarQuestionDismissed = preferences.first { $0.key == Preference.calendarQuestionDismissedKey }?.date
         state.calendarAccess = await permissions.status(of: .calendar)
         await show(await coordinator.current)
     }
@@ -88,6 +90,12 @@ public final class TodayStore {
             await coordinator.calendarChanged()
             await show(await coordinator.current)
         }
+    }
+
+    /// Hides the calendar question until the day after `date`, across launches.
+    func dismissCalendarQuestion(at date: Date) async {
+        state.calendarQuestionDismissed = date
+        try? await repository.save(Preference(key: Preference.calendarQuestionDismissedKey, value: "", sourceSentence: "", date: date))
     }
 
     func tickYesterday(_ taskID: UUID, isDone: Bool) {

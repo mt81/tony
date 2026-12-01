@@ -38,7 +38,7 @@ public struct TodayViewModel {
     public var dayMenu: MenuDataModel { Self.dayMenu(store.state, context: context, store: store) }
     /// Says which day mode is on, with Undo; nil when none is.
     public var modeLine: NoticeLineDataModel? { Self.modeLine(store.state, context: context, store: store) }
-    /// Asks for the calendar while Tony cannot read it; nil once he can.
+    /// Asks to connect the calendar while Tony cannot read it; nil once he can, and for the rest of a day it was dismissed.
     public var calendar: QuestionDataModel? { Self.calendar(store.state, context: context, store: store) }
     /// Yesterday's tasks to tick; while they wait, there is no timeline.
     public var yesterday: YesterdayCardDataModel? { Self.yesterday(store.state, context: context, store: store) }
@@ -173,15 +173,24 @@ public struct TodayViewModel {
 
     static func calendar(_ state: TodayState, context: PresentationContext, store: TodayStore) -> QuestionDataModel? {
         guard let access = state.calendarAccess, access != .granted else { return nil }
+        if let dismissed = state.calendarQuestionDismissed, context.calendar.isDate(dismissed, inSameDayAs: context.now) {
+            return nil
+        }
         let locale = context.locale
         return QuestionDataModel(
             text: localized("Tony doesn’t see your calendar yet, so he can’t plan around your meetings.", locale),
             answer: ButtonDataModel(
-                title: localized("Plan around my events", locale),
+                title: localized("Connect calendar", locale),
                 accessibilityIdentifier: "planAroundEvents",
                 action: Action(id: "plan_around_events") { _ in Task { await store.planAroundEvents() } }
             ),
-            dismiss: ButtonDataModel(title: "", action: Action(id: "dismiss_calendar_question") { _ in })
+            dismiss: ButtonDataModel(
+                title: localized("Dismiss", locale),
+                accessibilityIdentifier: "dismissCalendarQuestion",
+                action: Action(id: "dismiss_calendar_question", parameters: context.now) { now, _ in
+                    store.perform { await $0.dismissCalendarQuestion(at: now) }
+                }
+            )
         )
     }
 

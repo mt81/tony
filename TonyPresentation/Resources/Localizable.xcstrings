@@ -869,6 +869,23 @@
         }
       }
     },
+    "Connect calendar" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect calendar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecter le calendrier"
+          }
+        }
+      }
+    },
     "Continue" : {
       "localizations" : {
         "en" : {
@@ -2681,22 +2698,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Effort physique"
-          }
-        }
-      }
-    },
-    "Plan around my events" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plan around my events"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Planifier autour de mes événements"
           }
         }
       }
