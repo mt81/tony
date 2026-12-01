@@ -41,6 +41,17 @@ private func repository(with names: [String]) async throws -> (SwiftDataReposito
     #expect(tasks.map(\.rank) == [0, 1, 2])
 }
 
+@Test func aStoreInMemoryStartsWithTheTasksItIsGivenInTheirOrder() async throws {
+    var laundry = task("Laundry")
+    var plants = task("Plants")
+
+    let repository = try SwiftDataRepository.inMemory(holding: [laundry, plants])
+
+    laundry.rank = 0
+    plants.rank = 1
+    #expect(try await repository.tasks() == [laundry, plants])
+}
+
 @Test func savedTaskComesBackUnchangedApartFromItsRank() async throws {
     let repository = try SwiftDataRepository.inMemory()
     var original = task("Laundry")

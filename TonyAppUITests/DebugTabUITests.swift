@@ -5,7 +5,7 @@ final class DebugTabUITests: XCTestCase {
     @MainActor
     func testTheDebugTabOpensEachDeveloperScreen() {
         continueAfterFailure = false
-        let app = XCUIApplication()
+        let app = XCUIApplication.tony()
         app.launch()
 
         let debugTab = app.buttons["Debug"].firstMatch

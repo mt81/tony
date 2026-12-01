@@ -10,8 +10,15 @@ public actor SwiftDataRepository: Repository {
         return SwiftDataRepository(modelContainer: try container(configuration))
     }
 
-    public static func inMemory() throws -> SwiftDataRepository {
-        SwiftDataRepository(modelContainer: try container(ModelConfiguration(isStoredInMemoryOnly: true)))
+    /// A store in memory holding these tasks, in this order.
+    public static func inMemory(holding tasks: [TonyTask] = []) throws -> SwiftDataRepository {
+        let modelContainer = try container(ModelConfiguration(isStoredInMemoryOnly: true))
+        let context = ModelContext(modelContainer)
+        for (rank, task) in tasks.enumerated() {
+            context.insert(TaskRecord(id: task.id, rank: rank, json: try JSONEncoder().encode(task)))
+        }
+        try context.save()
+        return SwiftDataRepository(modelContainer: modelContainer)
     }
 
     static func container(_ configuration: ModelConfiguration) throws -> ModelContainer {
