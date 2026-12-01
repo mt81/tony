@@ -474,7 +474,8 @@ extension TaskEditor {
         return SubtasksSectionDataModel(
             header: localized("Sub tasks", locale),
             subtasks: steps.map { step in
-                SubtaskDataModel(
+                let isLast = step.id == steps.last?.id
+                return SubtaskDataModel(
                     id: step.id,
                     name: TextFieldDataModel(
                         title: localized("Sub task", locale),
@@ -485,7 +486,9 @@ extension TaskEditor {
                     duration: durationPicker(step.duration, locale: locale, onSelect: TonyUIModels.Action(id: "stepMinutesChanged", parameters: step.id) { id, minutes in
                         Int(minutes).map { edit(.stepMinutesChanged(id: id, minutes: $0)) }
                     }),
-                    wait: nil
+                    wait: isLast ? nil : waitPicker(step.minimumGapToNextStep, locale: locale, onSelect: TonyUIModels.Action(id: "waitMinutesChanged", parameters: step.id) { id, minutes in
+                        Int(minutes).map { edit(.waitMinutesChanged(id: id, minutes: $0)) }
+                    })
                 )
             },
             add: ButtonDataModel(
@@ -498,6 +501,14 @@ extension TaskEditor {
             move: TonyUIModels.Action(id: "stepsMoved") { move in edit(.stepsMoved(from: move.source, to: move.destination)) },
             delete: TonyUIModels.Action(id: "stepsDeleted") { edit(.stepsDeleted($0)) }
         )
+    }
+
+    /// No wait, then the same durations as a sub task.
+    private static func waitPicker(_ wait: TimeInterval, locale: Locale, onSelect: any Executable<String>) -> PickerDataModel {
+        var picker = durationPicker(wait, locale: locale, onSelect: onSelect)
+        picker.title = localized("then wait", locale)
+        picker.options = [.init(id: "0", title: localized("No wait", locale))] + picker.options.filter { $0.id != "0" }
+        return picker
     }
 
     private static func durationPicker(_ duration: TimeInterval, locale: Locale, onSelect: any Executable<String>) -> PickerDataModel {

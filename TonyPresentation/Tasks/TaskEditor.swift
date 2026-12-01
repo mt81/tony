@@ -288,8 +288,8 @@ public enum TaskEditor {
             if state.task.steps.count > offsets.count {
                 state.task.steps.remove(atOffsets: offsets)
             }
-        case .waitMinutesChanged:
-            break
+        case .waitMinutesChanged(let id, let minutes):
+            state.updateStep(id) { $0.minimumGapToNextStep = TimeInterval(minutes * 60) }
         case .stepsSuggested(let name, let steps, let effort):
             guard state.isNew, name == state.trimmedName else { break }
             state.catalogueEffort = effort

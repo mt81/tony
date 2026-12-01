@@ -436,22 +436,6 @@
         }
       }
     },
-    "Add a wait" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add a wait"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajouter une attente"
-          }
-        }
-      }
-    },
     "Add an existing task" : {
       "localizations" : {
         "en" : {
@@ -2389,6 +2373,22 @@
         }
       }
     },
+    "No wait" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No wait"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas d’attente"
+          }
+        }
+      }
+    },
     "No working days" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3057,6 +3057,22 @@
         }
       }
     },
+    "then wait" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "then wait"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "puis attendre"
+          }
+        }
+      }
+    },
     "Thunder" : {
       "localizations" : {
         "en" : {
@@ -3354,22 +3370,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lever à %1$@, coucher à %2$@"
-          }
-        }
-      }
-    },
-    "Wait" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wait"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attente"
           }
         }
       }

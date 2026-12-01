@@ -29,7 +29,116 @@ enum PreviewSamples {
                     id: "recurring",
                     title: "Recurring",
                     hint: "Top matters most",
-                    subtasks: [subtask("Load the washing machine", minutes: 10), subtask("Move to the dryer", minutes: 5), subtask("Fold", minutes: 15)],
+                    rows: [
+                        row("🧺", "Laundry", "Every 7 days after last time · wash, dry, fold", ChipDataModel(title: "Today")),
+                        row("🥀", "Water the plants", "Every 5 days after last time", ChipDataModel(title: "Due", style: .warning), isNeglected: true),
+                        row("🗑️", "Take out the trash", "Every Tuesday", ChipDataModel(title: "In 2 days")),
+                    ],
+                    move: Action(id: "preview") { _ in }
+                ),
+                TaskSectionDataModel(
+                    id: "goal",
+                    title: "Goals",
+                    hint: "Flexible days",
+                    rows: [row("🏋️", "Gym", "4 times a week", ChipDataModel(title: "2 / 4"))],
+                    move: Action(id: "preview") { _ in }
+                ),
+                TaskSectionDataModel(
+                    id: "oneTime",
+                    title: "One-time",
+                    hint: nil,
+                    rows: [row("🛂", "Renew the passport", "By November 30", ChipDataModel(title: "In 18 days"))],
+                    move: Action(id: "preview") { _ in }
+                ),
+            ],
+            editor: editor,
+            dismissEditor: Action(id: "preview") { _ in },
+            alert: nil,
+            onAppear: Action(id: "preview") { _ in }
+        )
+    }
+
+    static let noAction = Action(id: "preview") { (_: Void) in }
+
+    static func row(_ systemImage: String, _ title: String, _ value: String) -> DetailRowDataModel {
+        DetailRowDataModel(systemImage: systemImage, title: title, value: value)
+    }
+
+    static func picker(_ title: String, _ options: [String], selected: String) -> PickerDataModel {
+        PickerDataModel(title: title, options: options.map { .init(id: $0, title: $0) }, selectedID: selected, onSelect: Action(id: "preview") { _ in })
+    }
+
+    static func checklist(_ titles: [String], on: Set<String>) -> [ToggleDataModel] {
+        titles.map { ToggleDataModel(id: $0, title: $0, isOn: on.contains($0), onChange: Action(id: "preview") { _ in }) }
+    }
+
+    /// The last sub task has no wait picker: leave `waitMinutes` nil for it.
+    static func subtask(_ name: String, minutes: Int, waitMinutes: Int? = nil) -> SubtaskDataModel {
+        SubtaskDataModel(
+            id: UUID(),
+            name: TextFieldDataModel(title: "Sub task", text: name, onChange: Action(id: "preview") { _ in }),
+            duration: picker("Duration", ["5 min", "10 min", "15 min", "30 min", "45 min", "1 hr"], selected: "\(minutes) min"),
+            wait: waitMinutes.map { picker("then wait", ["No wait", "45 min", "60 min"], selected: "\($0) min") }
+        )
+    }
+
+    static var taskComposer: TaskEditorDataModel {
+        TaskEditorDataModel(
+            id: UUID(),
+            title: "New task",
+            composer: TaskComposerDataModel(
+                prompt: "Describe your task",
+                composer: ComposerDataModel(
+                    text: TextFieldDataModel(
+                        title: "Describe your task",
+                        text: "Do dark clothes laundry every two weeks",
+                        prompt: "Water the plants every 5 days",
+                        onChange: Action(id: "preview") { _ in }
+                    ),
+                    send: ButtonDataModel(title: "Send", systemImage: "arrow.up", action: noAction),
+                    isSending: false
+                )
+            ),
+            cancel: ButtonDataModel(title: "Cancel", systemImage: "xmark", role: .cancel, action: noAction),
+            save: ButtonDataModel(title: "Save", systemImage: "checkmark", isEnabled: false, action: noAction)
+        )
+    }
+
+    static var taskEditor: TaskEditorDataModel {
+        TaskEditorDataModel(
+            id: UUID(),
+            title: "New task",
+            form: TaskFormDataModel(
+                icon: TextFieldDataModel(title: "Icon", text: "🧺", onChange: Action(id: "preview") { _ in }),
+                name: TextFieldDataModel(title: "Name", text: "Dark clothes laundry", onChange: Action(id: "preview") { _ in }),
+                scheduleHeader: "Schedule",
+                repeats: RepeatsDataModel(
+                    row: row("repeat", "Repeats", "Every 2 weeks"),
+                    choices: picker("Repeats", ["Never", "Every day", "Weekdays", "Every week", "Every 2 weeks", "Every month", "Every year", "Times a week", "Custom"], selected: "Every 2 weeks")
+                ),
+                deadline: DeadlineDataModel(
+                    row: row("calendar", "Deadline", "None"),
+                    toggle: ToggleDataModel(id: "deadline", title: "Must happen by a date", isOn: false, onChange: Action(id: "preview") { _ in })
+                ),
+                whenItFitsHeader: "When it fits",
+                location: ChoiceDataModel(row: row("location", "Where", "At home"), choices: picker("Where", ["Anywhere", "At home", "At the office"], selected: "At home")),
+                timeOfDay: ChecklistDataModel(row: row("clock", "Time of day", "Any time"), items: checklist(["Any time", "Morning", "Work hours", "Evening"], on: ["Any time"])),
+                weather: WeatherPickerDataModel(
+                    row: row("cloud.sun", "Weather", "Clear or fair"),
+                    any: ToggleDataModel(id: "any", title: "Any weather", isOn: false, onChange: Action(id: "preview") { _ in }),
+                    header: "Can happen in",
+                    conditions: [("sun.max", "Clear", true), ("sun.haze", "Fair", true), ("cloud.sun", "Partly cloudy", false), ("cloud", "Cloudy", false), ("cloud.fog", "Fog", false), ("cloud.rain", "Rain", false), ("cloud.sleet", "Sleet", false), ("cloud.snow", "Snow", false), ("cloud.bolt", "Thunder", false)].map { systemImage, title, isOn in
+                        IconToggleDataModel(id: title, systemImage: systemImage, title: title, isOn: isOn, onChange: Action(id: "preview") { _ in })
+                    },
+                    footer: "Tony plans it only on days with this weather. When there’s no forecast, any day works."
+                ),
+                subtasks: SubtasksSectionDataModel(
+                    header: "Sub tasks",
+                    subtasks: [
+                        subtask("Load the washing machine", minutes: 10, waitMinutes: 45),
+                        subtask("Move to the dryer", minutes: 5, waitMinutes: 60),
+                        subtask("Fold", minutes: 15),
+                    ],
                     add: ButtonDataModel(title: "Add a sub task", systemImage: "plus", action: noAction),
                     canDelete: true,
                     move: Action(id: "preview") { _ in },
