@@ -19,6 +19,15 @@ public struct TodayViewModel {
         public var isMovable: Bool { step != nil }
     }
 
+    /// A later day of the agenda: its date and its entries.
+    public struct NextDay: Identifiable, Equatable {
+        public var id: String
+        public var date: AgendaDateDataModel
+        public var entries: [TimelineEntry]
+
+        public var items: [AgendaItemDataModel] { entries.map(\.item) }
+    }
+
     private let store: TodayStore
     private let context: PresentationContext
 
@@ -64,7 +73,15 @@ public struct TodayViewModel {
         }
     }
     /// The 6 days after today, each with its tasks; empty while yesterday's list waits.
-    public var nextDays: [AgendaDayDataModel] { Self.nextDays(store.state, context: context) }
+    public var nextDays: [NextDay] { Self.nextDays(store.state, context: context) }
+    /// Starts dragging the task of the entry with this identifier: every place it can be dropped shows a drop spot.
+    public var startDrag: any Executable<String> {
+        Action(id: "start_drag") { _ in }
+    }
+    /// Ends a drag that was not dropped on a drop spot.
+    public var endDrag: any Executable<Void> {
+        Action(id: "end_drag") { _ in }
+    }
     public var areasTitle: String { localized("How things are", context.locale) }
     /// The task form, while a task is being added.
     public var editor: TaskEditorDataModel? { Self.editor(store.state, context: context, store: store) }
@@ -351,7 +368,7 @@ public struct TodayViewModel {
     }
 
     /// Each later day of the week: its meetings and its tasks, each task once with its cadence, in time order.
-    static func nextDays(_ state: TodayState, context: PresentationContext) -> [AgendaDayDataModel] {
+    static func nextDays(_ state: TodayState, context: PresentationContext) -> [NextDay] {
         guard let planned = state.planned, planned.unchecked.isEmpty else { return [] }
         let locale = context.locale
         let wording = wording(state, context: context)
@@ -374,10 +391,12 @@ public struct TodayViewModel {
                 rows.append((item.interval.start, .task(row)))
             }
             let items = rows.enumerated().sorted { ($0.element.start, $0.offset) < ($1.element.start, $1.offset) }.map(\.element.item)
-            return AgendaDayDataModel(
-                id: "day-\(day.date.timeIntervalSinceReferenceDate)",
+            let id = "day-\(day.date.timeIntervalSinceReferenceDate)"
+            let shown: [AgendaItemDataModel] = items.isEmpty ? [.nothingPlanned(title: localized("Nothing planned", locale), detail: localized("Rest day", locale))] : items
+            return NextDay(
+                id: id,
                 date: agendaDate(day.date, context: context),
-                items: items.isEmpty ? [.nothingPlanned(title: localized("Nothing planned", locale), detail: localized("Rest day", locale))] : items
+                entries: shown.enumerated().map { TimelineEntry(id: "\(id)-\($0.offset)", item: $0.element) }
             )
         }
     }

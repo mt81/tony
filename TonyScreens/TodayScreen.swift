@@ -136,7 +136,7 @@ private struct TodayNextDays: View {
 
     var body: some View {
         ForEach(viewModel.nextDays) { day in
-            AgendaDay(day)
+            AgendaDay(AgendaDayDataModel(id: day.id, date: day.date, items: day.items))
                 .plainRow(gapBelow: TonySpacing.small, margin: TonySpacing.small)
         }
     }

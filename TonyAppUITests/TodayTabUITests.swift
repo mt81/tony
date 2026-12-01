@@ -117,4 +117,50 @@ final class TodayTabUITests: XCTestCase {
         }
         XCTAssertGreaterThan(upper.frame.minY, lower.frame.minY)
     }
+
+    /// A task on a later day swipes left to Not that day.
+    @MainActor
+    func testALaterDayTaskSwipesToNotThatDay() {
+        continueAfterFailure = false
+        let name = "UITest Later"
+        let app = XCUIApplication.tony(tasks: [.everyDays(2, name)], now: "08:00")
+        app.launch()
+
+        app.buttons["Today"].firstMatch.tap()
+        let item = app.descendants(matching: .any)["later-item-\(name)"]
+        for _ in 0..<6 where !item.exists {
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(item.waitForExistence(timeout: 5))
+        item.swipeLeft()
+        let notThatDay = app.buttons["later-notThatDay"]
+        XCTAssertTrue(notThatDay.waitForExistence(timeout: 5))
+        notThatDay.tap()
+        XCTAssertTrue(notThatDay.waitForNonExistence(timeout: 5))
+    }
+
+    /// Dragging a later-day task shows the green drop spots; dropping it on today's card moves it to today.
+    @MainActor
+    func testDraggingALaterDayTaskOntoTodayMovesIt() {
+        continueAfterFailure = false
+        let today = "UITest Today"
+        let later = "UITest Later"
+        let app = XCUIApplication.tony(tasks: [.dueToday(today), .everyDays(2, later)], now: "08:00")
+        app.launch()
+
+        app.buttons["Today"].firstMatch.tap()
+        let todayItem = app.descendants(matching: .any)["today-item-\(today)"]
+        let laterItem = app.descendants(matching: .any)["later-item-\(later)"]
+        XCTAssertTrue(todayItem.waitForExistence(timeout: 5))
+        for _ in 0..<6 where !(todayItem.isHittable && laterItem.isHittable) {
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(todayItem.isHittable && laterItem.isHittable)
+
+        let start = laterItem.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let end = todayItem.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1.5))
+        start.press(forDuration: 1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
+
+        XCTAssertTrue(app.descendants(matching: .any)["today-item-\(later)"].waitForExistence(timeout: 5))
+    }
 }

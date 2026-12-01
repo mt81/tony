@@ -49,6 +49,8 @@ public struct AgendaItem: View {
         case .nothingPlanned(let title, let detail):
             row(title: title, meta: detail) { bar(TonyColor.line) }
                 .accessibilityElement(children: .combine)
+        case .dropSpot:
+            EmptyView()
         }
     }
 

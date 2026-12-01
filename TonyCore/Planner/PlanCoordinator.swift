@@ -200,6 +200,12 @@ public actor PlanCoordinator {
         await moveStep(item) { item, plan, shown in Planner.laterSlot(for: item, in: plan, tasks: shown.tasks, context: shown.context, now: self.now()) }
     }
 
+    /// Swaps the two steps' places, times and days, each as a move.
+    public func swap(_ item: DayPlan.Item, with other: DayPlan.Item) async {}
+
+    /// Not that day: takes the task off the later day the item is on, to its next good day. A task with a deadline stays.
+    public func notThatDay(_ item: DayPlan.Item) async {}
+
     /// Makes a new plan from now, for today and the next days, with no day mode. For the Debug tab.
     public func replanToday() async {
         await readDecisions()
