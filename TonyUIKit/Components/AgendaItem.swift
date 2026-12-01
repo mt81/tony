@@ -177,9 +177,9 @@ struct NowLine: View {
 
 /// A question Tony asks in the agenda: its text, then the button that answers it and Dismiss.
 struct AgendaQuestion: View {
-    private let model: AgendaItemDataModel.Question
+    private let model: QuestionDataModel
 
-    init(_ model: AgendaItemDataModel.Question) {
+    init(_ model: QuestionDataModel) {
         self.model = model
     }
 

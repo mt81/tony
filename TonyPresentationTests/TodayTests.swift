@@ -15,6 +15,7 @@ private struct Day {
     init(
         hour: Int,
         tasks: [TonyTask],
+        repository: FakeRepository? = nil,
         meetings: [CalendarEvent] = [],
         calendarAccess: FakePermissionProvider = FakePermissionProvider(status: .granted),
         languageService: (any LanguageService)? = nil,
@@ -24,9 +25,9 @@ private struct Day {
     ) throws {
         let clock = TestClock(try Sample.november(10, hour: hour))
         self.clock = clock
-        repository = FakeRepository(tasks: tasks)
+        self.repository = repository ?? FakeRepository(tasks: tasks)
         let coordinator = PlanCoordinator(
-            repository: repository,
+            repository: self.repository,
             calendarSource: FakeCalendarSource(events: meetings),
             weatherSource: FakeWeatherSource(),
             calendar: Sample.calendar,
@@ -38,7 +39,7 @@ private struct Day {
             coordinator: coordinator,
             permissions: permissions,
             briefingWriter: BriefingWriter(service: languageService),
-            repository: repository,
+            repository: self.repository,
             catalog: FakeCatalog(),
             calendar: Sample.calendar,
             locale: Locale(identifier: language),
@@ -98,7 +99,7 @@ extension TodayViewModel {
         }
     }
 
-    fileprivate var questions: [AgendaItemDataModel.Question] {
+    fileprivate var questions: [QuestionDataModel] {
         timeline.compactMap { entry in
             if case .question(let question) = entry.item { question } else { nil }
         }
@@ -409,28 +410,30 @@ private func morningMeetings() throws -> [CalendarEvent] {
 // MARK: Calendar
 
 @MainActor
-@Test func withoutCalendarAccessTodayOffersToPlanAroundEvents() async throws {
+@Test func withoutCalendarAccessTodayAsksToConnectTheCalendarInBothLanguages() async throws {
     let undecided = try Day(hour: 8, tasks: [], calendarAccess: FakePermissionProvider(status: .notDetermined))
     let refused = try Day(hour: 8, tasks: [], calendarAccess: FakePermissionProvider(status: .denied))
     let granted = try Day(hour: 8, tasks: [])
 
-    let card = try #require(await undecided.open().calendar)
-    let french = undecided.viewModel(language: "fr").calendar
+    let question = try #require(await undecided.open().calendar)
+    let french = try #require(undecided.viewModel(language: "fr").calendar)
 
-    #expect(card.allow?.title == "Plan around my events")
-    #expect(card.text == "Tony doesn’t see your calendar yet, so he can’t plan around your meetings.")
-    #expect(french?.allow?.title == "Planifier autour de mes événements")
-    #expect(await refused.open().calendar?.allow != nil)
+    #expect(question.text == "Tony doesn’t see your calendar yet, so he can’t plan around your meetings.")
+    #expect(question.answer.title == "Connect calendar")
+    #expect(question.dismiss.title == "Dismiss")
+    #expect(french.answer.title == "Connecter le calendrier")
+    #expect(french.dismiss.title == "Ignorer")
+    #expect(await refused.open().calendar != nil)
     #expect(await granted.open().calendar == nil)
 }
 
 @MainActor
-@Test func planAroundMyEventsAsksThroughThePermissionSheetAndTheCardGoesOnceGranted() async throws {
+@Test func connectCalendarAsksThroughThePermissionSheetAndTheQuestionGoesOnceGranted() async throws {
     let calendar = FakePermissionProvider(status: .notDetermined, answer: .granted)
     let day = try Day(hour: 8, tasks: [], calendarAccess: calendar)
     let viewModel = await day.open()
 
-    #expect(viewModel.calendar?.allow != nil)
+    #expect(viewModel.calendar != nil)
     let asking = Task { await day.store.planAroundEvents() }
     await day.permissions.untilAsking()
     let asked = await calendar.requestCount
@@ -443,7 +446,7 @@ private func morningMeetings() throws -> [CalendarEvent] {
 }
 
 @MainActor
-@Test func closingThePermissionSheetKeepsTheCard() async throws {
+@Test func closingThePermissionSheetKeepsTheQuestion() async throws {
     let calendar = FakePermissionProvider(status: .notDetermined)
     let day = try Day(hour: 8, tasks: [], calendarAccess: calendar)
     let viewModel = await day.open()
@@ -455,6 +458,25 @@ private func morningMeetings() throws -> [CalendarEvent] {
 
     #expect(await calendar.requestCount == 0)
     #expect(viewModel.calendar != nil)
+}
+
+@MainActor
+@Test func dismissHidesTheCalendarQuestionUntilTomorrowEvenAfterARelaunch() async throws {
+    let day = try Day(hour: 8, tasks: [], calendarAccess: FakePermissionProvider(status: .notDetermined))
+    let viewModel = await day.open()
+
+    try #require(viewModel.calendar).dismiss.action.execute()
+    await day.store.settle()
+    let hidden = viewModel.calendar
+    day.clock.set(try Sample.november(10, hour: 21))
+    let relaunched = try Day(hour: 21, tasks: [], repository: day.repository, calendarAccess: FakePermissionProvider(status: .notDetermined))
+    let laterToday = await relaunched.open().calendar
+    relaunched.clock.set(try Sample.november(11, hour: 8))
+    let tomorrow = await relaunched.open().calendar
+
+    #expect(hidden == nil)
+    #expect(laterToday == nil)
+    #expect(tomorrow != nil)
 }
 
 // MARK: Adding a task

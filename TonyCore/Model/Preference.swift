@@ -13,4 +13,6 @@ public struct Preference: Codable, Sendable, Hashable {
 extension Preference {
     /// The key of the name the user goes by.
     public static let userNameKey = "user.name"
+    /// When Today's calendar question was last dismissed; it asks again the next day.
+    public static let calendarQuestionDismissedKey = "today.calendarQuestion.dismissed"
 }

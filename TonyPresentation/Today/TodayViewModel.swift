@@ -39,7 +39,7 @@ public struct TodayViewModel {
     /// Says which day mode is on, with Undo; nil when none is.
     public var modeLine: NoticeLineDataModel? { Self.modeLine(store.state, context: context, store: store) }
     /// Asks for the calendar while Tony cannot read it; nil once he can.
-    public var calendar: CalendarCardDataModel? { Self.calendar(store.state, context: context, store: store) }
+    public var calendar: QuestionDataModel? { Self.calendar(store.state, context: context, store: store) }
     /// Yesterday's tasks to tick; while they wait, there is no timeline.
     public var yesterday: YesterdayCardDataModel? { Self.yesterday(store.state, context: context, store: store) }
     /// Today's date, on the left of its day.
@@ -171,17 +171,17 @@ public struct TodayViewModel {
         Action(id: "set_mode", parameters: mode) { mode, _ in store.perform { await $0.setMode(mode) } }
     }
 
-    static func calendar(_ state: TodayState, context: PresentationContext, store: TodayStore) -> CalendarCardDataModel? {
+    static func calendar(_ state: TodayState, context: PresentationContext, store: TodayStore) -> QuestionDataModel? {
         guard let access = state.calendarAccess, access != .granted else { return nil }
         let locale = context.locale
-        return CalendarCardDataModel(
-            title: localized("Calendar", locale),
+        return QuestionDataModel(
             text: localized("Tony doesn’t see your calendar yet, so he can’t plan around your meetings.", locale),
-            allow: ButtonDataModel(
+            answer: ButtonDataModel(
                 title: localized("Plan around my events", locale),
                 accessibilityIdentifier: "planAroundEvents",
                 action: Action(id: "plan_around_events") { _ in Task { await store.planAroundEvents() } }
-            )
+            ),
+            dismiss: ButtonDataModel(title: "", action: Action(id: "dismiss_calendar_question") { _ in })
         )
     }
 
@@ -237,7 +237,7 @@ public struct TodayViewModel {
                 let task = wording.task(of: item),
                 let step = task.steps.first(where: { $0.id == item.stepID })
             else { continue }
-            let question = AgendaItemDataModel.Question(
+            let question = QuestionDataModel(
                 text: localized("A \(Int(rest.interval.duration / 60)) min nap before \(wording.title(of: step, in: task))? Tony thinks it will feel easier after.", locale),
                 answer: ButtonDataModel(
                     title: localized("Add", locale),

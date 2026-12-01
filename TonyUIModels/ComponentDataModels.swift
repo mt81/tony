@@ -46,6 +46,14 @@ public struct CalendarColour: Hashable, Sendable {
     public var blue: Double
 }
 
+/// A question Tony asks, in the agenda or on the page: its text, the button that answers it, and Dismiss.
+@MemberwiseInit(.public)
+public struct QuestionDataModel: Equatable {
+    public var text: String
+    public var answer: ButtonDataModel
+    public var dismiss: ButtonDataModel
+}
+
 /// One row of a day in the agenda.
 public enum AgendaItemDataModel: Equatable {
     @MemberwiseInit(.public)
@@ -92,20 +100,13 @@ public enum AgendaItemDataModel: Equatable {
         public var accessibilityLabel: String
     }
 
-    /// A question Tony asks in the agenda, at its time.
-    @MemberwiseInit(.public)
-    public struct Question: Equatable {
-        public var text: String
-        public var answer: ButtonDataModel
-        public var dismiss: ButtonDataModel
-    }
-
     case done(DoneItem)
     /// The now line, where no task is to do now; its text is for VoiceOver.
     case now(text: String)
     case task(TaskItem)
     case event(EventItem)
-    case question(Question)
+    /// A question Tony asks at its time.
+    case question(QuestionDataModel)
     /// Debug builds: the forecast charge at a time with nothing planned.
     case charge(time: String, value: String)
     /// A later day with nothing on it.
