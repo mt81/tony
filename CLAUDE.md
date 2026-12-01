@@ -23,9 +23,10 @@ This file is how to work. What to build and how the app is built live elsewhere,
 2. Ask Matteo about any requirement that is ambiguous, missing or contradictory. Never fill a requirement gap with a guess.
 3. Before code that calls a system framework or external service, check names, types and behaviour in its official documentation. The documentation wins over the issue; flag the conflict.
 4. Tests first, per part when the chunk has parts. Write the tests from the spec, compiling and failing, then show Matteo a table: # · suite · test · happy, edge or error. Commit them, unpushed, and implement only after he approves.
-5. Implement the simplest thing that makes them pass.
-6. Check everything in "Before every push", then open the PR.
-7. Report.
+5. Read all the code the change touches and the code that uses it. Find the best solution: the simplest design for that code as a whole, not the smallest diff.
+6. Implement it, refactoring the code around the change until it reads as if written for this design from the start: no duplication, dead code, workarounds or leftovers. No exceptions.
+7. Check everything in "Before every push", then open the PR.
+8. Report.
 
 ## Decisions
 
@@ -75,7 +76,7 @@ Never push red.
 ## Code
 
 - Fix causes, not symptoms. Stay in scope; flag other problems.
-- Simplest thing that satisfies the chunk. No abstractions, helpers, configuration or building ahead without a need. Reuse patterns, don't duplicate, don't refactor unrelated code, don't optimise without a measured problem.
+- Simplest design for the code as a whole, not the smallest change; refactor the code around the change to keep it clean (steps 5 and 6). No abstractions, helpers, configuration or building ahead without a need. Reuse patterns, don't duplicate, don't optimise without a measured problem.
 - Full-word names; only `x`, `y`, `_` short. Swift API Design Guidelines.
 - Comments only for the surprising.
 - No warnings. `@unchecked Sendable`, `nonisolated(unsafe)` or `@preconcurrency` only with a one-line reason.
