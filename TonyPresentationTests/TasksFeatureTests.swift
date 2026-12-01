@@ -221,7 +221,8 @@ private func dataModel(_ state: TasksFeature.State, language: String = "en") thr
     #expect(english.location.row.value == "Anywhere")
     #expect(english.timeOfDay.row.value == "Any time")
     #expect(english.weather.row.value == "Any weather")
-    #expect(rowSummaries(english.subtasks) == ["30"])
+    #expect(english.subtasks.subtasks.map(\.duration.selectedID) == ["30"])
+    #expect(english.subtasks.subtasks.map(\.wait) == [nil])
     #expect(french.repeats.row.value == "Tous les 5 jours")
     #expect(french.advanced.countedFrom?.row.value == "La dernière fois")
     #expect(french.timeOfDay.row.value == "N’importe quand")
@@ -277,68 +278,37 @@ private func dataModel(_ state: TasksFeature.State, language: String = "en") thr
 private func laundryWithAWait() throws -> TasksFeature.State {
     var state = try loadedState()
     _ = TasksFeature.reduce(&state, .rowTapped(id: try Sample.identifier(1), now: try Sample.november(10)))
-    _ = TasksFeature.reduce(&state, .editor(.waitAdded))
-    _ = TasksFeature.reduce(&state, .editor(.waitMinutesChanged(id: try Sample.identifier(100), minutes: 45)))
     _ = TasksFeature.reduce(&state, .editor(.stepAdded(id: try Sample.identifier(9))))
+    _ = TasksFeature.reduce(&state, .editor(.waitMinutesChanged(id: try Sample.identifier(100), minutes: 45)))
     return state
 }
 
-/// "Wait 45" for a wait row, the minutes for a sub task row.
-private func rowSummaries(_ subtasks: SubtasksSectionDataModel) -> [String] {
-    subtasks.rows.map { row in
-        switch row {
-        case .subtask(let subtask): subtask.duration.selectedID
-        case .wait(let wait): "\(wait.title) \(wait.duration.selectedID)"
-        }
-    }
-}
-
 @MainActor
-@Test func theFormShowsEachWaitAfterItsSubTaskInTheUsersLanguage() throws {
+@Test func everySubTaskButTheLastHasAWaitPickerInTheUsersLanguage() throws {
     let state = try laundryWithAWait()
 
-    let english = try #require(try dataModel(state).0.editor?.form?.subtasks)
-    let french = try #require(try dataModel(state, language: "fr").0.editor?.form?.subtasks)
+    let english = try #require(try dataModel(state).0.editor?.form?.subtasks.subtasks)
+    let french = try #require(try dataModel(state, language: "fr").0.editor?.form?.subtasks.subtasks)
 
-    #expect(rowSummaries(english) == ["30", "Wait 45", "30"])
-    #expect(rowSummaries(french) == ["30", "Attente 45", "30"])
-    #expect(english.addWait?.title == "Add a wait")
-    #expect(french.addWait?.title == "Ajouter une attente")
+    #expect(english.map(\.wait?.selectedID) == ["45", nil])
+    #expect(english.first?.wait?.title == "then wait")
+    #expect(english.first?.wait?.options.first?.title == "No wait")
+    #expect(french.first?.wait?.title == "puis attendre")
+    #expect(french.first?.wait?.options.first?.title == "Pas d’attente")
 }
 
 @MainActor
-@Test(.tags(.toVerify)) func aWaitCannotBeAddedAfterAnotherOne() throws {
-    var state = try laundryWithAWait()
-    _ = TasksFeature.reduce(&state, .editor(.waitAdded))
-
-    let subtasks = try #require(try dataModel(state).0.editor?.form?.subtasks)
-
-    #expect(rowSummaries(subtasks) == ["30", "Wait 45", "30", "Wait 30"])
-    #expect(subtasks.addWait == nil)
-}
-
-@MainActor
-@Test func theWaitRowsSendWhatTheUserDoesToTheSubTaskBeforeThem() throws {
+@Test func theWaitPickerSendsTheWaitOfItsSubTask() throws {
     let state = try laundryWithAWait()
     let (model, sent) = try dataModel(state)
-    let subtasks = try #require(model.editor?.form?.subtasks)
-    guard case .wait(let wait) = subtasks.rows[1] else {
-        Issue.record("The second row is not a wait")
-        return
-    }
+    let wait = try #require(model.editor?.form?.subtasks.subtasks.first?.wait)
 
-    wait.duration.onSelect.execute("60")
-    subtasks.delete.execute([1])
-    subtasks.delete.execute([2])
-    subtasks.move.execute(Move(source: [2], destination: 0))
-    subtasks.addWait?.action.execute()
+    wait.onSelect.execute("60")
+    wait.onSelect.execute("0")
 
     #expect(sent.actions == [
         .editor(.waitMinutesChanged(id: try Sample.identifier(100), minutes: 60)),
-        .editor(.waitRemoved(id: try Sample.identifier(100))),
-        .editor(.stepsDeleted([1])),
-        .editor(.stepsMoved(from: [1], to: 0)),
-        .editor(.waitAdded),
+        .editor(.waitMinutesChanged(id: try Sample.identifier(100), minutes: 0)),
     ])
 }
 

@@ -292,60 +292,23 @@ struct TaskFormView: View {
     private var subtasksSection: some View {
         let subtasks = model.subtasks
         return Section {
-            ForEach(subtasks.rows) { row in
-                switch row {
-                case .subtask(let subtask):
-                    HStack(spacing: TonySpacing.medium) {
-                        TextFieldView(subtask.name)
-                            .tonyText(.bodyLarge)
-                            .foregroundStyle(TonyColor.ink)
-                        DurationPicker(subtask.duration)
-                    }
-                    .frame(minHeight: TonySize.touchTarget)
-                    .deleteDisabled(!subtasks.canDelete)
-                case .wait(let wait):
-                    WaitRow(wait)
-                        .moveDisabled(true)
+            ForEach(subtasks.subtasks) { subtask in
+                HStack(spacing: TonySpacing.medium) {
+                    TextFieldView(subtask.name)
+                        .tonyText(.bodyLarge)
+                        .foregroundStyle(TonyColor.ink)
+                    DurationPicker(subtask.duration)
                 }
+                .frame(minHeight: TonySize.touchTarget)
             }
             .onMove { subtasks.move.execute(Move(source: $0, destination: $1)) }
             .onDelete { subtasks.delete.execute($0) }
+            .deleteDisabled(!subtasks.canDelete)
             ButtonView(subtasks.add)
-            if let addWait = subtasks.addWait {
-                ButtonView(addWait)
-            }
         } header: {
             FormSectionHeader(subtasks.header)
         }
         .glassRow()
-    }
-}
-
-/// A wait between two sub tasks: its duration beside it, or below it at the accessibility sizes.
-private struct WaitRow: View {
-    private let model: WaitDataModel
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    init(_ model: WaitDataModel) {
-        self.model = model
-    }
-
-    var body: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: TonySpacing.small))
-            : AnyLayout(HStackLayout(spacing: TonySpacing.medium))
-        layout {
-            HStack(spacing: TonySpacing.small) {
-                Image(systemName: model.systemImage)
-                    .accessibilityHidden(true)
-                Text(model.title)
-            }
-            .tonyText(.bodyLarge)
-            .foregroundStyle(TonyColor.muted)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            DurationPicker(model.duration)
-        }
-        .frame(minHeight: TonySize.touchTarget)
     }
 }
 

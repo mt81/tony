@@ -95,16 +95,7 @@ struct TasksScreen {
 
         XCTAssertTrue(scrollToStep(named: "Load the washing machine"))
         XCTAssertTrue(scrollToStep(named: "Fold"))
-        let waits = app.staticTexts.matching(NSPredicate(format: "label == 'Wait'"))
-        XCTAssertEqual(waits.count, 2)
-
-        let addWait = app.buttons["addWait"]
-        if !addWait.isHittable {
-            app.swipeUp()
-        }
-        addWait.tap()
-        XCTAssertEqual(waits.count, 3)
-        XCTAssertFalse(addWait.exists)
+        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == 'then wait'")).count, 2)
 
         app.buttons["Cancel"].tap()
         XCTAssertFalse(row("UITest laundry").exists)

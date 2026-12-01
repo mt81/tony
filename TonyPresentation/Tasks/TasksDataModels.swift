@@ -135,9 +135,8 @@ public struct WeatherPickerDataModel: Equatable {
 @MemberwiseInit(.public)
 public struct SubtasksSectionDataModel {
     public var header: String
-    public var rows: [SubtaskRowDataModel]
+    public var subtasks: [SubtaskDataModel]
     public var add: ButtonDataModel
-    public var addWait: ButtonDataModel?
     /// The last one cannot be deleted.
     public var canDelete: Bool
     public var move: any Executable<Move>
@@ -149,27 +148,8 @@ public struct SubtaskDataModel: Identifiable, Equatable {
     public var id: UUID
     public var name: TextFieldDataModel
     public var duration: PickerDataModel
-}
-
-public enum SubtaskRowDataModel: Identifiable, Equatable {
-    case subtask(SubtaskDataModel)
-    case wait(WaitDataModel)
-
-    public var id: String {
-        switch self {
-        case .subtask(let subtask): "subtask-\(subtask.id)"
-        case .wait(let wait): "wait-\(wait.id)"
-        }
-    }
-}
-
-@MemberwiseInit(.public)
-public struct WaitDataModel: Identifiable, Equatable {
-    /// The sub task the wait comes after.
-    public var id: UUID
-    public var title: String
-    public var systemImage: String
-    public var duration: PickerDataModel
+    /// The wait before the next sub task; nil on the last.
+    public var wait: PickerDataModel?
 }
 
 extension TasksScreenDataModel: Equatable {
@@ -196,9 +176,8 @@ extension TaskSectionDataModel: Equatable {
 extension SubtasksSectionDataModel: Equatable {
     public static func == (lhs: SubtasksSectionDataModel, rhs: SubtasksSectionDataModel) -> Bool {
         lhs.header == rhs.header
-            && lhs.rows == rhs.rows
+            && lhs.subtasks == rhs.subtasks
             && lhs.add == rhs.add
-            && lhs.addWait == rhs.addWait
             && lhs.canDelete == rhs.canDelete
             && lhs.move.isEqual(to: rhs.move)
             && lhs.delete.isEqual(to: rhs.delete)

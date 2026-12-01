@@ -4,9 +4,6 @@ import TonyCore
 /// The task form. A new task starts from a sentence the user types; the form then shows what Tony read, to review.
 /// The feature that shows it (Tasks, Today) saves the task, reads the sentence and looks up the steps.
 public enum TaskEditor {
-    /// How long a new sub task, or a new wait, lasts.
-    static let newDuration: TimeInterval = 30 * 60
-
     public enum Stage: Sendable, Equatable {
         /// The user types the task in one sentence.
         case composing
@@ -86,7 +83,7 @@ public enum TaskEditor {
                 kind: .recurring,
                 rank: 0,
                 cadence: .every(1, .week),
-                steps: [Step(id: stepID, name: "", duration: TaskEditor.newDuration)],
+                steps: [Step(id: stepID, name: "", duration: 30 * 60)],
                 createdAt: now
             )
             return State(task: task, isNew: true, today: now)
@@ -191,9 +188,7 @@ public enum TaskEditor {
         case stepAdded(id: UUID)
         case stepsMoved(from: IndexSet, to: Int)
         case stepsDeleted(IndexSet)
-        case waitAdded
         case waitMinutesChanged(id: UUID, minutes: Int)
-        case waitRemoved(id: UUID)
         /// The catalogue's answer for a name; nil when it does not know it.
         case stepsSuggested(forName: String, steps: [Step]?, effort: Effort? = nil)
         case physicalEffortChanged(Effort.Physical)
@@ -286,21 +281,15 @@ public enum TaskEditor {
         case .stepMinutesChanged(let id, let minutes):
             state.updateStep(id) { $0.duration = TimeInterval(minutes * 60) }
         case .stepAdded(let id):
-            state.task.steps.append(Step(id: id, name: "", duration: newDuration))
+            state.task.steps.append(Step(id: id, name: "", duration: 30 * 60))
         case .stepsMoved(let source, let destination):
             state.task.steps.move(fromOffsets: source, toOffset: destination)
         case .stepsDeleted(let offsets):
             if state.task.steps.count > offsets.count {
                 state.task.steps.remove(atOffsets: offsets)
             }
-        case .waitAdded:
-            if let last = state.task.steps.indices.last, state.task.steps[last].minimumGapToNextStep == 0 {
-                state.task.steps[last].minimumGapToNextStep = newDuration
-            }
-        case .waitMinutesChanged(let id, let minutes):
-            state.updateStep(id) { $0.minimumGapToNextStep = TimeInterval(minutes * 60) }
-        case .waitRemoved(let id):
-            state.updateStep(id) { $0.minimumGapToNextStep = 0 }
+        case .waitMinutesChanged:
+            break
         case .stepsSuggested(let name, let steps, let effort):
             guard state.isNew, name == state.trimmedName else { break }
             state.catalogueEffort = effort

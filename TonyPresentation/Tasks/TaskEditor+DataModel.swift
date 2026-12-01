@@ -467,78 +467,36 @@ extension TaskEditor {
 
     static let durationChoices = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 360, 480]
 
-    /// Each sub task, then its wait when it has one. Moving and deleting rows act on the sub tasks and waits they show.
     private static func subtasks(_ state: State, locale: Locale, edit: @escaping @MainActor (Action) -> Void) -> SubtasksSectionDataModel {
         let steps = state.task.steps
         let namePrompt = state.trimmedName.isEmpty ? localized("Sub task", locale) : state.trimmedName
-        let rows = steps.flatMap { step -> [SubtaskRowDataModel] in
-            let subtask = SubtaskRowDataModel.subtask(SubtaskDataModel(
-                id: step.id,
-                name: TextFieldDataModel(
-                    title: localized("Sub task", locale),
-                    text: step.name,
-                    prompt: namePrompt,
-                    onChange: TonyUIModels.Action(id: "stepNameChanged", parameters: step.id) { id, name in edit(.stepNameChanged(id: id, name: name)) }
-                ),
-                duration: durationPicker(step.duration, locale: locale, onSelect: TonyUIModels.Action(id: "stepMinutesChanged", parameters: step.id) { id, minutes in
-                    Int(minutes).map { edit(.stepMinutesChanged(id: id, minutes: $0)) }
-                })
-            ))
-            guard step.minimumGapToNextStep > 0 else { return [subtask] }
-            let wait = SubtaskRowDataModel.wait(WaitDataModel(
-                id: step.id,
-                title: localized("Wait", locale),
-                systemImage: "hourglass",
-                duration: durationPicker(step.minimumGapToNextStep, locale: locale, onSelect: TonyUIModels.Action(id: "waitMinutesChanged", parameters: step.id) { id, minutes in
-                    Int(minutes).map { edit(.waitMinutesChanged(id: id, minutes: $0)) }
-                })
-            ))
-            return [subtask, wait]
-        }
-        /// For each row, the sub task the wait comes after, or nil for a sub task.
-        let waitsAfter = rows.map { row -> UUID? in
-            if case .wait(let wait) = row { wait.id } else { nil }
-        }
-        /// The index among the sub tasks of the first one at or after this row.
-        @Sendable func stepIndex(atRow row: Int) -> Int {
-            waitsAfter.prefix(row).filter { $0 == nil }.count
-        }
 
         return SubtasksSectionDataModel(
             header: localized("Sub tasks", locale),
-            rows: rows,
+            subtasks: steps.map { step in
+                SubtaskDataModel(
+                    id: step.id,
+                    name: TextFieldDataModel(
+                        title: localized("Sub task", locale),
+                        text: step.name,
+                        prompt: namePrompt,
+                        onChange: TonyUIModels.Action(id: "stepNameChanged", parameters: step.id) { id, name in edit(.stepNameChanged(id: id, name: name)) }
+                    ),
+                    duration: durationPicker(step.duration, locale: locale, onSelect: TonyUIModels.Action(id: "stepMinutesChanged", parameters: step.id) { id, minutes in
+                        Int(minutes).map { edit(.stepMinutesChanged(id: id, minutes: $0)) }
+                    }),
+                    wait: nil
+                )
+            },
             add: ButtonDataModel(
                 title: localized("Add a sub task", locale),
                 systemImage: "plus",
                 accessibilityIdentifier: "addSubtask",
                 action: TonyUIModels.Action(id: "stepAdded") { _ in edit(.stepAdded(id: UUID())) }
             ),
-            addWait: steps.last?.minimumGapToNextStep == 0
-                ? ButtonDataModel(
-                    title: localized("Add a wait", locale),
-                    systemImage: "plus",
-                    accessibilityIdentifier: "addWait",
-                    action: TonyUIModels.Action(id: "waitAdded") { _ in edit(.waitAdded) }
-                )
-                : nil,
             canDelete: steps.count > 1,
-            move: TonyUIModels.Action(id: "stepsMoved") { move in
-                let source = move.source.filter { waitsAfter[$0] == nil }.map(stepIndex(atRow:))
-                edit(.stepsMoved(from: IndexSet(source), to: stepIndex(atRow: move.destination)))
-            },
-            delete: TonyUIModels.Action(id: "stepsDeleted") { offsets in
-                var stepOffsets = IndexSet()
-                for offset in offsets {
-                    if let stepID = waitsAfter[offset] {
-                        edit(.waitRemoved(id: stepID))
-                    } else {
-                        stepOffsets.insert(stepIndex(atRow: offset))
-                    }
-                }
-                if !stepOffsets.isEmpty {
-                    edit(.stepsDeleted(stepOffsets))
-                }
-            }
+            move: TonyUIModels.Action(id: "stepsMoved") { move in edit(.stepsMoved(from: move.source, to: move.destination)) },
+            delete: TonyUIModels.Action(id: "stepsDeleted") { edit(.stepsDeleted($0)) }
         )
     }
 

@@ -182,31 +182,22 @@ private let suggested = [
 /// A laundry form: Load, then a wait of 45 minutes, then Fold.
 private func laundryWithAWait() throws -> TaskEditor.State {
     var state = try reviewing()
-    _ = TaskEditor.reduce(&state, .waitAdded)
-    _ = TaskEditor.reduce(&state, .waitMinutesChanged(id: try Sample.identifier(2), minutes: 45))
     _ = TaskEditor.reduce(&state, .stepAdded(id: try Sample.identifier(9)))
+    _ = TaskEditor.reduce(&state, .waitMinutesChanged(id: try Sample.identifier(2), minutes: 45))
     return state
 }
 
-@Test(.tags(.toVerify)) func aWaitGoesAfterTheLastSubTaskForHalfAnHour() throws {
-    var state = try reviewing()
-
-    _ = TaskEditor.reduce(&state, .waitAdded)
-
-    #expect(state.task.steps.map(\.minimumGapToNextStep) == [30 * 60])
-}
-
-@Test func aWaitTakesTheDurationPickedAndTheNextSubTaskComesAfterIt() throws {
+@Test func aWaitTakesTheDurationPickedAfterItsSubTask() throws {
     let state = try laundryWithAWait()
 
     #expect(state.task.steps.map(\.id) == [try Sample.identifier(2), try Sample.identifier(9)])
     #expect(state.task.steps.map(\.minimumGapToNextStep) == [45 * 60, 0])
 }
 
-@Test func removingAWaitKeepsTheSubTasks() throws {
+@Test func noWaitRemovesItAndKeepsTheSubTasks() throws {
     var state = try laundryWithAWait()
 
-    _ = TaskEditor.reduce(&state, .waitRemoved(id: try Sample.identifier(2)))
+    _ = TaskEditor.reduce(&state, .waitMinutesChanged(id: try Sample.identifier(2), minutes: 0))
 
     #expect(state.task.steps.map(\.id) == [try Sample.identifier(2), try Sample.identifier(9)])
     #expect(state.task.steps.map(\.minimumGapToNextStep) == [0, 0])
@@ -221,11 +212,11 @@ private func laundryWithAWait() throws -> TaskEditor.State {
     #expect(state.task.steps.map(\.minimumGapToNextStep) == [0, 45 * 60])
 }
 
-@Test func aWaitLeftAtTheEndIsDroppedOnSave() throws {
+@Test func aWaitThatEndsUpLastIsDroppedOnSave() throws {
     var state = try laundryWithAWait()
-    _ = TaskEditor.reduce(&state, .waitAdded)
+    _ = TaskEditor.reduce(&state, .stepsMoved(from: [0], to: 2))
 
-    #expect(state.editedTask.steps.map(\.minimumGapToNextStep) == [45 * 60, 0])
+    #expect(state.editedTask.steps.map(\.minimumGapToNextStep) == [0, 0])
 }
 
 // MARK: Repeats
