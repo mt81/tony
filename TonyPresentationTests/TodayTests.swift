@@ -79,9 +79,9 @@ extension TodayViewModel {
         String(briefing.characters)
     }
 
-    fileprivate var taskItems: [TimelineItemDataModel.TaskItem] {
+    fileprivate var taskItems: [AgendaItemDataModel.TaskItem] {
         timeline.compactMap { entry in
-            if case .task(let item, _) = entry.item { item } else { nil }
+            if case .task(let item) = entry.item { item } else { nil }
         }
     }
 
@@ -91,19 +91,20 @@ extension TodayViewModel {
         }
     }
 
-    fileprivate var meetings: [String] {
+    /// Each meeting to come as "time title".
+    fileprivate var events: [String] {
         timeline.compactMap { entry in
-            if case .meetings(let time, let title, let detail) = entry.item { "\(time) \(title) \(detail)" } else { nil }
+            if case .event(let event) = entry.item { "\(event.time) \(event.title)" } else { nil }
         }
     }
 
-    fileprivate var questions: [TimelineItemDataModel.Question] {
+    fileprivate var questions: [AgendaItemDataModel.Question] {
         timeline.compactMap { entry in
             if case .question(let question) = entry.item { question } else { nil }
         }
     }
 
-    /// The timeline in order: a task by its title, a question as "?", meetings as "meetings", now as "now".
+    /// The timeline in order: a task by its title, a question as "?", a meeting by its title, now as "now".
     fileprivate var outline: [String] {
         timeline.compactMap(Self.outlineName)
     }
@@ -122,17 +123,24 @@ extension TodayViewModel {
 
     private static func outlineName(of entry: TimelineEntry) -> String? {
         switch entry.item {
-        case .task(let item, _): item.title
+        case .task(let item): item.title
         case .question: "?"
-        case .meetings: "meetings"
+        case .event(let event): event.title
         case .now: "now"
         default: nil
         }
     }
 
-    fileprivate var past: [TimelineItemDataModel.PastItem] {
+    fileprivate var done: [AgendaItemDataModel.DoneItem] {
         timeline.compactMap { entry in
-            if case .past(let item) = entry.item { item } else { nil }
+            if case .done(let item) = entry.item { item } else { nil }
+        }
+    }
+
+    /// The debug charge labels, by their time.
+    fileprivate var charges: [String] {
+        timeline.compactMap { entry in
+            if case .charge(let time, _) = entry.item { time } else { nil }
         }
     }
 }
@@ -174,25 +182,26 @@ private func morningMeetings() throws -> [CalendarEvent] {
 // MARK: Done when
 
 @MainActor
-@Test func openingLaterKeepsTheMorningsPlanAndDimsTheMeetingsThatAreOver() async throws {
+@Test func openingLaterKeepsTheMorningsPlanAndShowsTheMeetingsThatAreOverAsDone() async throws {
     let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants"), try Sample.task(2, "Vacuum")], meetings: try morningMeetings())
 
     let morning = await day.open()
     let morningItems = morning.taskItems
-    let morningMeetings = morning.meetings
+    let morningMeetings = morning.events
     day.clock.set(try Sample.november(10, hour: 14))
     let afternoon = await day.open()
 
     // Both fit before work: at a good charge, tasks keep their length.
     #expect(morningItems.map(\.time) == ["8:00", "8:30"])
-    #expect(morningItems.map(\.now) == ["8:00 · a good moment to start", nil])
-    #expect(morningMeetings == ["10:00 Daily scrum · Weekly sync · 1 more until 11:00"])
+    #expect(morningItems.map(\.state) == [.now, .planned])
+    #expect(morningMeetings == ["10:00 – 10:20 Daily scrum", "10:20 – 10:40 Weekly sync", "10:40 – 11:00 Design review"])
     // The morning's tasks, not done, wait without a time after the meetings that are over, just before now.
     #expect(afternoon.taskItems.map(\.title) == ["Plants", "Vacuum"])
     #expect(afternoon.taskItems.map(\.time) == [nil, nil])
-    #expect(afternoon.taskItems.allSatisfy { $0.now == nil })
-    #expect(afternoon.meetings.isEmpty)
-    #expect(afternoon.past.map { "\($0.time) \($0.title)" } == ["10:00 Daily scrum", "10:20 Weekly sync", "10:40 Design review"])
+    #expect(afternoon.taskItems.allSatisfy { $0.state != .now })
+    #expect(afternoon.events.isEmpty)
+    #expect(afternoon.done.map(\.title) == ["Daily scrum", "Weekly sync", "Design review"])
+    #expect(afternoon.done.first?.accessibilityLabel == "10:00, Daily scrum, over")
     #expect(afternoon.timeline.suffix(3).map(\.id) == afternoon.taskItemIDs + ["now"])
 }
 
@@ -206,16 +215,24 @@ private func morningMeetings() throws -> [CalendarEvent] {
 
     #expect(viewModel.taskItems.map(\.title) == ["Plants", "Vacuum"])
     #expect(viewModel.taskItems.map(\.time) == [nil, "8:30"])
-    #expect(viewModel.taskItems.map(\.now) == [nil, "8:30 · a good moment to start"])
+    #expect(viewModel.taskItems.map(\.state) == [.planned, .now])
     #expect(viewModel.timeline.map(\.id) == viewModel.taskItemIDs)
 }
 
 @MainActor
-@Test func aSingleMeetingShowsHowLongItLasts() async throws {
-    let review = CalendarEvent(interval: DateInterval(start: try Sample.november(10, hour: 13), duration: 3600), title: "Planning review")
-    let day = try Day(hour: 8, tasks: [], meetings: [review])
+@Test func eachMeetingShowsItsStartEndAndCalendarColour() async throws {
+    let blue = CalendarEvent.Colour(red: 0.1, green: 0.7, blue: 0.97)
+    let review = CalendarEvent(interval: DateInterval(start: try Sample.november(10, hour: 13), duration: 3600), title: "Planning review", calendarColour: blue)
+    let untitled = CalendarEvent(interval: DateInterval(start: try Sample.november(10, hour: 15), duration: 1800))
+    let day = try Day(hour: 8, tasks: [], meetings: [review, untitled])
 
-    #expect(await day.open().meetings == ["13:00 Planning review 1 hr"])
+    let viewModel = await day.open()
+    let colours = viewModel.timeline.compactMap { entry in
+        if case .event(let event) = entry.item { event.colour } else { nil }
+    }
+
+    #expect(viewModel.events == ["13:00 – 14:00 Planning review", "15:00 – 15:30 Busy"])
+    #expect(colours == [CalendarColour(red: 0.1, green: 0.7, blue: 0.97)])
 }
 
 @MainActor
@@ -230,8 +247,9 @@ private func morningMeetings() throws -> [CalendarEvent] {
     #expect(before.map(\.time) == ["8:00", "8:30"])
     #expect(viewModel.taskItems.map(\.title) == ["Vacuum"])
     #expect(viewModel.taskItems.map(\.time) == ["8:30"])
-    #expect(viewModel.past.map(\.accessibilityLabel) == ["8:00, Plants, done"])
-    #expect(day.viewModel(language: "fr_FR").past.map(\.accessibilityLabel) == ["8:00, Plants, fait"])
+    #expect(viewModel.done.map(\.title) == ["Plants"])
+    #expect(viewModel.done.map(\.accessibilityLabel) == ["8:00, Plants, done"])
+    #expect(day.viewModel(language: "fr_FR").done.map(\.accessibilityLabel) == ["8:00, Plants, fait"])
     #expect(await day.repository.completions().map(\.outcome) == [.done, .done])
 }
 
@@ -240,7 +258,7 @@ private func morningMeetings() throws -> [CalendarEvent] {
     let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")])
     let viewModel = await day.open()
 
-    viewModel.taskItems[0].check.action.execute()
+    try #require(viewModel.taskItems[0].check).action.execute()
     // The button starts the store's work without waiting for it; sleeping lets that work run.
     while await day.repository.completions().count < 2 {
         try await Task.sleep(for: .milliseconds(10))
@@ -250,13 +268,35 @@ private func morningMeetings() throws -> [CalendarEvent] {
 }
 
 @MainActor
-@Test func tilesTakeTheAreaColoursInTheOrderOfTheTasks() async throws {
+@Test func eachTaskTakesAnAreaColourInTheOrderOfTheTasks() async throws {
     let tasks = try (1...7).map { try Sample.task($0, "Task \($0)") }
     let day = try Day(hour: 8, tasks: tasks)
 
     let viewModel = await day.open()
+    let items = viewModel.taskItems + viewModel.nextDays.flatMap(\.items).compactMap { item in
+        if case .task(let task) = item { task } else { nil }
+    }
+    let colours = Dictionary(items.map { ($0.title, $0.colour) }, uniquingKeysWith: { first, _ in first })
 
-    #expect(viewModel.tiles.map(\.tile.colour) == [.yellow, .green, .blue, .orange, .teal, .indigo])
+    #expect(colours.count == 7)
+    #expect((1...7).map { colours["Task \($0)"] } == [.yellow, .green, .blue, .orange, .teal, .indigo, .yellow])
+}
+
+@MainActor
+@Test func aStepWaitsForTheStepBeforeItUntilThatOneIsDone() async throws {
+    var laundry = try Sample.task(1, "Laundry")
+    laundry.steps = [
+        Step(id: try Sample.identifier(100), name: "Load the washer", mode: .active, duration: 10 * 60),
+        Step(id: try Sample.identifier(101), name: "Hang the laundry", mode: .active, duration: 15 * 60),
+    ]
+    let day = try Day(hour: 8, tasks: [laundry])
+    let viewModel = await day.open()
+    let before = viewModel.taskItems.map(\.state)
+
+    await day.store.check(try day.items()[0])
+
+    #expect(before == [.now, .waiting])
+    #expect(viewModel.taskItems.map(\.state) == [.now])
 }
 
 // MARK: Answers
@@ -555,14 +595,15 @@ private func morningMeetings() throws -> [CalendarEvent] {
     #expect(String(english.headline.characters) == "A light day")
     #expect(english.briefingText == "2 things would be nice today: Plants and Vacuum. You have 3 meetings left today, the next at 10:00.")
     #expect(!english.timeline.contains { $0.id == "now" })
-    #expect(english.taskItems[0].now == "8:00 · a good moment to start")
+    #expect(english.taskItems[0].state == .now)
+    #expect(english.taskItems[0].time == "8:00")
     #expect(english.taskItems[0].reason == "The first moment that fits.")
-    #expect(english.taskItems[0].check.title == "Mark Plants as done")
+    #expect(english.taskItems[0].check?.title == "Mark Plants as done")
     #expect(french.date == "mardi 10 novembre")
     #expect(String(french.headline.characters) == "Une journée légère")
     #expect(french.briefingText == "2 choses seraient bien aujourd'hui : Plants et Vacuum. Il te reste 3 réunions aujourd'hui, la prochaine à 10:00.")
-    #expect(french.meetings == ["10:00 Daily scrum · Weekly sync · 1 de plus jusqu'à 11:00"])
-    #expect(french.taskItems[0].now == "8:00 · un bon moment pour commencer")
+    #expect(french.events == ["10:00 – 10:20 Daily scrum", "10:20 – 10:40 Weekly sync", "10:40 – 11:00 Design review"])
+    #expect(french.taskItems[0].reason == "Le premier moment qui convient.")
 }
 
 @MainActor
@@ -577,7 +618,7 @@ private func morningMeetings() throws -> [CalendarEvent] {
 }
 
 @MainActor
-@Test func aNeglectedTaskSaysHowLongAndComesFirstInTheTiles() async throws {
+@Test func aNeglectedTaskSaysHowLong() async throws {
     let plants = try Sample.task(1, "Plants")
     let vacuum = try Sample.task(2, "Vacuum")
     let gym = try Sample.task(3, "Gym", kind: .goal, cadence: .timesPerWeek(4))
@@ -589,10 +630,7 @@ private func morningMeetings() throws -> [CalendarEvent] {
     let item = try #require(viewModel.taskItems.first { $0.title == "Vacuum" })
 
     #expect(item.reason == "8 days since last time")
-    #expect(item.isNeglected)
-    #expect(viewModel.tiles.map(\.tile.title) == ["Vacuum", "Gym", "Plants"])
-    #expect(viewModel.tiles.map(\.tile.detail) == ["8 days since last time", "0 of 4 this week", "In 4 days"])
-    #expect(viewModel.tiles.map(\.tile.isNeglected) == [true, true, false])
+    #expect(item.state == .neglected)
 }
 
 // MARK: Add to today
@@ -788,23 +826,43 @@ private func addGym(_ day: Day, _ viewModel: TodayViewModel) async throws -> Str
 
 // MARK: Next days
 
-extension TodayViewModel {
-    fileprivate var days: [(time: String, title: String)] {
-        nextDays.compactMap { entry in
-            if case .day(let time, let title, _) = entry.item { (time, title) } else { nil }
+extension AgendaItemDataModel {
+    /// A row as "title · detail".
+    fileprivate var summary: String? {
+        switch self {
+        case .task(let task): "\(task.title) · \(task.reason)"
+        case .event(let event): "\(event.title) · \(event.time)"
+        case .nothingPlanned(let title, let detail): "\(title) · \(detail)"
+        default: nil
         }
     }
 }
 
 @MainActor
-@Test func nextDaysListTheSixDaysAfterTodayWithTheirTasks() async throws {
+@Test func todayIsDatedOnTheLeftOfItsDayInBothLanguages() async throws {
+    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")])
+    let english = await day.open()
+    let french = day.viewModel(language: "fr_FR")
+
+    #expect(english.today == AgendaDateDataModel(weekday: "TUE", day: "10", accessibilityLabel: "Tuesday 10 November"))
+    #expect(french.today == AgendaDateDataModel(weekday: "MAR.", day: "10", accessibilityLabel: "mardi 10 novembre"))
+}
+
+@MainActor
+@Test func nextDaysListTheSixDaysAfterTodayEachTaskWithItsCadence() async throws {
     let (day, _, _) = try await dayWithGymOnSaturday()
     let viewModel = await day.open()
 
-    #expect(viewModel.nextDaysTitle == "Next days")
-    #expect(viewModel.days.map(\.time) == ["Wednesday", "Thursday", "Friday", "Saturday", "Sunday", "Monday"])
-    #expect(viewModel.days.map(\.title) == ["Nothing planned", "Nothing planned", "Nothing planned", "Gym", "Plants", "Nothing planned"])
-    #expect(viewModel.nextDays.last.map { if case .day(_, _, let isLast) = $0.item { isLast } else { false } } == true)
+    #expect(viewModel.nextDays.map(\.date.weekday) == ["WED", "THU", "FRI", "SAT", "SUN", "MON"])
+    #expect(viewModel.nextDays.map(\.date.day) == ["11", "12", "13", "14", "15", "16"])
+    #expect(viewModel.nextDays.map { $0.items.compactMap(\.summary) } == [
+        ["Nothing planned · Rest day"],
+        ["Nothing planned · Rest day"],
+        ["Nothing planned · Rest day"],
+        ["Gym · Every 5 days after last time"],
+        ["Plants · Every 5 days after last time"],
+        ["Nothing planned · Rest day"],
+    ])
 }
 
 @MainActor
@@ -814,13 +872,13 @@ extension TodayViewModel {
 
     let french = day.viewModel(language: "fr_FR")
 
-    #expect(french.nextDaysTitle == "Les jours suivants")
-    #expect(french.days.first?.time == "mercredi")
-    #expect(french.days.first?.title == "Rien de prévu")
+    #expect(french.nextDays.first?.date.weekday == "MER.")
+    #expect(french.nextDays.first?.items.compactMap(\.summary) == ["Rien de prévu · Jour de repos"])
+    #expect(french.nextDays.dropFirst(3).first?.items.compactMap(\.summary) == ["Gym · Tous les 5 jours après la dernière fois"])
 }
 
 @MainActor
-@Test func aDayWithSeveralTasksJoinsTheirNames() async throws {
+@Test func aDayWithSeveralTasksListsEachOnce() async throws {
     let plants = try Sample.task(1, "Plants")
     let gym = try Sample.task(2, "Gym")
     let day = try Day(hour: 8, tasks: [plants, gym])
@@ -828,8 +886,31 @@ extension TodayViewModel {
     try await day.repository.save(try Sample.done(gym, day: 9))
 
     let viewModel = await day.open()
+    let saturday = try #require(viewModel.nextDays.first { $0.date.weekday == "SAT" })
 
-    #expect(viewModel.days.first { $0.time == "Saturday" }?.title == "Plants · Gym")
+    #expect(saturday.items.compactMap(\.summary) == ["Plants · Every 5 days after last time", "Gym · Every 5 days after last time"])
+    #expect(saturday.items.allSatisfy { if case .task(let task) = $0 { task.check == nil && task.time == nil } else { false } })
+}
+
+@MainActor
+@Test func nextDaysShowTheirMeetingsInTimeOrderAndTodaysBriefingCountsOnlyTodays() async throws {
+    let plants = try Sample.task(1, "Plants")
+    let blue = CalendarEvent.Colour(red: 0.1, green: 0.7, blue: 0.97)
+    let early = CalendarEvent(interval: DateInterval(start: try Sample.november(15, hour: 7), duration: 1800), title: "Early call", calendarColour: blue)
+    let late = CalendarEvent(interval: DateInterval(start: try Sample.november(15, hour: 21), duration: 1800), title: "Late call")
+    let day = try Day(hour: 8, tasks: [plants], meetings: [late, early])
+    try await day.repository.save(try Sample.done(plants, day: 9))
+
+    let viewModel = await day.open()
+    let sunday = try #require(viewModel.nextDays.first { $0.date.weekday == "SUN" })
+
+    #expect(sunday.items.compactMap(\.summary) == ["Early call · 7:00 – 7:30", "Plants · Every 5 days after last time", "Late call · 21:00 – 21:30"])
+    let colours = sunday.items.map { item -> CalendarColour? in
+        if case .event(let event) = item { event.colour } else { nil }
+    }
+    #expect(colours == [CalendarColour(red: 0.1, green: 0.7, blue: 0.97), nil, nil])
+    #expect(viewModel.events.isEmpty)
+    #expect(viewModel.briefingText == "Nothing needs you today. Enjoy it.")
 }
 
 @MainActor
@@ -859,28 +940,30 @@ extension TodayViewModel {
 
     let time = try #require(withoutCharge.taskItems.last?.time)
     #expect(withCharge.taskItems.last?.time == "\(time) · \(percent)")
-    #expect(withCharge.taskItems.first?.now?.hasPrefix("8:00 · ") == true)
-    #expect(withCharge.taskItems.first?.now?.hasSuffix("% · a good moment to start") == true)
-    #expect(withoutCharge.taskItems.first?.now == "8:00 · a good moment to start")
+    #expect(withCharge.taskItems.first?.time?.hasPrefix("8:00 · ") == true)
+    #expect(withCharge.taskItems.first?.time?.hasSuffix("%") == true)
+    #expect(withoutCharge.taskItems.first?.time == "8:00")
 }
 
 @MainActor
-@Test func withTheChargeFlagTheTimelineShowsTheChargeAtEachWakingHour() async throws {
+@Test func withTheChargeFlagEachMeetingShowsItsForecastChargeAfterItsTimes() async throws {
+    let shown = try Day(hour: 8, tasks: [], meetings: try morningMeetings(), flags: FeatureFlags(showsCharge: true))
+
+    let events = await shown.open().events
+
+    #expect(events.count == 3)
+    #expect(events.allSatisfy { $0.hasPrefix("10:") && $0.contains("% ") })
+    #expect(events.first?.hasPrefix("10:00 – 10:20 · ") == true)
+}
+
+@MainActor
+@Test func withTheChargeFlagTheChargeShowsEveryFourWakingHoursWithNothingPlanned() async throws {
     let shown = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")], flags: FeatureFlags(showsCharge: true))
     let hidden = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")])
 
-    let charges = await shown.open().timeline.compactMap { entry in
-        if case .charge(let time, _) = entry.item { time } else { nil }
-    }
-    let withoutFlag = await hidden.open().timeline.filter { entry in
-        if case .charge = entry.item { true } else { false }
-    }
-
-    // Up at 7:00, in bed at 23:00.
-    #expect(charges.first == "7:00")
-    #expect(charges.last == "22:00")
-    #expect(charges.count == 16)
-    #expect(withoutFlag.isEmpty)
+    // Up at 7:00, in bed at 23:00; Plants takes 8:00, so the stretch from 8:00 to 12:00 is not empty.
+    #expect(await shown.open().charges == ["12:00", "16:00", "20:00"])
+    #expect(await hidden.open().charges.isEmpty)
 }
 
 @MainActor
@@ -1082,11 +1165,11 @@ private func tiredDayOff(language: String = "en_GB") async throws -> Day {
     let question = try #require(english.questions.first)
     #expect(question.text == "A 20 min nap before Tax return? Tony thinks it will feel easier after.")
     #expect(question.answer.title == "Add")
-    #expect(question.close.title == "Close")
+    #expect(question.dismiss.title == "Dismiss")
     let frenchQuestion = try #require(french.questions.first)
     #expect(frenchQuestion.text == "Une sieste de 20 min avant Tax return ? Tony pense que ce sera plus facile après.")
     #expect(frenchQuestion.answer.title == "Ajouter")
-    #expect(frenchQuestion.close.title == "Fermer")
+    #expect(frenchQuestion.dismiss.title == "Ignorer")
 }
 
 @MainActor
@@ -1123,12 +1206,12 @@ private func tiredDayOff(language: String = "en_GB") async throws -> Day {
 }
 
 @MainActor
-@Test func closingTheRestQuestionHidesItAndKeepsTheTask() async throws {
+@Test func dismissingTheRestQuestionHidesItAndKeepsTheTask() async throws {
     let day = try await tiredDayOff()
     let viewModel = await day.open()
     let time = viewModel.taskItems.last?.time
 
-    try #require(viewModel.questions.first).close.action.execute()
+    try #require(viewModel.questions.first).dismiss.action.execute()
     await day.store.settle()
 
     #expect(viewModel.questions.isEmpty)
@@ -1165,18 +1248,18 @@ private func tiredDayOff(language: String = "en_GB") async throws -> Day {
     let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants"), try Sample.task(2, "Vacuum")], meetings: try morningMeetings())
     let viewModel = await day.open()
 
-    try viewModel.move("Plants", below: "meetings")
+    try viewModel.move("Plants", below: "Design review")
     await day.store.settle()
 
     #expect(viewModel.taskItems.first { $0.title == "Plants" }?.time == "11:00")
-    #expect(viewModel.outline.firstIndex(of: "Plants") == (viewModel.outline.firstIndex(of: "meetings") ?? 0) + 1)
+    #expect(viewModel.outline.firstIndex(of: "Plants") == (viewModel.outline.firstIndex(of: "Design review") ?? 0) + 1)
 }
 
 @MainActor
 @Test func movingATaskUpStartsItRightAfterTheEntryAboveIt() async throws {
     let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants"), try Sample.task(2, "Vacuum")], meetings: try morningMeetings())
     let viewModel = await day.open()
-    try viewModel.move("Plants", below: "meetings")
+    try viewModel.move("Plants", below: "Design review")
     await day.store.settle()
     let vacuumEnd = try #require(try day.items().first { $0.taskID == (try Sample.identifier(2)) }).interval.end
 
@@ -1191,26 +1274,27 @@ private func tiredDayOff(language: String = "en_GB") async throws -> Day {
 @Test func movingATaskToTheTopStartsItNow() async throws {
     let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")], meetings: try morningMeetings())
     let viewModel = await day.open()
-    try viewModel.move("Plants", below: "meetings")
+    try viewModel.move("Plants", below: "Design review")
     await day.store.settle()
 
     let source = try #require(viewModel.outlineIndex(of: "Plants"))
     viewModel.move.execute(Move(source: [source], destination: 0))
     await day.store.settle()
 
-    #expect(viewModel.taskItems.first?.now == "8:00 · a good moment to start")
+    #expect(viewModel.taskItems.first?.state == .now)
+    #expect(viewModel.taskItems.first?.time == "8:00")
 }
 
 @MainActor
 @Test func moveLaterMovesTheTaskToTheNextFreeSlot() async throws {
     let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")])
     let viewModel = await day.open()
-    let before = viewModel.taskItems.first?.now
+    let before = viewModel.taskItems.first?.state
 
     try #require(viewModel.taskItems.first?.moveLater).action.execute()
     await day.store.settle()
 
-    #expect(viewModel.taskItems.first?.now == nil)
+    #expect(viewModel.taskItems.first?.state == .planned)
     #expect(viewModel.taskItems.first?.time == "8:30")
-    #expect(before == "8:00 · a good moment to start")
+    #expect(before == .now)
 }

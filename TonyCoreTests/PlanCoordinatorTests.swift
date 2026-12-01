@@ -315,6 +315,19 @@ private struct Setup {
     #expect(after.plan.items.first { $0.taskID == second.taskID }?.interval == second.interval)
 }
 
+@Test func theMeetingsOfEachPlannedDayReachThePlanWithTheirCalendarColour() async throws {
+    let setup = try Setup()
+    let blue = CalendarEvent.Colour(red: 0.1, green: 0.7, blue: 0.97)
+    let today = CalendarEvent(interval: DateInterval(start: try Fixtures.november(7, hour: 10), duration: 1800), title: "Daily scrum", calendarColour: blue)
+    let thursday = CalendarEvent(interval: DateInterval(start: try Fixtures.november(12, hour: 10), duration: 1800), title: "Weekly sync")
+    let afterTheWeek = CalendarEvent(interval: DateInterval(start: try Fixtures.november(14, hour: 10), duration: 1800), title: "Too far")
+    setup.calendarSource.replaceEvents([today, thursday, afterTheWeek])
+
+    await setup.coordinator.start()
+
+    #expect(try await setup.current().events == [today, thursday])
+}
+
 /// Signals once the expected number of requests has arrived.
 private final class Arrivals: Sendable {
     private let count = Mutex(0)
