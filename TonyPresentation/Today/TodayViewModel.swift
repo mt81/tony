@@ -34,6 +34,7 @@ public struct TodayViewModel {
     public var briefing: AttributedString { Self.briefing(store.state, context: context) }
     /// Debug builds: one line for each task not on today, with why, for the Debug tab. English, not translated.
     public var whyNotToday: [String] { Self.whyNotToday(store.state, context: context, flags: store.flags) }
+    public var whyToday: [String] { [] }
     /// Skip today and Keep today lighter.
     public var dayMenu: MenuDataModel { Self.dayMenu(store.state, context: context, store: store) }
     /// Says which day mode is on, with Undo; nil when none is.
