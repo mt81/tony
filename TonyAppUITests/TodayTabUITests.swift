@@ -98,8 +98,8 @@ final class TodayTabUITests: XCTestCase {
             app.swipeUp(velocity: .slow)
         }
         XCTAssertTrue(firstItem.exists && secondItem.exists)
-        // Both tasks well above the tab bar, so the drag lands on the list.
-        for _ in 0..<6 where max(firstItem.frame.maxY, secondItem.frame.maxY) > app.frame.midY {
+        // Both tasks well above the tab bar, so the drag lands on the list, and not under the status bar.
+        for _ in 0..<6 where max(firstItem.frame.maxY, secondItem.frame.maxY) > app.frame.height * 0.75 {
             app.swipeUp(velocity: .slow)
         }
         let (upper, lower) = firstItem.frame.minY < secondItem.frame.minY ? (firstItem, secondItem) : (secondItem, firstItem)
