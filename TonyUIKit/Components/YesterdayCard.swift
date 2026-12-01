@@ -23,19 +23,7 @@ public struct YesterdayCard: View {
                     TickRow(item)
                 }
             }
-            Button {
-                model.plan.action.execute()
-            } label: {
-                Text(model.plan.title)
-                    .tonyText(.labelLarge)
-                    .foregroundStyle(TonyColor.onCta)
-                    .padding(.horizontal, TonySpacing.page)
-                    .padding(.vertical, TonySpacing.snug)
-                    .frame(minHeight: TonySize.touchTarget)
-                    .background(TonyColor.cta, in: .capsule)
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier(ifPresent: model.plan.accessibilityIdentifier)
+            CompactButton(model.plan, style: .primary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(TonySpacing.panelInset)

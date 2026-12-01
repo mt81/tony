@@ -198,40 +198,6 @@ struct AgendaQuestion: View {
     }
 }
 
-/// A small pill button: black, or text only.
-public struct CompactButton: View {
-    public enum Style {
-        case primary
-        case secondary
-    }
-
-    private let model: ButtonDataModel
-    private let style: Style
-    @ScaledMetric(relativeTo: .body) private var height = TonySize.compactButton
-
-    public init(_ model: ButtonDataModel, style: Style) {
-        self.model = model
-        self.style = style
-    }
-
-    public var body: some View {
-        Button {
-            model.action.execute()
-        } label: {
-            Text(model.title)
-                .tonyText(.labelLarge)
-                .foregroundStyle(style == .primary ? TonyColor.onCta : TonyColor.ink)
-                .padding(.horizontal, style == .primary ? TonySpacing.page : TonySpacing.xSmall)
-                .frame(minHeight: height)
-                .background(style == .primary ? TonyColor.cta : .clear, in: .capsule)
-                .frame(minHeight: TonySize.touchTarget)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(ifPresent: model.accessibilityIdentifier)
-    }
-}
-
 /// Sample rows of the Figma "Agenda" components, for the previews and the component gallery.
 @MainActor
 enum AgendaSamples {
