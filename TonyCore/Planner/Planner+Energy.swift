@@ -32,8 +32,14 @@ extension Planner {
         let warmUpStart = calendar.date(byAdding: .day, value: -configuration.warmUpDays, to: start) ?? start
         let end = calendar.date(byAdding: .day, value: dayCount, to: start) ?? start
         let span = DateInterval(start: warmUpStart, end: end)
-        let sleep = routine.sleepPeriods(in: span, calendar: calendar)
+        let sleep = routine.sleepPeriods(in: span, calendar: calendar).map { period in
+            nights.first { calendar.isDate($0.day, inSameDayAs: period.interval.end) }?.sleepPeriod ?? period
+        }
+        let workouts = workoutDays.flatMap(\.workouts)
+            .filter { $0.interval.end > span.start && $0.interval.start < span.end }
+            .map { EnergyActivity(kind: .workout($0.intensity), interval: $0.interval) }
         let activities = fixedLoad(routine: routine, busyIntervals: busyIntervals, in: span, calendar: calendar)
+            + workouts
             + doneSteps(tasks: tasks, completions: completions)
         let warmUp = EnergyModel.forecast(
             from: .rested(configuration),

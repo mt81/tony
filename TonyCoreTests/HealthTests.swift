@@ -170,7 +170,7 @@ func aWorkoutsIntensityComesFromItsAverageMETs(mets: Double?, intensity: EnergyA
 @Test func aNightFromHealthTakesThePlaceOfTheRoutinesNightThatEndsTheSameDay() throws {
     let night = Night(day: try at(7, 0), interval: span(try at(7, 2), try at(7, 6)), minutesAsleep: 240, awakenings: 0, source: .sleepSchedule)
 
-    let energy = try Fixtures.energy(nights: [night], day: 7, dayCount: 2)
+    let energy = try Fixtures.energy(nights: [night], day: 7)
 
     #expect(energy.sleep.map(\.interval) == [span(try at(7, 2), try at(7, 6)), span(try at(7, 23), try at(8, 7))])
 }

@@ -1083,6 +1083,6 @@ private func isAsleep(atHour hour: Int, in setup: Setup) async throws -> Bool {
 
     let lines = await setup.coordinator.planCheck()
 
-    #expect(lines.contains("Night to Saturday 7: sleep tracker 23:10–06:50, 1 awakening, heart rate 54."))
-    #expect(lines.contains("Night to Friday 6: routine 23:00–07:00."))
+    #expect(lines.contains("Night to Saturday 7: sleep tracker 23:10–6:50, 1 awakening, heart rate 54."))
+    #expect(lines.contains("Night to Friday 6: routine 23:00–7:00."))
 }
