@@ -1216,3 +1216,15 @@ private func item(of taskID: UUID, onDay index: Int, in setup: Setup) async thro
     #expect(try await items(of: setup.tasks[1].id, onDay: 0, in: setup).isEmpty)
     #expect(try await items(of: sheets.id, onDay: wednesday, in: setup).isEmpty)
 }
+
+@Test func aTaskMovedToAnEarlierLaterDayStartsThereAndLeavesTheDayItWasOn() async throws {
+    let setup = try Setup()
+    let sheets = try await sheetsDoneYesterday(setup)
+    await setup.coordinator.start()
+    let monday = try Fixtures.november(9, hour: 7)
+
+    await setup.coordinator.move(try await item(of: sheets.id, onDay: wednesday, in: setup), to: monday)
+
+    #expect(try await item(of: sheets.id, onDay: 2, in: setup).interval.start == monday)
+    #expect(try await items(of: sheets.id, onDay: wednesday, in: setup).isEmpty)
+}

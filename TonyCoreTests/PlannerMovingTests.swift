@@ -23,8 +23,6 @@ func aStepCanBeDroppedOnlyWhereItIsNotPastAndNotOnAMeeting(hour: Int, minute: In
     let result = Planner.canMove(
         item,
         to: try Fixtures.november(7, hour: hour, minute: minute),
-        in: DayPlan(items: [item]),
-        tasks: [task],
         context: context,
         now: try Fixtures.november(7, hour: 9)
     )

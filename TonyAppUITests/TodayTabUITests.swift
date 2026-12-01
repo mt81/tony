@@ -99,8 +99,8 @@ final class TodayTabUITests: XCTestCase {
         }
         XCTAssertTrue(firstItem.exists && secondItem.exists)
         // Both tasks well above the tab bar, so the drag lands on the list.
-        for _ in 0..<6 where max(firstItem.frame.maxY, secondItem.frame.maxY) > app.frame.midY {
-            app.swipeUp(velocity: .slow)
+        for _ in 0..<10 where max(firstItem.frame.maxY, secondItem.frame.maxY) > app.frame.midY {
+            app.scrollUpAFifth()
         }
         let (upper, lower) = firstItem.frame.minY < secondItem.frame.minY ? (firstItem, secondItem) : (secondItem, firstItem)
 
@@ -127,40 +127,45 @@ final class TodayTabUITests: XCTestCase {
         app.launch()
 
         app.buttons["Today"].firstMatch.tap()
-        let item = app.descendants(matching: .any)["later-item-\(name)"]
-        for _ in 0..<6 where !item.exists {
-            app.swipeUp(velocity: .slow)
+        let item = app.descendants(matching: .any)["later-item-\(name)"].firstMatch
+        // A list holds only the rows on screen; the row well above the tab bar.
+        for _ in 0..<20 where !item.exists || item.frame.maxY > app.frame.midY {
+            app.scrollUpAFifth()
         }
         XCTAssertTrue(item.waitForExistence(timeout: 5))
         item.swipeLeft()
-        let notThatDay = app.buttons["later-notThatDay"]
+        let notThatDay = app.buttons["later-notThatDay"].firstMatch
         XCTAssertTrue(notThatDay.waitForExistence(timeout: 5))
         notThatDay.tap()
         XCTAssertTrue(notThatDay.waitForNonExistence(timeout: 5))
     }
 
-    /// Dragging a later-day task shows the green drop spots; dropping it on today's card moves it to today.
+    /// Dragging a later-day task towards the empty day before it moves it. The drop spots that show on lift move the rows,
+    /// so where it lands is left to the unit tests.
     @MainActor
-    func testDraggingALaterDayTaskOntoTodayMovesIt() {
+    func testDraggingALaterDayTaskMovesIt() {
         continueAfterFailure = false
-        let today = "UITest Today"
-        let later = "UITest Later"
-        let app = XCUIApplication.tony(tasks: [.dueToday(today), .everyDays(2, later)], now: "08:00")
+        let name = "UITest Later"
+        let app = XCUIApplication.tony(tasks: [.everyDays(2, name)], now: "08:00")
         app.launch()
 
         app.buttons["Today"].firstMatch.tap()
-        let todayItem = app.descendants(matching: .any)["today-item-\(today)"]
-        let laterItem = app.descendants(matching: .any)["later-item-\(later)"]
-        XCTAssertTrue(todayItem.waitForExistence(timeout: 5))
-        for _ in 0..<6 where !(todayItem.isHittable && laterItem.isHittable) {
-            app.swipeUp(velocity: .slow)
+        let item = app.descendants(matching: .any)["later-item-\(name)"].firstMatch
+        let empty = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Nothing planned'")).firstMatch
+        for _ in 0..<20 where !(item.exists && empty.exists) || item.frame.maxY > app.frame.midY {
+            app.scrollUpAFifth()
         }
-        XCTAssertTrue(todayItem.isHittable && laterItem.isHittable)
+        XCTAssertTrue(item.exists && empty.exists)
+        let before = item.frame.minY
+        XCTAssertLessThan(empty.frame.minY, before)
 
-        let start = laterItem.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        let end = todayItem.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1.5))
+        let start = item.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let end = empty.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         start.press(forDuration: 1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
-
-        XCTAssertTrue(app.descendants(matching: .any)["today-item-\(later)"].waitForExistence(timeout: 5))
+        let deadline = Date().addingTimeInterval(5)
+        while Date() < deadline, item.frame.minY == before {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        }
+        XCTAssertNotEqual(item.frame.minY, before)
     }
 }

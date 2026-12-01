@@ -1,24 +1,6 @@
 import SwiftUI
 import TonyUIModels
 
-/// A later day of the agenda: a card with the date on the left and the day's meetings and tasks.
-public struct AgendaDay: View {
-    private let model: AgendaDayDataModel
-
-    public init(_ model: AgendaDayDataModel) {
-        self.model = model
-    }
-
-    public var body: some View {
-        VStack(spacing: TonySpacing.inset) {
-            ForEach(model.items.indices, id: \.self) { index in
-                AgendaItem(model.items[index])
-            }
-        }
-        .agendaCard(date: model.date, isToday: false, isFirst: true, isLast: true)
-    }
-}
-
 /// The strip on the left of a day in the agenda, with its weekday and day.
 struct AgendaDateRail: View {
     let model: AgendaDateDataModel?
@@ -128,23 +110,14 @@ public struct AreasChart: View {
                 }
             }
             .agendaCard(date: AgendaDateDataModel(weekday: "WED", day: "11", accessibilityLabel: "Wednesday 11 November"), isToday: true, isFirst: true, isLast: true)
-            AgendaDay(
-                AgendaDayDataModel(
-                    id: "thursday",
-                    date: AgendaDateDataModel(weekday: "THU", day: "12", accessibilityLabel: "Thursday 12 November"),
-                    items: [
-                        .event(.init(title: "Daily scrum", time: "10:00 – 10:15", colour: CalendarColour(red: 0.11, green: 0.68, blue: 0.97))),
-                        .task(.init(title: "Gym", reason: "4 times a week", colour: .orange)),
-                    ]
-                )
-            )
-            AgendaDay(
-                AgendaDayDataModel(
-                    id: "sunday",
-                    date: AgendaDateDataModel(weekday: "SUN", day: "15", accessibilityLabel: "Sunday 15 November"),
-                    items: [.nothingPlanned(title: "Nothing planned", detail: "Rest day")]
-                )
-            )
+            VStack(spacing: TonySpacing.inset) {
+                AgendaItem(.event(.init(title: "Daily scrum", time: "10:00 – 10:15", colour: CalendarColour(red: 0.11, green: 0.68, blue: 0.97))))
+                AgendaItem(.task(.init(title: "Gym", time: "18:00", colour: .orange)))
+                AgendaItem(.dropSpot(DropSpotDataModel(accessibilityIdentifier: "dropSpot", drop: Action(id: "preview") { _ in })))
+            }
+            .agendaCard(date: AgendaDateDataModel(weekday: "THU", day: "12", accessibilityLabel: "Thursday 12 November"), isToday: false, isFirst: true, isLast: true)
+            AgendaItem(.nothingPlanned(title: "Nothing planned", detail: "Rest day"))
+                .agendaCard(date: AgendaDateDataModel(weekday: "SUN", day: "15", accessibilityLabel: "Sunday 15 November"), isToday: false, isFirst: true, isLast: true)
             AreasChart(title: "How things are")
         }
     }

@@ -119,7 +119,8 @@ extension TodayViewModel {
     fileprivate func move(_ name: String, below other: String) throws {
         let source = try #require(outlineIndex(of: name))
         let above = try #require(outlineIndex(of: other))
-        move.execute(Move(source: [source], destination: above + 1))
+        let before = timeline.indices.contains(above + 1) ? timeline[above + 1].id : nil
+        drop.execute(TodayViewModel.Drop(entryID: timeline[source].id, dayID: TodayViewModel.todayID, before: before))
     }
 
     private static func outlineName(of entry: TimelineEntry) -> String? {
@@ -906,7 +907,7 @@ extension AgendaItemDataModel {
 
     #expect(french.nextDays.first?.date.weekday == "MER.")
     #expect(french.nextDays.first?.items.compactMap(\.summary) == ["Rien de prévu · Jour de repos"])
-    #expect(french.nextDays.dropFirst(3).first?.items.compactMap(\.summary) == ["Gym · 07:00"])
+    #expect(french.nextDays.dropFirst(3).first?.items.compactMap(\.summary) == ["Gym · 7:00"])
 }
 
 @MainActor
@@ -1310,7 +1311,7 @@ private func tiredDayOff(language: String = "en_GB") async throws -> Day {
     await day.store.settle()
 
     let source = try #require(viewModel.outlineIndex(of: "Plants"))
-    viewModel.move.execute(Move(source: [source], destination: 0))
+    viewModel.drop.execute(TodayViewModel.Drop(entryID: viewModel.timeline[source].id, dayID: TodayViewModel.todayID, before: viewModel.timeline.first?.id))
     await day.store.settle()
 
     #expect(viewModel.taskItems.first?.state == .now)
