@@ -70,7 +70,8 @@ public enum AgendaItemDataModel: Equatable {
         public var title: String
         /// Its time, with its forecast charge in debug builds; nil for a task whose time has passed and on a later day.
         public var time: String? = nil
-        public var reason: String
+        /// Its caption after the time: why an overdue task is suggested, or the cadence on a later day; nil for none.
+        public var reason: String? = nil
         /// The colour of its ring.
         public var colour: AreaColour
         public var state: State = .planned

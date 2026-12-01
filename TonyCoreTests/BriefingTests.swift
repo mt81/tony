@@ -21,13 +21,6 @@ private func request(
     )
 }
 
-// Until the reasons leave the request.
-extension BriefingRequest.Item {
-    fileprivate init(time: String, title: String) {
-        self.init(time: time, title: title, reason: "")
-    }
-}
-
 /// Answers with the given texts in turn; a nil is a model that cannot answer.
 private final class ScriptedService: LanguageService {
     private let answers: Mutex<[String?]>

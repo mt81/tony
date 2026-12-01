@@ -34,7 +34,8 @@ public struct TodayViewModel {
     public var briefing: AttributedString { Self.briefing(store.state, context: context) }
     /// Debug builds: one line for each task not on today, with why, for the Debug tab. English, not translated.
     public var whyNotToday: [String] { Self.whyNotToday(store.state, context: context, flags: store.flags) }
-    public var whyToday: [String] { [] }
+    /// Debug builds: one line for each step on today, with why it is at its time, for the Debug tab. English, not translated.
+    public var whyToday: [String] { Self.whyToday(store.state, context: context, flags: store.flags) }
     /// Skip today and Keep today lighter.
     public var dayMenu: MenuDataModel { Self.dayMenu(store.state, context: context, store: store) }
     /// Says which day mode is on, with Undo; nil when none is.
@@ -100,6 +101,26 @@ public struct TodayViewModel {
         }
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
         return (try? AttributedString(markdown: worded.text, options: options)) ?? AttributedString(worded.text)
+    }
+
+    static func whyToday(_ state: TodayState, context: PresentationContext, flags: FeatureFlags) -> [String] {
+        guard flags.showsCharge, let planned = state.planned else { return [] }
+        let wording = wording(state, context: context)
+        let timeStyle = context.timeStyle
+        return planned.plan.items.compactMap { item in
+            guard let task = wording.task(of: item), let step = task.steps.first(where: { $0.id == item.stepID }) else { return nil }
+            let placement =
+                switch item.reason {
+                case .beforeBlock:
+                    wording.busyBlocks.first { $0.interval.start >= item.interval.start }
+                        .map { "before your \($0.interval.start.formatted(timeStyle)) meetings" } ?? "the first moment that fits"
+                case .afterBlock: "right after your meetings"
+                case .needsEvening: "kept for the evening"
+                case .earliestFit: "the first moment that fits"
+                }
+            let background = step.mode == .background ? "; it runs on its own" : ""
+            return "\(item.interval.start.formatted(timeStyle)) \(wording.title(of: step, in: task)): \(placement)\(background)"
+        }
     }
 
     static func whyNotToday(_ state: TodayState, context: PresentationContext, flags: FeatureFlags) -> [String] {
@@ -303,7 +324,7 @@ public struct TodayViewModel {
             let taskItem = AgendaItemDataModel.TaskItem(
                 title: title,
                 time: hasPassed ? nil : time,
-                reason: wording.reason(for: item, step: step, task: task),
+                reason: wording.caption(for: task),
                 colour: colour(of: task, among: planned.tasks),
                 state: state,
                 check: ButtonDataModel(

@@ -7,7 +7,7 @@ extension EvaluationCase {
         plans(language) + sentences(language) + routines(language)
     }
 
-    private typealias Plan = (day: String, items: [BriefingRequest.Item], busy: [(start: String, end: String)], others: [String])
+    private typealias Plan = (day: String, items: [BriefingRequest.Item], overdue: [String], busy: [(start: String, end: String)], others: [String])
 
     private static func plans(_ language: String) -> [EvaluationCase] {
         let locale = Locale(identifier: language)
@@ -17,6 +17,7 @@ extension EvaluationCase {
             if plan.items.isEmpty {
                 footer.append(localized("Nothing is planned today.", locale))
             }
+            footer += plan.overdue.map { localized("\($0) is a good one for today.", locale) }
             let times = plan.items.map(\.time) + plan.busy.flatMap { [$0.start, $0.end] }
             let request = BriefingRequest(
                 instructions: ModelInstructions.briefing(locale),
@@ -52,87 +53,97 @@ extension EvaluationCase {
         (
             day: "Tuesday 10 November",
             items: [
-                .init(time: "08:00", title: "Water the plants", reason: "The first moment that fits."),
-                .init(time: "12:30", title: "Laundry · Start the wash", reason: "Before your 14:00 meetings. It runs on its own."),
-                .init(time: "18:00", title: "Gym", reason: "Kept for the evening."),
+                .init(time: "08:00", title: "Water the plants"),
+                .init(time: "12:30", title: "Laundry · Start the wash"),
+                .init(time: "18:00", title: "Gym"),
             ],
+            overdue: [],
             busy: [("14:00", "15:30")],
             others: ["Vacuum", "Meal prep"]
         ),
         (
             day: "Saturday 14 November",
             items: [
-                .init(time: "10:00", title: "Vacuum", reason: "9 days since last time"),
+                .init(time: "10:00", title: "Vacuum"),
             ],
+            overdue: ["Vacuum"],
             busy: [],
             others: ["Laundry", "Gym"]
         ),
         (
             day: "Wednesday 11 November",
             items: [],
+            overdue: [],
             busy: [("09:00", "12:00")],
             others: ["Water the plants", "Gym"]
         ),
         (
             day: "Monday 9 November",
             items: [
-                .init(time: "07:30", title: "Supplements", reason: "The first moment that fits."),
-                .init(time: "19:00", title: "Meal prep", reason: "Kept for the evening."),
+                .init(time: "07:30", title: "Supplements"),
+                .init(time: "19:00", title: "Meal prep"),
             ],
+            overdue: [],
             busy: [("10:00", "11:00"), ("13:00", "14:30")],
             others: ["Run"]
         ),
         (
             day: "Thursday 12 November",
             items: [
-                .init(time: "08:00", title: "Take out the trash", reason: "The first moment that fits."),
-                .init(time: "08:15", title: "Water the plants", reason: "The first moment that fits."),
-                .init(time: "12:00", title: "Laundry · Start the wash", reason: "The first moment that fits. It runs on its own."),
-                .init(time: "20:00", title: "Laundry · Fold", reason: "Kept for the evening."),
+                .init(time: "08:00", title: "Take out the trash"),
+                .init(time: "08:15", title: "Water the plants"),
+                .init(time: "12:00", title: "Laundry · Start the wash"),
+                .init(time: "20:00", title: "Laundry · Fold"),
             ],
+            overdue: [],
             busy: [],
             others: ["Gym", "Vacuum"]
         ),
         (
             day: "Friday 13 November",
             items: [
-                .init(time: "17:30", title: "Run", reason: "Right after your meetings."),
+                .init(time: "17:30", title: "Run"),
             ],
+            overdue: [],
             busy: [("15:00", "17:30")],
             others: ["Gym", "Meal prep"]
         ),
         (
             day: "Sunday 15 November",
             items: [
-                .init(time: "09:00", title: "Change bed sheets", reason: "16 days since last time"),
-                .init(time: "11:00", title: "Meal prep", reason: "The first moment that fits."),
+                .init(time: "09:00", title: "Change bed sheets"),
+                .init(time: "11:00", title: "Meal prep"),
             ],
+            overdue: ["Change bed sheets"],
             busy: [],
             others: ["Vacuum"]
         ),
         (
             day: "Tuesday 17 November",
             items: [
-                .init(time: "18:30", title: "Renew the passport", reason: "The first moment that fits."),
+                .init(time: "18:30", title: "Renew the passport"),
             ],
+            overdue: [],
             busy: [("09:00", "18:00")],
             others: ["Gym", "Laundry"]
         ),
         (
             day: "Wednesday 18 November",
             items: [
-                .init(time: "08:00", title: "Gym", reason: "The first moment that fits."),
-                .init(time: "13:00", title: "Laundry · Dry", reason: "The first moment that fits. It runs on its own."),
-                .init(time: "21:00", title: "Laundry · Fold", reason: "Kept for the evening."),
+                .init(time: "08:00", title: "Gym"),
+                .init(time: "13:00", title: "Laundry · Dry"),
+                .init(time: "21:00", title: "Laundry · Fold"),
             ],
+            overdue: [],
             busy: [],
             others: ["Run", "Supplements"]
         ),
         (
             day: "Monday 16 November",
             items: [
-                .init(time: "12:15", title: "Call the dentist", reason: "Before your 13:00 meetings."),
+                .init(time: "12:15", title: "Call the dentist"),
             ],
+            overdue: [],
             busy: [("13:00", "14:00")],
             others: ["Gym", "Run", "Vacuum"]
         ),
@@ -142,87 +153,97 @@ extension EvaluationCase {
         (
             day: "mardi 10 novembre",
             items: [
-                .init(time: "08:00", title: "Arroser les plantes", reason: "Le premier moment qui convient."),
-                .init(time: "12:30", title: "Lessive · Lancer la machine", reason: "Avant tes réunions de 14:00. Ça tourne tout seul."),
-                .init(time: "18:00", title: "Sport", reason: "Gardé pour ce soir."),
+                .init(time: "08:00", title: "Arroser les plantes"),
+                .init(time: "12:30", title: "Lessive · Lancer la machine"),
+                .init(time: "18:00", title: "Sport"),
             ],
+            overdue: [],
             busy: [("14:00", "15:30")],
             others: ["Aspirateur", "Préparer les repas"]
         ),
         (
             day: "samedi 14 novembre",
             items: [
-                .init(time: "10:00", title: "Aspirateur", reason: "9 jours depuis la dernière fois"),
+                .init(time: "10:00", title: "Aspirateur"),
             ],
+            overdue: ["Aspirateur"],
             busy: [],
             others: ["Lessive", "Sport"]
         ),
         (
             day: "mercredi 11 novembre",
             items: [],
+            overdue: [],
             busy: [("09:00", "12:00")],
             others: ["Arroser les plantes", "Sport"]
         ),
         (
             day: "lundi 9 novembre",
             items: [
-                .init(time: "07:30", title: "Compléments", reason: "Le premier moment qui convient."),
-                .init(time: "19:00", title: "Préparer les repas", reason: "Gardé pour ce soir."),
+                .init(time: "07:30", title: "Compléments"),
+                .init(time: "19:00", title: "Préparer les repas"),
             ],
+            overdue: [],
             busy: [("10:00", "11:00"), ("13:00", "14:30")],
             others: ["Courir"]
         ),
         (
             day: "jeudi 12 novembre",
             items: [
-                .init(time: "08:00", title: "Sortir les poubelles", reason: "Le premier moment qui convient."),
-                .init(time: "08:15", title: "Arroser les plantes", reason: "Le premier moment qui convient."),
-                .init(time: "12:00", title: "Lessive · Lancer la machine", reason: "Le premier moment qui convient. Ça tourne tout seul."),
-                .init(time: "20:00", title: "Lessive · Plier", reason: "Gardé pour ce soir."),
+                .init(time: "08:00", title: "Sortir les poubelles"),
+                .init(time: "08:15", title: "Arroser les plantes"),
+                .init(time: "12:00", title: "Lessive · Lancer la machine"),
+                .init(time: "20:00", title: "Lessive · Plier"),
             ],
+            overdue: [],
             busy: [],
             others: ["Sport", "Aspirateur"]
         ),
         (
             day: "vendredi 13 novembre",
             items: [
-                .init(time: "17:30", title: "Courir", reason: "Juste après tes réunions."),
+                .init(time: "17:30", title: "Courir"),
             ],
+            overdue: [],
             busy: [("15:00", "17:30")],
             others: ["Sport", "Préparer les repas"]
         ),
         (
             day: "dimanche 15 novembre",
             items: [
-                .init(time: "09:00", title: "Changer les draps", reason: "16 jours depuis la dernière fois"),
-                .init(time: "11:00", title: "Préparer les repas", reason: "Le premier moment qui convient."),
+                .init(time: "09:00", title: "Changer les draps"),
+                .init(time: "11:00", title: "Préparer les repas"),
             ],
+            overdue: ["Changer les draps"],
             busy: [],
             others: ["Aspirateur"]
         ),
         (
             day: "mardi 17 novembre",
             items: [
-                .init(time: "18:30", title: "Renouveler le passeport", reason: "Le premier moment qui convient."),
+                .init(time: "18:30", title: "Renouveler le passeport"),
             ],
+            overdue: [],
             busy: [("09:00", "18:00")],
             others: ["Sport", "Lessive"]
         ),
         (
             day: "mercredi 18 novembre",
             items: [
-                .init(time: "08:00", title: "Sport", reason: "Le premier moment qui convient."),
-                .init(time: "13:00", title: "Lessive · Sécher", reason: "Le premier moment qui convient. Ça tourne tout seul."),
-                .init(time: "21:00", title: "Lessive · Plier", reason: "Gardé pour ce soir."),
+                .init(time: "08:00", title: "Sport"),
+                .init(time: "13:00", title: "Lessive · Sécher"),
+                .init(time: "21:00", title: "Lessive · Plier"),
             ],
+            overdue: [],
             busy: [],
             others: ["Courir", "Compléments"]
         ),
         (
             day: "lundi 16 novembre",
             items: [
-                .init(time: "12:15", title: "Appeler le dentiste", reason: "Avant tes réunions de 13:00."),
+                .init(time: "12:15", title: "Appeler le dentiste"),
             ],
+            overdue: [],
             busy: [("13:00", "14:00")],
             others: ["Sport", "Courir", "Aspirateur"]
         ),

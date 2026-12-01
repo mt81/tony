@@ -689,9 +689,8 @@ private func dayWithVacuumOverdue(others: [TonyTask] = [], languageService: (any
     let english = try #require(await day.open().taskItems.first { $0.title == "Vacuum" })
     let french = try #require(day.viewModel(language: "fr_FR").taskItems.first { $0.title == "Vacuum" })
 
-    #expect(english.reason == "A good one for today")
-    #expect(english.state == .neglected)
-    #expect(french.reason == "Tombe bien aujourd'hui")
+    #expect(english.reason == "Its turn today")
+    #expect(french.reason == "C'est son tour")
 }
 
 @MainActor
@@ -738,6 +737,7 @@ private func dayWithVacuumOverdue(others: [TonyTask] = [], languageService: (any
 
 @MainActor
 @Test func aTaskDueTodayButNotOverdueIsNotSuggested() async throws {
+    // Plants was never done: neglected, but not overdue.
     let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")])
 
     let viewModel = await day.open()
@@ -955,7 +955,7 @@ extension AgendaItemDataModel {
     /// A row as "title · detail".
     fileprivate var summary: String? {
         switch self {
-        case .task(let task): "\(task.title) · \(task.reason)"
+        case .task(let task): "\(task.title) · \(task.reason ?? "")"
         case .event(let event): "\(event.title) · \(event.time)"
         case .nothingPlanned(let title, let detail): "\(title) · \(detail)"
         default: nil

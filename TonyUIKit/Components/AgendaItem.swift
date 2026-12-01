@@ -65,10 +65,12 @@ public struct AgendaItem: View {
                 Text(item.title)
                     .tonyText(.labelLarge)
                     .foregroundStyle(TonyColor.ink)
-                Text(meta)
-                    .tonyText(.caption)
-                    .foregroundStyle(metaColour(item.state))
-                    .lineLimit(metaLineLimit)
+                if !meta.isEmpty {
+                    Text(meta)
+                        .tonyText(.caption)
+                        .foregroundStyle(metaColour(item.state))
+                        .lineLimit(metaLineLimit)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, isBoxed ? TonySpacing.small : 0)
@@ -193,10 +195,10 @@ enum AgendaSamples {
             )
         ),
         .done(.init(title: "Empty the dishwasher", accessibilityLabel: "7:40, Empty the dishwasher, done")),
-        .task(.init(title: "Start a load of laundry", time: "8:30", reason: "before your meetings", colour: .blue, state: .now, check: check)),
+        .task(.init(title: "Start a load of laundry", time: "8:30", colour: .blue, state: .now, check: check)),
         .event(.init(title: "Daily scrum", time: "10:00 – 10:15", colour: CalendarColour(red: 0.11, green: 0.68, blue: 0.97))),
         .event(.init(title: "Weekly sync", time: "10:15 – 10:45", colour: CalendarColour(red: 0.69, green: 0.32, blue: 0.87))),
-        .task(.init(title: "Move laundry to the dryer", time: "11:15", reason: "washed yesterday, still in the washer", colour: .blue, state: .waiting, check: check)),
+        .task(.init(title: "Move laundry to the dryer", time: "11:15", colour: .blue, state: .waiting, check: check)),
         .charge(time: "12:00", value: "62%"),
         .question(
             .init(
@@ -205,7 +207,7 @@ enum AgendaSamples {
                 dismiss: ButtonDataModel(title: "Dismiss", action: Action(id: "preview") { _ in })
             )
         ),
-        .task(.init(title: "Water the plants", time: "3:30", reason: "5 days since last time", colour: .green, state: .neglected, check: check)),
+        .task(.init(title: "Water the plants", time: "3:30", reason: "Its turn today", colour: .green, state: .neglected, check: check)),
         .task(.init(title: "Gym", time: "Evening", reason: "2 of 4 this week, your call", colour: .orange, check: check)),
         .now(text: "Now"),
     ]
