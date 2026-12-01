@@ -13,7 +13,7 @@ This file is how to work. What to build and how the app is built live elsewhere,
 ## Writing
 
 - Replies to Matteo and PR descriptions: short, to the point. No reasoning or background unless asked.
-- PR description: what changed (bullets), tests run, device checks left, questions. The chunk's "Done when" with one line of proof each. Screenshots for visual changes.
+- PR description: what changed (bullets), net lines, tests run, device checks left, questions. The chunk's "Done when" with one line of proof each. Screenshots for visual changes.
 - Report at completion: what changed, tests run, tests not run and why (device checks included), decisions for Matteo.
 - Docs, specs and plans: write only what a source says. Keep open questions open; ask about every gap or contradiction before publishing.
 
@@ -68,7 +68,7 @@ Never push red.
 2. `make build`: no errors, no warnings.
 3. App changes: `make run` and `make test-ui`.
 4. Visual changes: English and French, iPhone and iPad, largest Dynamic Type.
-5. Read the diff: no secrets, debug code, leftovers or unrelated changes.
+5. Read the diff: no secrets, debug code, leftovers or unrelated changes, no restated comments, no duplicated blocks, and net lines justified.
 
 - Never claim a test passed unless it ran. Say which couldn't run and why.
 - A failing test means fixing the code, or the test if behaviour changed on purpose. Never skip, loosen or delete one. Known gaps use `withKnownIssue` with a reason.
@@ -76,9 +76,15 @@ Never push red.
 ## Code
 
 - Fix causes, not symptoms. Stay in scope; flag other problems.
-- Simplest design for the code as a whole, not the smallest change; refactor the code around the change to keep it clean (steps 5 and 6). No abstractions, helpers, configuration or building ahead without a need. Reuse patterns, don't duplicate, don't optimise without a measured problem.
+- Simplest design for the code as a whole, not the smallest change; refactor the code around the change to keep it clean (steps 5 and 6). No abstractions, helpers, configuration or building ahead without a need. Reuse patterns, don't duplicate.
+- Lean: deleting beats adding. Use Foundation and the standard library before writing a helper. No wrapper that only forwards a call, no parameter or option nothing uses. Report the net lines changed in the PR and justify growth.
+- Algorithms: pick the right data structure and complexity from the start. Dictionaries and sets for lookups, one pass over the data, and nothing inside a loop that can be computed outside it or once per state change. Measure before micro-optimising.
+- Structure: a function does one thing and fits on a screen (about 40 lines). At most 4 parameters, otherwise a type. Nesting at most 3 levels. Split a file, view model or reducer past about 300 lines.
+- Repeated construction, such as buttons, actions and rows, goes in one factory.
+- Value types and immutability by default. `guard` with early returns. Enums over flags and optionals so illegal states cannot exist. Small protocols.
+- Debug-only code is `#if DEBUG`, shares helpers with shipping code and never duplicates its logic.
 - Full-word names; only `x`, `y`, `_` short. Swift API Design Guidelines.
-- Comments only for the surprising.
+- The code explains itself through names and structure; rename or extract before commenting. Comment only the why: a constraint, a surprise, a decision. No comment or `///` that restates a name or signature, none on obvious properties, functions or types. Delete stale comments in any file you touch.
 - No warnings. `@unchecked Sendable`, `nonisolated(unsafe)` or `@preconcurrency` only with a one-line reason.
 - No force unwraps, `try!` or `fatalError` in shipping code. Tests may `#require`.
 - Prefer Apple frameworks. Otherwise bring Matteo library candidates (reliability, ease, adoption, maintenance, licence, recommendation); he picks.
@@ -88,7 +94,7 @@ Never push red.
 
 - Swift Testing, except XCTest for UI tests. New behaviour comes with a test.
 - Tests follow the spec, not the code. Where the spec is silent and only the code answers, tag the test `toVerify` and list it for Matteo. A spec test the code fails gets `withKnownIssue` with the reason.
-- Planner behaviour: fixtures and table-driven tests.
+- Planner behaviour: fixtures and table-driven tests. Cases that differ only in data are one parameterised test (`@Test(arguments:)`), with shared setup in fixtures.
 - Test each layer against fakes of the one below; UI tests check wiring only. Don't test infrastructure: schema, migrations, plists, framework wiring.
 - No test-only code in shipping code: no test branches, hooks or flags. Fakes live in the test targets. One exception, in Debug builds only: UI tests start the app on a store in memory holding the tasks they need, instead of creating them through the UI.
 - Fixtures use invented data, never Matteo's real records.
