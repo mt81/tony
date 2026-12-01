@@ -23,6 +23,8 @@ final class TodayState {
     var userName: String?
     /// Nil until it has been read.
     var calendarAccess: PermissionStatus?
+    /// When the calendar question was last dismissed; nil when it never was.
+    var calendarQuestionDismissed: Date?
     var editor: TaskEditor.State?
     var failure: Failure?
     /// Yesterday's tasks ticked as done in the list, before today is planned.

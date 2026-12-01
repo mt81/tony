@@ -21,7 +21,7 @@ public struct AddToTodayScreen: View {
                 .padding(.horizontal, TonySpacing.page)
                 .padding(.vertical, TonySpacing.large)
             }
-            .background(TonyColor.canvas)
+            .background(TonyColor.surface)
             .navigationTitle(model.title)
             .toolbarTitleDisplayMode(.inline)
             .searchable(

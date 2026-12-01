@@ -17,22 +17,6 @@
         }
       }
     },
-    "%@ · a good moment to start" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · a good moment to start"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · un bon moment pour commencer"
-          }
-        }
-      }
-    },
     "%@, %@" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -162,40 +146,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "%lld more" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld more"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld de plus"
-          }
-        }
-      }
-    },
-    "%lld of %lld this week" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld of %lld this week"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld sur %lld cette semaine"
           }
         }
       }
@@ -919,6 +869,23 @@
         }
       }
     },
+    "Connect calendar" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect calendar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecter le calendrier"
+          }
+        }
+      }
+    },
     "Continue" : {
       "localizations" : {
         "en" : {
@@ -1172,6 +1139,23 @@
         }
       }
     },
+    "Dismiss" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dismiss"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorer"
+          }
+        }
+      }
+    },
     "Done" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1185,23 +1169,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fait"
-          }
-        }
-      }
-    },
-    "Done today" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Done today"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fait aujourd'hui"
           }
         }
       }
@@ -2417,22 +2384,6 @@
         }
       }
     },
-    "Next days" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Next days"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les jours suivants"
-          }
-        }
-      }
-    },
     "No date" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2751,22 +2702,6 @@
         }
       }
     },
-    "Plan around my events" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plan around my events"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Planifier autour de mes événements"
-          }
-        }
-      }
-    },
     "Plan around your events" : {
       "localizations" : {
         "en" : {
@@ -2846,6 +2781,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Répétition"
+          }
+        }
+      }
+    },
+    "Rest day" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rest day"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jour de repos"
           }
         }
       }
@@ -3418,23 +3370,6 @@
         }
       }
     },
-    "until %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "until %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "jusqu'à %@"
-          }
-        }
-      }
-    },
     "Up around" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3777,23 +3712,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ta réponse n'a pas pu être enregistrée"
-          }
-        }
-      }
-    },
-    "Your day" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your day"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ta journée"
           }
         }
       }

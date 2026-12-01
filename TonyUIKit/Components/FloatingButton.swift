@@ -87,14 +87,14 @@ extension View {
 
 #if DEBUG
 #Preview("Floating button") {
-    TonyColor.canvas
+    TonyColor.surface
         .floatingButton(ButtonDataModel(title: "Add a task", systemImage: "plus", action: Action(id: "preview") { _ in }))
         .tonyPreview(padding: 0)
 }
 
 #Preview("Floating menu") {
     let items = ["New task", "Add an existing task"].map { ButtonDataModel(title: $0, action: Action(id: "preview") { _ in }) }
-    TonyColor.canvas
+    TonyColor.surface
         .floatingMenu(FloatingMenuDataModel(title: "Add a task", systemImage: "plus", items: items))
         .tonyPreview(padding: 0)
 }

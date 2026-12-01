@@ -33,68 +33,105 @@ public struct TaskRowDataModel: Identifiable {
     public var delete: ButtonDataModel
 }
 
-/// One entry of the Today timeline.
-public enum TimelineItemDataModel: Equatable {
+/// The Figma area colours (`color/area/*`): a task keeps one, by its place in the list.
+public enum AreaColour: Hashable, Sendable, CaseIterable {
+    case yellow, green, blue, orange, teal, indigo
+}
+
+/// A calendar's own colour, in sRGB from 0 to 1.
+@MemberwiseInit(.public)
+public struct CalendarColour: Hashable, Sendable {
+    public var red: Double
+    public var green: Double
+    public var blue: Double
+}
+
+/// A question Tony asks, in the agenda or on the page: its text, the button that answers it, and Dismiss.
+@MemberwiseInit(.public)
+public struct QuestionDataModel: Equatable {
+    public var text: String
+    public var answer: ButtonDataModel
+    public var dismiss: ButtonDataModel
+}
+
+/// One row of a day in the agenda.
+public enum AgendaItemDataModel: Equatable {
     @MemberwiseInit(.public)
     public struct TaskItem: Equatable {
-        public var icon: String
-        /// Nil for a task whose planned time has passed: it waits just before now.
-        public var time: String?
+        public enum State: Hashable, Sendable {
+            case planned
+            /// The task to do now: the now line goes through it.
+            case now
+            /// A step that waits for the step before it to be done.
+            case waiting
+            case neglected
+        }
+
         public var title: String
+        /// Its time, with its forecast charge in debug builds; nil for a task whose time has passed and on a later day.
+        public var time: String? = nil
         public var reason: String
+        /// The colour of its ring.
+        public var colour: AreaColour
+        public var state: State = .planned
+        /// Marks it done; nil on a later day. Its title is the VoiceOver label.
+        public var check: ButtonDataModel? = nil
         public var actions: [ButtonDataModel] = []
-        /// Marks the item as done; its title is the VoiceOver label.
-        public var check: ButtonDataModel
-        /// Draws the marker and the reason in the neglected mood.
-        public var isNeglected: Bool = false
-        /// Set on the task to do now: shown in the accent colour in place of the time, with an accent marker.
-        public var now: String? = nil
         public var accessibilityIdentifier: String? = nil
         /// Accessibility actions that move the item to the nearest free slot before or after it.
         public var moveEarlier: ButtonDataModel? = nil
         public var moveLater: ButtonDataModel? = nil
     }
 
-    /// A step done or a meeting over, dimmed with a checkmark.
     @MemberwiseInit(.public)
-    public struct PastItem: Equatable {
-        public var time: String
+    public struct EventItem: Equatable {
         public var title: String
-        /// The title and that it is done or over.
+        /// Its start and end, with its forecast charge in debug builds.
+        public var time: String
+        /// Its calendar's colour; nil when the calendar has none.
+        public var colour: CalendarColour?
+        /// A meeting that is over is dimmed.
+        public var isOver: Bool = false
+        /// Its time, title and that it is over; nil while it is to come.
+        public var accessibilityLabel: String? = nil
+    }
+
+    /// A step done.
+    @MemberwiseInit(.public)
+    public struct DoneItem: Equatable {
+        public var title: String
+        /// Its time, its title and that it is done.
         public var accessibilityLabel: String
     }
 
-    /// A question Tony asks in the timeline, at its time: one button and a ✕.
-    @MemberwiseInit(.public)
-    public struct Question: Equatable {
-        public var text: String
-        public var answer: ButtonDataModel
-        public var close: ButtonDataModel
-    }
-
-    case past(PastItem)
+    case done(DoneItem)
+    /// The now line, where no task is to do now; its text is for VoiceOver.
     case now(text: String)
-    case question(Question)
-    case task(TaskItem, isLast: Bool)
-    case meetings(time: String, title: String, detail: String)
-    /// Debug builds: the forecast charge at a time.
+    case task(TaskItem)
+    case event(EventItem)
+    /// A question Tony asks at its time.
+    case question(QuestionDataModel)
+    /// Debug builds: the forecast charge at a time with nothing planned.
     case charge(time: String, value: String)
-    /// A later day: the day as its time and its tasks as its title.
-    case day(time: String, title: String, isLast: Bool)
+    /// A later day with nothing on it.
+    case nothingPlanned(title: String, detail: String)
 }
 
+/// The date on the left of a day in the agenda.
 @MemberwiseInit(.public)
-public struct TileDataModel: Hashable, Sendable {
-    /// The Figma area colours a tile can take.
-    public enum Colour: Hashable, Sendable, CaseIterable {
-        case yellow, green, blue, orange, teal, indigo
-    }
+public struct AgendaDateDataModel: Hashable, Sendable {
+    /// Short and in capitals: WED.
+    public var weekday: String
+    public var day: String
+    public var accessibilityLabel: String
+}
 
-    public var icon: String
-    public var title: String
-    public var detail: String
-    public var colour: Colour
-    public var isNeglected: Bool = false
+/// A later day of the agenda.
+@MemberwiseInit(.public)
+public struct AgendaDayDataModel: Identifiable, Equatable {
+    public var id: String
+    public var date: AgendaDateDataModel
+    public var items: [AgendaItemDataModel]
 }
 
 @MemberwiseInit(.public)

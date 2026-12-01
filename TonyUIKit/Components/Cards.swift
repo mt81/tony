@@ -82,42 +82,6 @@ public struct TaskPickRow: View {
     }
 }
 
-/// A "How things are" tile: a task with its mood, on its area colour.
-public struct Tile: View {
-    private let model: TileDataModel
-    @ScaledMetric(relativeTo: .title) private var iconSize = TonySize.tileIcon
-
-    public init(_ model: TileDataModel) {
-        self.model = model
-    }
-
-    public var body: some View {
-        VStack(alignment: .leading, spacing: TonySpacing.tight) {
-            Text(model.icon)
-                .font(.system(size: iconSize))
-                .accessibilityHidden(true)
-                .padding(.bottom, TonySpacing.xSmall)
-            Text(model.title).tonyText(.labelLarge).foregroundStyle(TonyColor.ink)
-            Text(model.detail).tonyText(.caption).foregroundStyle(model.isNeglected ? TonyColor.warning : TonyColor.ink)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(TonySpacing.large)
-        .background(Self.colour(model.colour), in: .rect(cornerRadius: TonyRadius.tile))
-        .accessibilityElement(children: .combine)
-    }
-
-    private static func colour(_ colour: TileDataModel.Colour) -> Color {
-        switch colour {
-        case .yellow: TonyColor.areaYellow
-        case .green: TonyColor.areaGreen
-        case .blue: TonyColor.areaBlue
-        case .orange: TonyColor.areaOrange
-        case .teal: TonyColor.areaTeal
-        case .indigo: TonyColor.areaIndigo
-        }
-    }
-}
-
 /// One number with its caption.
 public struct Stat: View {
     private let model: StatDataModel
@@ -225,18 +189,6 @@ extension View {
     )
     .tonyPreview()
     .dynamicTypeSize(.accessibility5)
-}
-
-#Preview("Tiles") {
-    LazyVGrid(columns: [GridItem(.flexible(), alignment: .top), GridItem(.flexible(), alignment: .top)], spacing: TonySpacing.medium) {
-        Tile(TileDataModel(icon: "🛏️", title: "Bed sheets", detail: "16 days since last time", colour: .yellow, isNeglected: true))
-        Tile(TileDataModel(icon: "🪴", title: "Plants", detail: "5 days since last time", colour: .green, isNeglected: true))
-        Tile(TileDataModel(icon: "🏠", title: "Home", detail: "In 3 days", colour: .blue))
-        Tile(TileDataModel(icon: "🏋️", title: "Training", detail: "2 of 4 this week", colour: .orange))
-        Tile(TileDataModel(icon: "💊", title: "Supplements", detail: "Done today", colour: .teal))
-        Tile(TileDataModel(icon: "😴", title: "Sleep", detail: "Every day", colour: .indigo))
-    }
-    .tonyPreview()
 }
 
 #Preview("Stat") {

@@ -350,7 +350,7 @@ private final class EmojiKeyboardField: UITextField {
             .glassRow()
         }
         .scrollContentBackground(.hidden)
-        .background(TonyColor.canvas)
+        .background(TonyColor.surface)
     }
     .tonyPreview(padding: 0)
 }

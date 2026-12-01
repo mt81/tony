@@ -23,19 +23,7 @@ public struct YesterdayCard: View {
                     TickRow(item)
                 }
             }
-            Button {
-                model.plan.action.execute()
-            } label: {
-                Text(model.plan.title)
-                    .tonyText(.labelLarge)
-                    .foregroundStyle(TonyColor.onCta)
-                    .padding(.horizontal, TonySpacing.page)
-                    .padding(.vertical, TonySpacing.snug)
-                    .frame(minHeight: TonySize.touchTarget)
-                    .background(TonyColor.cta, in: .capsule)
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier(ifPresent: model.plan.accessibilityIdentifier)
+            CompactButton(model.plan, style: .primary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(TonySpacing.panelInset)
@@ -74,6 +62,7 @@ private struct TickRow: View {
 /// A ring, or a filled circle with a checkmark: something to check off, or checked off.
 struct CheckMarker: View {
     let isChecked: Bool
+    var diameter = TonySize.marker
 
     var body: some View {
         ZStack {
@@ -81,15 +70,17 @@ struct CheckMarker: View {
                 Circle()
                     .fill(TonyColor.accentText)
                 Image(systemName: "checkmark")
-                    .tonyText(.caption)
+                    .resizable()
+                    .scaledToFit()
                     .fontWeight(.bold)
-                    .foregroundStyle(TonyColor.onAccent)
+                    .frame(width: TonySize.checkmark, height: TonySize.checkmark)
+                    .foregroundStyle(TonyColor.canvas)
             } else {
                 Circle()
                     .strokeBorder(TonyColor.ring, lineWidth: TonySize.border)
             }
         }
-        .frame(width: TonySize.marker, height: TonySize.marker)
+        .frame(width: diameter, height: diameter)
         .accessibilityHidden(true)
     }
 }

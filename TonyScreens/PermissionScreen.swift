@@ -24,7 +24,7 @@ public struct PermissionScreen: View {
             }
             .padding(.horizontal, TonySpacing.page)
             .padding(.bottom, TonySpacing.page)
-            .background(TonyColor.canvas)
+            .background(TonyColor.surface)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     PermissionClose(viewModel: viewModel)

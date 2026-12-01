@@ -29,9 +29,14 @@ public enum TonyColor {
     public static let glassEdge = Color("GlassEdge", bundle: .design)
     /// The round behind the user's initial and a task's icon in its form.
     public static let glassBar = Color("GlassBar", bundle: .design)
-    /// The outline of a timeline marker that is still to do, and the rail between markers.
+    /// The outline of a checkbox that is still to tick.
     public static let ring = Color("Ring", bundle: .design)
-    /// The area colours of the tiles (`color/area/*`): bed sheets, plants, home, training, supplements, sleep.
+    /// The line across the agenda at the current time.
+    public static let nowLine = Color("NowLine", bundle: .design)
+    /// The strip with the date on the left of today in the agenda, and of a later day.
+    public static let railToday = Color("RailToday", bundle: .design)
+    public static let railUpcoming = Color("RailUpcoming", bundle: .design)
+    /// The area colours (`color/area/*`): of a task's ring in the agenda.
     public static let areaYellow = Color("AreaYellow", bundle: .design)
     public static let areaGreen = Color("AreaGreen", bundle: .design)
     public static let areaBlue = Color("AreaBlue", bundle: .design)
@@ -42,14 +47,14 @@ public enum TonyColor {
 
 /// How much of a colour shows through where Figma draws it see-through.
 public enum TonyOpacity {
-    /// What is already done today, which steps back from what is next.
-    public static let done = 0.5
-    /// The meetings on the timeline, which step back from the tasks.
-    public static let meetings = 0.8
+    /// What steps back in the agenda: a step waiting for the step before it, a meeting that is over.
+    public static let dimmed = 0.65
 }
 
 /// The spacings used in the Figma file, in points.
 public enum TonySpacing {
+    /// Between an agenda item's title and the line under it.
+    public static let titleGap: CGFloat = 1
     public static let hairline: CGFloat = 2
     public static let textGap: CGFloat = 3
     public static let xSmall: CGFloat = 4
@@ -62,15 +67,18 @@ public enum TonySpacing {
     public static let large: CGFloat = 16
     public static let panelInset: CGFloat = 18
     public static let page: CGFloat = 20
-    public static let timeline: CGFloat = 22
     public static let section: CGFloat = 28
     /// Between the title, illustration and text of a sheet that explains something.
     public static let explanation: CGFloat = 40
 }
 
 public enum TonyRadius {
+    /// A meeting's colour bar in the agenda.
+    public static let bar: CGFloat = 4
     public static let track: CGFloat = 5
     public static let card: CGFloat = 14
+    /// A question Tony asks in the agenda.
+    public static let question: CGFloat = 18
     public static let row: CGFloat = 20
     public static let stat: CGFloat = 22
     public static let tile: CGFloat = 24
@@ -91,18 +99,24 @@ public enum TonySize {
     public static let taskIcon: CGFloat = 72
     /// The pen on a task's icon that says it can be changed.
     public static let editBadge: CGFloat = 24
-    public static let rail: CGFloat = 2
-    /// The round marker of a task or of "now" on the timeline.
+    /// The checkbox of a task to tick.
     public static let marker: CGFloat = 22
-    /// The gap above a task's marker, so it lines up with the task's name.
-    public static let markerOffset: CGFloat = 19
-    public static let meetingsDot: CGFloat = 10
-    public static let nowMarkerHeight: CGFloat = 30
-    public static let meetingsMarkerHeight: CGFloat = 34
+    /// The checkbox of a task in the agenda, and the circle of one done.
+    public static let agendaCheckbox: CGFloat = 20
+    public static let agendaCheckboxBorder: CGFloat = 2
+    /// The checkmark of a task done.
+    public static let checkmark: CGFloat = 12
+    /// A meeting's colour bar in the agenda.
+    public static let eventBarWidth: CGFloat = 8
+    public static let eventBarHeight: CGFloat = 32
+    /// The dot and line across the agenda at the current time.
+    public static let nowDot: CGFloat = 8
+    public static let nowLine: CGFloat = 2
+    /// The strip with the date on the left of a day in the agenda.
+    public static let dateRail: CGFloat = 45
+    public static let compactButton: CGFloat = 36
     public static let track: CGFloat = 10
     public static let tonyHeader: CGFloat = 128
-    /// A tile's emoji.
-    public static let tileIcon: CGFloat = 28
     public static let avatar: CGFloat = 60
     /// The disc behind a sheet's illustration, and the drawing on it.
     public static let illustration: CGFloat = 200

@@ -21,14 +21,11 @@ public struct TodayScreen: View {
                 TodayCalendar(viewModel: viewModel)
                 TodayYesterday(viewModel: viewModel)
             }
-            .plainRow(gapBelow: TonySpacing.section)
+            .plainRow(gapBelow: TonySpacing.page)
             TodayTimeline(viewModel: viewModel)
-            Group {
-                TodayWhyNot(viewModel: viewModel)
-                TodayNextDays(viewModel: viewModel)
-                TodayTiles(viewModel: viewModel)
-            }
-            .plainRow(gapBelow: TonySpacing.section)
+            TodayNextDays(viewModel: viewModel)
+            AreasChart(title: viewModel.areasTitle)
+                .plainRow(gapBelow: TonySpacing.section)
         }
         .listStyle(.plain)
         .environment(\.defaultMinListRowHeight, 0)
@@ -83,7 +80,6 @@ private struct TodayBriefing: View {
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
             .padding(TonySpacing.page)
-            .background(TonyColor.glass, in: .rect(cornerRadius: TonyRadius.panel))
             .accessibilityIdentifier("todayBriefing")
     }
 }
@@ -103,7 +99,7 @@ private struct TodayCalendar: View {
 
     var body: some View {
         if let calendar = viewModel.calendar {
-            CalendarCard(calendar)
+            QuestionView(calendar)
         }
     }
 }
@@ -118,45 +114,20 @@ private struct TodayYesterday: View {
     }
 }
 
+/// Today's card of the agenda, a row per entry so tasks move by drag and show their actions on a swipe.
 private struct TodayTimeline: View {
     let viewModel: TodayViewModel
 
     var body: some View {
         let timeline = viewModel.timeline
-        if !timeline.isEmpty {
-            TodaySectionTitle(title: viewModel.timelineTitle)
-                .plainRow(gapBelow: TonySpacing.large)
-            ForEach(timeline) { entry in
-                TimelineItem(entry.item)
-                    .moveDisabled(!entry.isMovable)
-                    .plainRow(gapBelow: entry.id == timeline.last?.id ? TonySpacing.section : 0)
-            }
-            .onMove { viewModel.move.execute(Move(source: $0, destination: $1)) }
+        let today = viewModel.today
+        ForEach(timeline) { entry in
+            AgendaItem(entry.item)
+                .agendaCard(date: today, isToday: true, isFirst: entry.id == timeline.first?.id, isLast: entry.id == timeline.last?.id)
+                .moveDisabled(!entry.isMovable)
+                .plainRow(gapBelow: entry.id == timeline.last?.id ? TonySpacing.small : 0, margin: TonySpacing.small)
         }
-    }
-}
-
-/// Debug builds: why each task is not on today.
-private struct TodayWhyNot: View {
-    let viewModel: TodayViewModel
-
-    var body: some View {
-        let lines = viewModel.whyNotToday
-        if !lines.isEmpty {
-            VStack(alignment: .leading, spacing: TonySpacing.small) {
-                Text(verbatim: "Not today, and why")
-                    .tonyText(.heading)
-                    .accessibilityAddTraits(.isHeader)
-                ForEach(lines, id: \.self) { line in
-                    Text(verbatim: line)
-                        .tonyText(.bodySmall)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-            .foregroundStyle(TonyColor.ink)
-            .padding(TonySpacing.page)
-            .glassCard(cornerRadius: TonyRadius.panel)
-        }
+        .onMove { viewModel.move.execute(Move(source: $0, destination: $1)) }
     }
 }
 
@@ -164,55 +135,10 @@ private struct TodayNextDays: View {
     let viewModel: TodayViewModel
 
     var body: some View {
-        let days = viewModel.nextDays
-        if !days.isEmpty {
-            VStack(alignment: .leading, spacing: TonySpacing.large) {
-                TodaySectionTitle(title: viewModel.nextDaysTitle)
-                VStack(spacing: 0) {
-                    ForEach(days) { entry in
-                        TimelineItem(entry.item)
-                    }
-                }
-            }
-            .padding(TonySpacing.page)
-            .glassCard(cornerRadius: TonyRadius.panel)
+        ForEach(viewModel.nextDays) { day in
+            AgendaDay(day)
+                .plainRow(gapBelow: TonySpacing.small, margin: TonySpacing.small)
         }
-    }
-}
-
-private struct TodayTiles: View {
-    let viewModel: TodayViewModel
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    var body: some View {
-        let tiles = viewModel.tiles
-        if !tiles.isEmpty {
-            VStack(alignment: .leading, spacing: TonySpacing.inset) {
-                TodaySectionTitle(title: viewModel.tilesTitle)
-                LazyVGrid(
-                    columns: Array(
-                        repeating: GridItem(.flexible(), spacing: TonySpacing.medium, alignment: .top),
-                        count: dynamicTypeSize.isAccessibilitySize ? 1 : 2
-                    ),
-                    spacing: TonySpacing.inset
-                ) {
-                    ForEach(tiles) { tile in
-                        Tile(tile.tile)
-                    }
-                }
-            }
-        }
-    }
-}
-
-private struct TodaySectionTitle: View {
-    let title: String
-
-    var body: some View {
-        Text(title)
-            .tonyText(.heading)
-            .foregroundStyle(TonyColor.ink)
-            .accessibilityAddTraits(.isHeader)
     }
 }
 

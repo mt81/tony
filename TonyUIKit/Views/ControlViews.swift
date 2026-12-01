@@ -137,11 +137,21 @@ extension ButtonDataModel.Role {
 }
 
 extension View {
-    /// A list row that shows only its content: no separator, no system background, page margins, a gap below.
-    public func plainRow(gapBelow: CGFloat = TonySpacing.small) -> some View {
+    /// A list row that shows only its content: no separator, no system background, side margins, a gap below.
+    public func plainRow(gapBelow: CGFloat = TonySpacing.small, margin: CGFloat = TonySpacing.page) -> some View {
         listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets(top: 0, leading: TonySpacing.page, bottom: gapBelow, trailing: TonySpacing.page))
+            .listRowInsets(EdgeInsets(top: 0, leading: margin, bottom: gapBelow, trailing: margin))
+    }
+
+    /// Sets the label only when there is one, so views without one keep the label of their content.
+    @ViewBuilder
+    public func accessibilityLabel(ifPresent label: String?) -> some View {
+        if let label {
+            accessibilityLabel(label)
+        } else {
+            self
+        }
     }
 
     /// Sets the identifier only when there is one, so views without one keep the system's.
@@ -185,13 +195,13 @@ extension View {
 }
 
 #Preview("Alert") {
-    TonyColor.canvas
+    TonyColor.surface
         .alert(AlertDataModel(title: "Your tasks could not be saved", dismiss: ButtonDataModel(title: "OK", role: .cancel, action: Action(id: "preview") { _ in })))
         .tonyPreview(padding: 0)
 }
 
 #Preview("Alert with a question") {
-    TonyColor.canvas
+    TonyColor.surface
         .alert(
             AlertDataModel(
                 title: "Already done?",

@@ -17,7 +17,7 @@ extension CalendarSource {
     }
 }
 
-/// The few facts read from a calendar event: its time, status and title. It has no place or people.
+/// The few facts read from a calendar event: its time, status, title and calendar colour. It has no place or people.
 @MemberwiseInit(.public)
 public struct CalendarEvent: Codable, Sendable, Hashable {
     public enum ShowsAs: String, Codable, Sendable, CaseIterable {
@@ -35,6 +35,16 @@ public struct CalendarEvent: Codable, Sendable, Hashable {
     public var isCancelled: Bool = false
     /// The user declined the invitation.
     public var isDeclined: Bool = false
+    /// The colour of the event's calendar; nil when it has none.
+    public var calendarColour: Colour? = nil
+
+    /// A colour in sRGB, each part from 0 to 1.
+    @MemberwiseInit(.public)
+    public struct Colour: Codable, Sendable, Hashable {
+        public var red: Double
+        public var green: Double
+        public var blue: Double
+    }
 
     /// Timed events the user has not declined count as busy, tentative ones included.
     /// All-day events would block the whole day, so they do not.
