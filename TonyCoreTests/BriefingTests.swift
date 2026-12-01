@@ -5,9 +5,9 @@ import Testing
 
 private func request(
     items: [BriefingRequest.Item] = [
-        .init(time: "08:00", title: "Plants", reason: "The first moment that fits."),
-        .init(time: "12:30", title: "Laundry · Wash", reason: "It runs on its own."),
-        .init(time: "18:00", title: "Gym", reason: "Kept for the evening."),
+        .init(time: "08:00", title: "Plants"),
+        .init(time: "12:30", title: "Laundry · Wash"),
+        .init(time: "18:00", title: "Gym"),
     ],
     otherTaskNames: [String] = ["Vacuum", "Passport"]
 ) -> BriefingRequest {
@@ -87,21 +87,19 @@ func aBriefingMayOnlyNameWhatIsInThePlan(_ briefingCase: BriefingCase) {
 
 // MARK: Prompt
 
-@Test func thePromptListsTheDayTheTasksWithReasonsAndTheBusyTime() {
+@Test func thePromptListsTheDayTheTasksAndTheBusyTimeWithoutReasons() {
     #expect(request().prompt() == """
         Tuesday 10 November
-        08:00 Plants. The first moment that fits.
-        12:30 Laundry · Wash. It runs on its own.
-        18:00 Gym. Kept for the evening.
+        08:00 Plants
+        12:30 Laundry · Wash
+        18:00 Gym
         Busy from 10:00 to 11:00
         """)
 }
 
-@Test func overTheBudgetReasonsGoFirstThenTheLastTasks() {
-    let withoutReasons = request().prompt(characterBudget: 90)
+@Test func overTheBudgetTheLastTasksGo() {
     let twoTasks = request().prompt(characterBudget: 80)
 
-    #expect(withoutReasons == "Tuesday 10 November\n08:00 Plants\n12:30 Laundry · Wash\n18:00 Gym\nBusy from 10:00 to 11:00")
     #expect(twoTasks == "Tuesday 10 November\n08:00 Plants\n12:30 Laundry · Wash\nBusy from 10:00 to 11:00")
     #expect(request().prompt().count <= BriefingRequest.characterBudget)
 }
@@ -151,7 +149,7 @@ func aBriefingMayOnlyNameWhatIsInThePlan(_ briefingCase: BriefingCase) {
 @Test func aChangedPlanIsWordedAgain() async {
     let service = ScriptedService(["Plants at 8:00.", "Only the plants today."])
     let writer = BriefingWriter(service: service)
-    let smaller = request(items: [.init(time: "08:00", title: "Plants", reason: "The first moment that fits.")])
+    let smaller = request(items: [.init(time: "08:00", title: "Plants")])
 
     _ = await writer.briefing(for: request())
 

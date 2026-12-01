@@ -9,14 +9,13 @@ public struct BriefingRequest: Sendable, Hashable {
     public struct Item: Sendable, Hashable {
         public var time: String
         public var title: String
-        public var reason: String
     }
 
     public var instructions: String
     /// Lines before the tasks: the day, the person's name.
     public var header: [String]
     public var items: [Item]
-    /// Lines after the tasks: the busy blocks, or that nothing is planned.
+    /// Lines after the tasks: the busy blocks or that nothing is planned, the overdue tasks, the energy changes.
     public var footer: [String]
     /// The times of day a briefing may name, in minutes after midnight: task starts and the edges of busy blocks.
     public var allowedMinutes: Set<Int>
@@ -26,20 +25,15 @@ public struct BriefingRequest: Sendable, Hashable {
     /// The prompt stays well under the model's context window: about four characters make a token.
     public static let characterBudget = 1200
 
-    /// The plan as compact text. Over the budget, the reasons go first, then the last tasks.
+    /// The plan as compact text. Over the budget, the last tasks go.
     public func prompt(characterBudget: Int = BriefingRequest.characterBudget) -> String {
-        func text(_ items: [Item], withReasons: Bool) -> String {
-            let lines = items.map { withReasons ? "\($0.time) \($0.title). \($0.reason)" : "\($0.time) \($0.title)" }
-            return (header + lines + footer).joined(separator: "\n")
-        }
-        let full = text(items, withReasons: true)
-        if full.count <= characterBudget {
-            return full
+        func text(_ items: [Item]) -> String {
+            (header + items.map { "\($0.time) \($0.title)" } + footer).joined(separator: "\n")
         }
         var kept = items
-        while !kept.isEmpty, text(kept, withReasons: false).count > characterBudget {
+        while !kept.isEmpty, text(kept).count > characterBudget {
             kept.removeLast()
         }
-        return text(kept, withReasons: false)
+        return text(kept)
     }
 }

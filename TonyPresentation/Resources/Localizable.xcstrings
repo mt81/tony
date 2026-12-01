@@ -1,6 +1,38 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ are good ones for today." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ are good ones for today."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ tombent bien aujourd'hui."
+          }
+        }
+      }
+    },
+    "%@ is a good one for today." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is a good one for today."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ tombe bien aujourd'hui."
+          }
+        }
+      }
+    },
     "%@ moves to %@ to save your energy." : {
       "localizations" : {
         "en" : {
@@ -64,47 +96,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@, %2$@, terminé"
-          }
-        }
-      }
-    },
-    "%lld days since last time" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld day since last time"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld days since last time"
-                }
-              }
-            }
-          }
-        },
-        "fr" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld jour depuis la dernière fois"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld jours depuis la dernière fois"
-                }
-              }
-            }
           }
         }
       }
@@ -260,6 +251,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une journée *de pause*"
+          }
+        }
+      }
+    },
+    "A few more like it and you're back in rhythm." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A few more like it and you're back in rhythm."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encore quelques-unes comme ça et tu retrouves ton rythme."
           }
         }
       }
@@ -666,23 +673,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "Before your %@ meetings." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Before your %@ meetings."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avant tes réunions de %@."
           }
         }
       }
@@ -1964,19 +1954,18 @@
         }
       }
     },
-    "It runs on its own." : {
-      "extractionState" : "stale",
+    "Its turn today" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It runs on its own."
+            "value" : "Its turn today"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ça tourne tout seul."
+            "value" : "C'est son tour"
           }
         }
       }
@@ -2009,23 +1998,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La journée est allégée."
-          }
-        }
-      }
-    },
-    "Kept for the evening." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kept for the evening."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gardé pour ce soir."
           }
         }
       }
@@ -2418,23 +2390,6 @@
         }
       }
     },
-    "none" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "none"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "aucun"
-          }
-        }
-      }
-    },
     "None" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2585,6 +2540,23 @@
         }
       }
     },
+    "OK" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        }
+      }
+    },
     "Office days: %@" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2615,23 +2587,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bureau : %@"
-          }
-        }
-      }
-    },
-    "OK" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OK"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OK"
           }
         }
       }
@@ -2798,23 +2753,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jour de repos"
-          }
-        }
-      }
-    },
-    "Right after your meetings." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Right after your meetings."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Juste après tes réunions."
           }
         }
       }
@@ -3099,23 +3037,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dis à Tony… « bureau le mardi et le jeudi, de 9 h à 17 h 30 »"
-          }
-        }
-      }
-    },
-    "The first moment that fits." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The first moment that fits."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le premier moment qui convient."
           }
         }
       }
@@ -3797,6 +3718,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ta semaine"
+          }
+        }
+      }
+    },
+    "none" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "none"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aucun"
           }
         }
       }

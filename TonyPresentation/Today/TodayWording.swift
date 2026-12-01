@@ -70,7 +70,25 @@ struct TodayWording {
         if let next = meetings.first {
             sentences.append(localized("You have \(meetings.count) meetings left today, the next at \(next.interval.start.formatted(timeStyle)).", locale))
         }
-        return (sentences + energySentences).joined(separator: " ")
+        return (sentences + overdueSentences + energySentences).joined(separator: " ")
+    }
+
+    /// The overdue tasks on today, suggested without guilt; when other tasks are overdue too, that a few more bring the rhythm back.
+    var overdueSentences: [String] {
+        let locale = context.locale
+        let overdue = plannedTasks.filter(isOverdue)
+        guard !overdue.isEmpty else { return [] }
+        let names = overdue.map(\.name).formatted(.list(type: .and).locale(locale))
+        var sentences = [
+            overdue.count == 1
+                ? localized("\(names) is a good one for today.", locale)
+                : localized("\(names) are good ones for today.", locale)
+        ]
+        let today = Set(plannedTasks.map(\.id))
+        if (planned?.tasks ?? []).contains(where: { !today.contains($0.id) && isOverdue($0) }) {
+            sentences.append(localized("A few more like it and you're back in rhythm.", locale))
+        }
+        return sentences
     }
 
     /// The tasks that left today for its energy and are on a later day, with that day.
@@ -117,8 +135,7 @@ struct TodayWording {
             guard let task = task(of: item), let step = task.steps.first(where: { $0.id == item.stepID }) else { return nil }
             return BriefingRequest.Item(
                 time: item.interval.start.formatted(timeStyle),
-                title: title(of: step, in: task),
-                reason: reason(for: item, step: step, task: task)
+                title: title(of: step, in: task)
             )
         }
         var footer = busyBlocks.map { block in
@@ -127,7 +144,7 @@ struct TodayWording {
         if items.isEmpty {
             footer.append(localized("Nothing is planned today.", locale))
         }
-        footer += energySentences
+        footer += overdueSentences + energySentences
         let plannedIDs = Set(planItems.map(\.taskID)).union(movedForEnergy.map(\.task.id))
 
         return BriefingRequest(
@@ -163,37 +180,18 @@ struct TodayWording {
         task.neglect(completions: planned?.completions ?? [], on: context.now, calendar: context.calendar) > 0
     }
 
-    func reason(for item: DayPlan.Item, step: Step, task: TonyTask) -> String {
-        let locale = context.locale
-        if isNeglected(task), let days = daysSinceLastDone(task) {
-            return localized("\(days) days since last time", locale)
-        }
-        let nextMeetings = busyBlocks.first { $0.interval.start >= item.interval.start }
-        let placement =
-            switch item.reason {
-            case .beforeBlock:
-                nextMeetings.map { localized("Before your \($0.interval.start.formatted(timeStyle)) meetings.", locale) }
-                    ?? localized("The first moment that fits.", locale)
-            case .afterBlock: localized("Right after your meetings.", locale)
-            case .needsEvening: localized("Kept for the evening.", locale)
-            case .earliestFit: localized("The first moment that fits.", locale)
-            }
-        return step.mode == .background ? "\(placement) \(localized("It runs on its own.", locale))" : placement
+    /// Done before and past its due day. A task never done is not overdue, even when it is neglected.
+    func isOverdue(_ task: TonyTask) -> Bool {
+        isNeglected(task) && (planned?.completions ?? []).contains { $0.taskID == task.id && $0.stepID == nil && $0.outcome == .done }
+    }
+
+    /// The caption of an overdue task's line: it is suggested because its turn has come.
+    func caption(for task: TonyTask) -> String? {
+        isOverdue(task) ? localized("Its turn today", context.locale) : nil
     }
 
     /// An event without a title shows as busy.
     func eventTitle(_ event: CalendarEvent) -> String {
         event.title.isEmpty ? localized("Busy", context.locale) : event.title
-    }
-
-    private func daysSinceLastDone(_ task: TonyTask) -> Int? {
-        let calendar = context.calendar
-        let lastDone = (planned?.completions ?? [])
-            .filter { $0.taskID == task.id && $0.stepID == nil && $0.outcome == .done }
-            .map(\.date)
-            .max()
-        return lastDone.flatMap {
-            calendar.dateComponents([.day], from: calendar.startOfDay(for: $0), to: calendar.startOfDay(for: context.now)).day
-        }
     }
 }

@@ -31,7 +31,14 @@ struct DebugTab: View {
                     }
                     NavigationLink {
                         StoreView(now: stores.now, dataModel: { TodayViewModel(store: stores.today, context: $0) }) { viewModel in
-                            NotTodayView(lines: viewModel.whyNotToday)
+                            ReasonsView(title: "Today, and why", lines: viewModel.whyToday)
+                        }
+                    } label: {
+                        Text(verbatim: "Today, and why")
+                    }
+                    NavigationLink {
+                        StoreView(now: stores.now, dataModel: { TodayViewModel(store: stores.today, context: $0) }) { viewModel in
+                            ReasonsView(title: "Not today, and why", lines: viewModel.whyNotToday)
                         }
                     } label: {
                         Text(verbatim: "Not today, and why")
@@ -57,8 +64,9 @@ struct DebugTab: View {
     }
 }
 
-/// Why each task is not on today's plan.
-private struct NotTodayView: View {
+/// Why each task is, or is not, on today's plan.
+private struct ReasonsView: View {
+    let title: String
     let lines: [String]
 
     var body: some View {
@@ -67,7 +75,7 @@ private struct NotTodayView: View {
                 .font(.caption.monospaced())
                 .textSelection(.enabled)
         }
-        .navigationTitle(Text(verbatim: "Not today, and why"))
+        .navigationTitle(Text(verbatim: title))
     }
 }
 

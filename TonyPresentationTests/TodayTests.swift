@@ -364,8 +364,8 @@ private func morningMeetings() throws -> [CalendarEvent] {
     #expect(service.requests.count == 1)
     #expect(service.requests.first?.plan == """
         Tuesday 10 November
-        8:00 Plants. The first moment that fits.
-        8:30 Vacuum. The first moment that fits.
+        8:00 Plants
+        8:30 Vacuum
         Busy from 10:00 to 10:20
         Busy from 10:20 to 10:40
         Busy from 10:40 to 11:00
@@ -410,8 +410,8 @@ private func morningMeetings() throws -> [CalendarEvent] {
     // Opening twice asks once. The new plan is asked twice: the answer still names Plants, now done, so it is retried, then dropped.
     #expect(first == "Les Plants d'abord, puis le Vacuum.")
     #expect(service.requests.count == 3)
-    #expect(service.requests.first?.plan == "mardi 10 novembre\n8:00 Plants. Le premier moment qui convient.\n8:30 Vacuum. Le premier moment qui convient.")
-    #expect(service.requests.last?.plan == "mardi 10 novembre\n8:30 Vacuum. Le premier moment qui convient.")
+    #expect(service.requests.first?.plan == "mardi 10 novembre\n8:00 Plants\n8:30 Vacuum")
+    #expect(service.requests.last?.plan == "mardi 10 novembre\n8:30 Vacuum")
     #expect(day.viewModel(language: "fr_FR").briefingText == "Une chose serait bien aujourd'hui : Vacuum.")
     #expect(service.requests.first?.instructions.contains("Write in French") == true)
 }
@@ -629,13 +629,11 @@ private func morningMeetings() throws -> [CalendarEvent] {
     #expect(!english.timeline.contains { $0.id == "now" })
     #expect(english.taskItems[0].state == .now)
     #expect(english.taskItems[0].time == "8:00")
-    #expect(english.taskItems[0].reason == "The first moment that fits.")
     #expect(english.taskItems[0].check?.title == "Mark Plants as done")
     #expect(french.date == "mardi 10 novembre")
     #expect(String(french.headline.characters) == "Une journée légère")
     #expect(french.briefingText == "2 choses seraient bien aujourd'hui : Plants et Vacuum. Il te reste 3 réunions aujourd'hui, la prochaine à 10:00.")
     #expect(french.events == ["10:00 – 10:20 Daily scrum", "10:20 – 10:40 Weekly sync", "10:40 – 11:00 Design review"])
-    #expect(french.taskItems[0].reason == "Le premier moment qui convient.")
 }
 
 @MainActor
@@ -650,19 +648,118 @@ private func morningMeetings() throws -> [CalendarEvent] {
 }
 
 @MainActor
-@Test func aNeglectedTaskSaysHowLong() async throws {
+@Test func todaysTasksShowTheirTimeOnlyInBothLanguages() async throws {
+    let day = try Day(hour: 8, tasks: [try laundry(), try Sample.task(2, "Plants"), try Sample.task(3, "Vacuum")], meetings: try morningMeetings())
+
+    let english = await day.open().taskItems
+    let french = day.viewModel(language: "fr_FR").taskItems
+
+    #expect(!english.isEmpty)
+    #expect(english.allSatisfy { $0.reason == nil })
+    #expect(french.allSatisfy { $0.reason == nil })
+}
+
+/// Laundry: load the washer, then a wash that runs on its own.
+private func laundry() throws -> TonyTask {
+    var laundry = try Sample.task(1, "Laundry")
+    laundry.steps = [
+        Step(id: try Sample.identifier(100), name: "Load", mode: .active, duration: 10 * 60),
+        Step(id: try Sample.identifier(101), name: "Wash", mode: .background, duration: 45 * 60),
+    ]
+    return laundry
+}
+
+// MARK: Overdue
+
+/// Vacuum was last done on 2 November, every 5 days: overdue. Plants was done yesterday.
+@MainActor
+private func dayWithVacuumOverdue(others: [TonyTask] = [], languageService: (any LanguageService)? = nil) async throws -> Day {
     let plants = try Sample.task(1, "Plants")
     let vacuum = try Sample.task(2, "Vacuum")
-    let gym = try Sample.task(3, "Gym", kind: .goal, cadence: .timesPerWeek(4))
-    let day = try Day(hour: 8, tasks: [plants, vacuum, gym])
+    let day = try Day(hour: 8, tasks: [plants, vacuum] + others, languageService: languageService)
     try await day.repository.save(try Sample.done(vacuum, day: 2))
     try await day.repository.save(try Sample.done(plants, day: 9))
+    return day
+}
+
+@MainActor
+@Test func anOverdueTaskIsAGoodOneForTodayInBothLanguages() async throws {
+    let day = try await dayWithVacuumOverdue()
+    _ = await day.open()
+    // Later moves Vacuum away from now, so its line shows its own state.
+    await day.store.postpone(try #require(try day.items().first))
+
+    let english = try #require(day.viewModel().taskItems.first { $0.title == "Vacuum" })
+    let french = try #require(day.viewModel(language: "fr_FR").taskItems.first { $0.title == "Vacuum" })
+
+    #expect(english.reason == "Its turn today")
+    #expect(english.state == .neglected)
+    #expect(french.reason == "C'est son tour")
+}
+
+@MainActor
+@Test func theBriefingSuggestsTheOverdueTaskInBothLanguages() async throws {
+    let day = try await dayWithVacuumOverdue()
+
+    let english = await day.open().briefingText
+    let french = day.viewModel(language: "fr_FR").briefingText
+
+    #expect(english.hasSuffix("Vacuum is a good one for today."))
+    #expect(french.hasSuffix("Vacuum tombe bien aujourd'hui."))
+}
+
+@MainActor
+@Test func theBriefingSaysAFewMoreWhenOtherTasksAreOverdueInBothLanguages() async throws {
+    let gym = try Sample.task(3, "Gym")
+    let day = try await dayWithVacuumOverdue(others: [gym])
+    try await day.repository.save(try Sample.done(gym, day: 1))
+    _ = await day.open()
+    await day.store.refuse(try #require(try day.items().first { $0.taskID == gym.id }))
+
+    let english = day.viewModel().briefingText
+    let french = day.viewModel(language: "fr_FR").briefingText
+
+    #expect(english.hasSuffix("Vacuum is a good one for today. A few more like it and you're back in rhythm."))
+    #expect(french.hasSuffix("Vacuum tombe bien aujourd'hui. Encore quelques-unes comme ça et tu retrouves ton rythme."))
+}
+
+@MainActor
+@Test func severalOverdueTasksTodayShareOneSentenceInBothLanguages() async throws {
+    let gym = try Sample.task(3, "Gym")
+    let day = try await dayWithVacuumOverdue(others: [gym])
+    try await day.repository.save(try Sample.done(gym, day: 1))
+
+    let english = await day.open()
+    let french = day.viewModel(language: "fr_FR").briefingText
+
+    // In the order of the plan.
+    let names = english.taskItems.map(\.title)
+    #expect(Set(names) == ["Vacuum", "Gym"])
+    #expect(english.briefingText.hasSuffix("\(names[0]) and \(names[1]) are good ones for today."))
+    #expect(french.hasSuffix("\(names[0]) et \(names[1]) tombent bien aujourd'hui."))
+}
+
+@MainActor
+@Test func aTaskDueTodayButNotOverdueIsNotSuggested() async throws {
+    // Plants was never done: neglected, but not overdue.
+    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")])
 
     let viewModel = await day.open()
-    let item = try #require(viewModel.taskItems.first { $0.title == "Vacuum" })
 
-    #expect(item.reason == "8 days since last time")
-    #expect(item.state == .neglected)
+    #expect(viewModel.briefingText == "One thing would be nice today: Plants.")
+    #expect(viewModel.taskItems.first?.reason == nil)
+}
+
+@MainActor
+@Test func theModelReadsTheOverdueSentenceAfterThePlan() async throws {
+    let service = FakeLanguageService(briefing: "Vacuum at 8:00.")
+    let day = try await dayWithVacuumOverdue(languageService: service)
+
+    _ = await day.open()
+
+    let plan = try #require(service.requests.first?.plan)
+    #expect(plan.hasSuffix("\nVacuum is a good one for today."))
+    #expect(!plan.contains("since last time"))
 }
 
 // MARK: Add to today
@@ -862,7 +959,7 @@ extension AgendaItemDataModel {
     /// A row as "title · detail".
     fileprivate var summary: String? {
         switch self {
-        case .task(let task): "\(task.title) · \(task.reason)"
+        case .task(let task): "\(task.title) · \(task.reason ?? "")"
         case .event(let event): "\(event.title) · \(event.time)"
         case .nothingPlanned(let title, let detail): "\(title) · \(detail)"
         default: nil
@@ -1010,6 +1107,27 @@ extension AgendaItemDataModel {
 
     #expect(lines == ["Gym: not due today"])
     #expect(await hidden.open().whyNotToday.isEmpty)
+}
+
+@MainActor
+@Test func withTheChargeFlagEachTaskOnTodaySaysWhyItIsThere() async throws {
+    let tasks = [try Sample.task(1, "Plants"), try Sample.task(2, "Vacuum")]
+    let shown = try Day(hour: 8, tasks: tasks, flags: FeatureFlags(showsCharge: true))
+    let hidden = try Day(hour: 8, tasks: tasks)
+
+    let lines = await shown.open().whyToday
+
+    #expect(lines == ["8:00 Plants: the first moment that fits", "8:30 Vacuum: the first moment that fits"])
+    #expect(await hidden.open().whyToday.isEmpty)
+}
+
+@MainActor
+@Test func aStepThatRunsOnItsOwnSaysSoInTheReasons() async throws {
+    let day = try Day(hour: 8, tasks: [try laundry()], flags: FeatureFlags(showsCharge: true))
+
+    let lines = await day.open().whyToday
+
+    #expect(lines.contains { $0.contains("Laundry · Wash: ") && $0.hasSuffix("; it runs on its own") })
 }
 
 @Test func theChargeShowsOnlyInDebugBuilds() {

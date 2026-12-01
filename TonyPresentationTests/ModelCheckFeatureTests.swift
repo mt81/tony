@@ -80,7 +80,7 @@ private func store(failing: Set<String> = []) -> Store<ModelCheckFeature> {
         #expect(request.prompt().count <= BriefingRequest.characterBudget, "\(evaluationCase.id)")
     }
     let firstFrench = try #require(EvaluationCase.all.first { $0.id == "B1 fr" })
-    #expect(firstFrench.input.hasPrefix("mardi 10 novembre\n08:00 Arroser les plantes. Le premier moment qui convient."))
+    #expect(firstFrench.input.hasPrefix("mardi 10 novembre\n08:00 Arroser les plantes\n12:30 Lessive"))
     #expect(firstFrench.input.hasSuffix("Occupé de 14:00 à 15:30"))
 }
 
