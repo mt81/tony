@@ -17,6 +17,11 @@ struct TodayWording {
         (planned?.context.blocks ?? []).filter { $0.availability == .busy && $0.interval.end > context.now }
     }
 
+    /// Today's busy events, in start order.
+    var todaysEvents: [CalendarEvent] {
+        (planned?.events ?? []).filter { context.calendar.isDate($0.interval.start, inSameDayAs: context.now) }
+    }
+
     /// Yesterday's tasks waiting for an answer before today is planned.
     var unchecked: [TonyTask] {
         planned?.unchecked ?? []
@@ -61,7 +66,7 @@ struct TodayWording {
             let names = tasks.map(\.name).formatted(.list(type: .and).locale(locale))
             sentences.append(localized("\(tasks.count) things would be nice today: \(names).", locale))
         }
-        let meetings = (planned?.events ?? []).filter { $0.interval.end > context.now }
+        let meetings = todaysEvents.filter { $0.interval.end > context.now }
         if let next = meetings.first {
             sentences.append(localized("You have \(meetings.count) meetings left today, the next at \(next.interval.start.formatted(timeStyle)).", locale))
         }
@@ -176,40 +181,9 @@ struct TodayWording {
         return step.mode == .background ? "\(placement) \(localized("It runs on its own.", locale))" : placement
     }
 
-    /// Events in a row, for the timeline: their titles, the first two then how many more, and until when they last,
-    /// or how long the one event lasts.
-    func meetings(_ events: [CalendarEvent]) -> (title: String, detail: String) {
-        let locale = context.locale
-        let titles = events.map { eventTitle($0) }
-        let shown = titles.count > 2 ? Array(titles.prefix(2)) + [localized("\(titles.count - 2) more", locale)] : titles
-        let end = events.map(\.interval.end).max() ?? context.now
-        let detail =
-            if events.count == 1, let event = events.first {
-                TaskEditor.durationText(minutes: Int(event.interval.duration / 60), locale: locale)
-            } else {
-                localized("until \(end.formatted(timeStyle))", locale)
-            }
-        return (shown.joined(separator: " · "), detail)
-    }
-
     /// An event without a title shows as busy.
     func eventTitle(_ event: CalendarEvent) -> String {
         event.title.isEmpty ? localized("Busy", context.locale) : event.title
-    }
-
-    func tileDetail(for task: TonyTask) -> String {
-        let (now, calendar, locale) = (context.now, context.calendar, context.locale)
-        let completions = planned?.completions ?? []
-        if let progress = task.weeklyQuotaProgress(completions: completions, on: now, calendar: calendar) {
-            return localized("\(progress.done) of \(progress.target) this week", locale)
-        }
-        if daysSinceLastDone(task) == 0 {
-            return localized("Done today", locale)
-        }
-        if isNeglected(task), let days = daysSinceLastDone(task) {
-            return localized("\(days) days since last time", locale)
-        }
-        return TaskSummary(task: task, completions: completions, context: context).status
     }
 
     private func daysSinceLastDone(_ task: TonyTask) -> Int? {

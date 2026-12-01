@@ -17,7 +17,7 @@ struct TaskSummary: Equatable {
         status = Self.statusText(for: task, completions: completions, isNeglected: isNeglected, context: context)
     }
 
-    private static func cadenceText(for task: TonyTask, context: PresentationContext) -> String {
+    static func cadenceText(for task: TonyTask, context: PresentationContext) -> String {
         let locale = context.locale
         switch task.cadence {
         case .interval(let interval, .lastCompletion):

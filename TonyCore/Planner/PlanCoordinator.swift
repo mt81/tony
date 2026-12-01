@@ -9,7 +9,7 @@ public struct PlannedDay: Sendable, Hashable {
     public var week: WeekPlan
     public var tasks: [TonyTask]
     public var completions: [Completion]
-    /// Today's busy events, for the timeline.
+    /// The busy events of the planned days, for the agenda.
     public var events: [CalendarEvent]
     /// Yesterday's tasks that were not checked off. While there are some, today is not planned.
     public var unchecked: [TonyTask]
@@ -366,7 +366,7 @@ public actor PlanCoordinator {
             week: week,
             tasks: tasks,
             completions: completions,
-            events: events.busyEvents(in: days[0].interval),
+            events: events.busyEvents(in: DateInterval(start: today, end: horizonEnd)),
             unchecked: unchecked,
             mode: mode,
             forecast: todayForecast,

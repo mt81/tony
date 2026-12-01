@@ -42,7 +42,8 @@ public struct TodayViewModel {
     public var calendar: CalendarCardDataModel? { Self.calendar(store.state, context: context, store: store) }
     /// Yesterday's tasks to tick; while they wait, there is no timeline.
     public var yesterday: YesterdayCardDataModel? { Self.yesterday(store.state, context: context, store: store) }
-    public var today: AgendaDateDataModel { AgendaDateDataModel(weekday: "", day: "", accessibilityLabel: "") }
+    /// Today's date, on the left of its day.
+    public var today: AgendaDateDataModel { Self.agendaDate(context.now, context: context) }
     public var timeline: [TimelineEntry] { Self.timeline(store.state, context: context, store: store) }
     /// A task dragged in the timeline starts right after the entry above its new place, or now at the top.
     public var move: any Executable<Move> {
@@ -63,7 +64,7 @@ public struct TodayViewModel {
         }
     }
     /// The 6 days after today, each with its tasks; empty while yesterday's list waits.
-    public var nextDays: [AgendaDayDataModel] { [] }
+    public var nextDays: [AgendaDayDataModel] { Self.nextDays(store.state, context: context) }
     public var areasTitle: String { localized("How things are", context.locale) }
     /// The task form, while a task is being added.
     public var editor: TaskEditorDataModel? { Self.editor(store.state, context: context, store: store) }
@@ -213,27 +214,20 @@ public struct TodayViewModel {
             entries.append((completion.date, 0, TimelineEntry(id: "done-\(completion.id.uuidString)", item: .done(past), startAfter: context.now)))
         }
 
-        // Meetings over, one by one; meetings to come, those in a row together.
-        let events = planned.events
-        for event in events where event.interval.end <= context.now {
-            let time = event.interval.start.formatted(context.timeStyle)
+        // Meetings over, done; meetings to come, each with its times.
+        let charge = { (date: Date) in store.flags.showsCharge ? planned.forecast?.charge(at: date).map { percent($0, locale: locale) } : nil }
+        for event in wording.todaysEvents {
             let title = wording.eventTitle(event)
-            let past = AgendaItemDataModel.DoneItem(title: title, accessibilityLabel: localized("\(time), \(title), over", locale))
-            entries.append((event.interval.start, 0, TimelineEntry(id: "event-\(event.interval.start.timeIntervalSinceReferenceDate)-\(title)", item: .done(past), startAfter: context.now)))
-        }
-        var groups: [[CalendarEvent]] = []
-        for event in events where event.interval.end > context.now {
-            if let last = groups.last, let end = last.map(\.interval.end).max(), event.interval.start <= end {
-                groups[groups.count - 1].append(event)
+            let id = "event-\(event.interval.start.timeIntervalSinceReferenceDate)-\(title)"
+            if event.interval.end <= context.now {
+                let time = event.interval.start.formatted(context.timeStyle)
+                let done = AgendaItemDataModel.DoneItem(title: title, accessibilityLabel: localized("\(time), \(title), over", locale))
+                entries.append((event.interval.start, 0, TimelineEntry(id: id, item: .done(done), startAfter: context.now)))
             } else {
-                groups.append([event])
+                let time = ([times(of: event, context: context)] + [charge(event.interval.start)].compactMap(\.self)).joined(separator: " · ")
+                let item = AgendaItemDataModel.event(.init(title: title, time: time, colour: event.calendarColour.map(CalendarColour.init)))
+                entries.append((event.interval.start, 3, TimelineEntry(id: id, item: item, startAfter: event.interval.end)))
             }
-        }
-        for group in groups {
-            guard let start = group.first?.interval.start, let end = group.map(\.interval.end).max() else { continue }
-            let (title, detail) = wording.meetings(group)
-            let item = AgendaItemDataModel.event(.init(title: title, time: "\(start.formatted(context.timeStyle)) \(detail)", colour: nil))
-            entries.append((start, 3, TimelineEntry(id: "meetings-\(start.timeIntervalSinceReferenceDate)", item: item, startAfter: end)))
         }
 
         // The rest question where the nap would go, just before its step.
@@ -251,7 +245,7 @@ public struct TodayViewModel {
                     action: Action(id: "accept_rest", parameters: rest) { rest, _ in store.perform { await $0.acceptRest(rest) } }
                 ),
                 dismiss: ButtonDataModel(
-                    title: localized("Close", locale),
+                    title: localized("Dismiss", locale),
                     accessibilityIdentifier: "closeRest",
                     action: Action(id: "dismiss_rest", parameters: rest) { rest, _ in store.perform { await $0.dismissRest(rest) } }
                 )
@@ -285,14 +279,21 @@ public struct TodayViewModel {
             let hasPassed = item.interval.start < context.now && item.id != nowItemID
             var time = item.interval.start.formatted(context.timeStyle)
             if store.flags.showsCharge, let charge = item.charge {
-                time += " · " + (charge / 100).formatted(.percent.precision(.fractionLength(0)).locale(locale))
+                time += " · " + percent(charge, locale: locale)
             }
+            // A later step of a task waits while an earlier one is still planned today.
+            let stepIndex = task.steps.firstIndex { $0.id == step.id } ?? 0
+            let isWaiting = items.contains { other in
+                other.taskID == task.id && (task.steps.firstIndex { $0.id == other.stepID } ?? stepIndex) < stepIndex
+            }
+            let state: AgendaItemDataModel.TaskItem.State =
+                if item.id == nowItemID { .now } else if isWaiting { .waiting } else if wording.isNeglected(task) { .neglected } else { .planned }
             let taskItem = AgendaItemDataModel.TaskItem(
                 title: title,
                 time: hasPassed ? nil : time,
                 reason: wording.reason(for: item, step: step, task: task),
-                colour: .yellow,
-                state: item.id == nowItemID ? .now : wording.isNeglected(task) ? .neglected : .planned,
+                colour: colour(of: task, among: planned.tasks),
+                state: state,
                 check: ButtonDataModel(
                     title: localized("Mark \(title) as done", locale),
                     accessibilityIdentifier: "today-check-\(title)",
@@ -312,15 +313,20 @@ public struct TodayViewModel {
             let entry = TimelineEntry(id: item.stepID.uuidString, item: .task(taskItem), step: item, startAfter: item.interval.end)
             entries.append(hasPassed ? (waiting, 1, entry) : (item.interval.start, 3, entry))
         }
-        // Debug builds: the forecast charge at each waking hour.
+        // Debug builds: the forecast charge every 4 waking hours, where nothing starts in the 4 hours after.
         if store.flags.showsCharge, let forecast = planned.forecast {
             let day = context.calendar.startOfDay(for: context.now)
-            for hour in 0..<24 {
-                guard let date = context.calendar.date(byAdding: .hour, value: hour, to: day), let charge = forecast.charge(at: date) else { continue }
+            let starts = items.map(\.interval.start) + wording.todaysEvents.map(\.interval.start)
+            for hour in stride(from: 0, to: 24, by: 4) {
+                guard
+                    let date = context.calendar.date(byAdding: .hour, value: hour, to: day),
+                    let charge = forecast.charge(at: date),
+                    !starts.contains(where: { DateInterval(start: date, duration: 4 * 3600).contains($0) })
+                else { continue }
                 let minute = Int(date.timeIntervalSince(forecast.start) / 60)
                 guard !(forecast.asleep.indices.contains(minute) && forecast.asleep[minute]) else { continue }
-                let value = (charge / 100).formatted(.percent.precision(.fractionLength(0)).locale(locale))
-                entries.append((date, 3, TimelineEntry(id: "charge-\(hour)", item: .charge(time: date.formatted(context.timeStyle), value: value), startAfter: date)))
+                let item = AgendaItemDataModel.charge(time: date.formatted(context.timeStyle), value: percent(charge, locale: locale))
+                entries.append((date, 3, TimelineEntry(id: "charge-\(hour)", item: item, startAfter: date)))
             }
         }
         if nowItemID == nil {
@@ -331,6 +337,65 @@ public struct TodayViewModel {
         return entries.enumerated()
             .sorted { ($0.element.start, $0.element.order, $0.offset) < ($1.element.start, $1.element.order, $1.offset) }
             .map(\.element.entry)
+    }
+
+    /// Each later day of the week: its meetings and its tasks, each task once with its cadence, in time order.
+    static func nextDays(_ state: TodayState, context: PresentationContext) -> [AgendaDayDataModel] {
+        guard let planned = state.planned, planned.unchecked.isEmpty else { return [] }
+        let locale = context.locale
+        let wording = wording(state, context: context)
+        return planned.week.days.dropFirst().map { day in
+            var rows: [(start: Date, item: AgendaItemDataModel)] = []
+            for event in planned.events where context.calendar.isDate(event.interval.start, inSameDayAs: day.date) {
+                let item = AgendaItemDataModel.event(
+                    .init(title: wording.eventTitle(event), time: times(of: event, context: context), colour: event.calendarColour.map(CalendarColour.init))
+                )
+                rows.append((event.interval.start, item))
+            }
+            var seen: Set<UUID> = []
+            for item in day.plan.items where seen.insert(item.taskID).inserted {
+                guard let task = planned.tasks.first(where: { $0.id == item.taskID }) else { continue }
+                let row = AgendaItemDataModel.TaskItem(
+                    title: task.name,
+                    reason: TaskSummary.cadenceText(for: task, context: context),
+                    colour: colour(of: task, among: planned.tasks)
+                )
+                rows.append((item.interval.start, .task(row)))
+            }
+            let items = rows.enumerated().sorted { ($0.element.start, $0.offset) < ($1.element.start, $1.offset) }.map(\.element.item)
+            return AgendaDayDataModel(
+                id: "day-\(day.date.timeIntervalSinceReferenceDate)",
+                date: agendaDate(day.date, context: context),
+                items: items.isEmpty ? [.nothingPlanned(title: localized("Nothing planned", locale), detail: localized("Rest day", locale))] : items
+            )
+        }
+    }
+
+    static func agendaDate(_ date: Date, context: PresentationContext) -> AgendaDateDataModel {
+        let locale = context.locale
+        let style = Date.FormatStyle(timeZone: context.calendar.timeZone).locale(locale)
+        return AgendaDateDataModel(
+            weekday: date.formatted(style.weekday(.abbreviated)).uppercased(with: locale),
+            day: date.formatted(style.day()),
+            accessibilityLabel: date.formatted(context.dayStyle)
+        )
+    }
+
+    /// A task keeps an area colour by its place in the list.
+    private static func colour(of task: TonyTask, among tasks: [TonyTask]) -> AreaColour {
+        let colours = AreaColour.allCases
+        let index = tasks.sorted { $0.rank < $1.rank }.firstIndex { $0.id == task.id } ?? 0
+        return colours[index % colours.count]
+    }
+
+    /// When an event starts and ends: 10:00 – 10:15.
+    private static func times(of event: CalendarEvent, context: PresentationContext) -> String {
+        "\(event.interval.start.formatted(context.timeStyle)) – \(event.interval.end.formatted(context.timeStyle))"
+    }
+
+    /// Debug builds: a forecast charge, in %.
+    private static func percent(_ charge: Double, locale: Locale) -> String {
+        (charge / 100).formatted(.percent.precision(.fractionLength(0)).locale(locale))
     }
 
     /// Yesterday's tasks to tick before today is planned; nil once there are none.
@@ -497,5 +562,11 @@ public struct TodayViewModel {
 
     private static func wording(_ state: TodayState, context: PresentationContext) -> TodayWording {
         TodayWording(planned: state.planned, userName: state.userName, context: context)
+    }
+}
+
+extension CalendarColour {
+    init(_ colour: CalendarEvent.Colour) {
+        self.init(red: colour.red, green: colour.green, blue: colour.blue)
     }
 }

@@ -193,7 +193,8 @@ private func morningMeetings() throws -> [CalendarEvent] {
 
     // Both fit before work: at a good charge, tasks keep their length.
     #expect(morningItems.map(\.time) == ["8:00", "8:30"])
-    #expect(morningItems.map(\.state) == [.now, .planned])
+    // Never done since they were added, both are overdue.
+    #expect(morningItems.map(\.state) == [.now, .neglected])
     #expect(morningMeetings == ["10:00 – 10:20 Daily scrum", "10:20 – 10:40 Weekly sync", "10:40 – 11:00 Design review"])
     // The morning's tasks, not done, wait without a time after the meetings that are over, just before now.
     #expect(afternoon.taskItems.map(\.title) == ["Plants", "Vacuum"])
@@ -215,7 +216,7 @@ private func morningMeetings() throws -> [CalendarEvent] {
 
     #expect(viewModel.taskItems.map(\.title) == ["Plants", "Vacuum"])
     #expect(viewModel.taskItems.map(\.time) == [nil, "8:30"])
-    #expect(viewModel.taskItems.map(\.state) == [.planned, .now])
+    #expect(viewModel.taskItems.map(\.state) == [.neglected, .now])
     #expect(viewModel.timeline.map(\.id) == viewModel.taskItemIDs)
 }
 
@@ -896,16 +897,16 @@ extension AgendaItemDataModel {
 @Test func nextDaysShowTheirMeetingsInTimeOrderAndTodaysBriefingCountsOnlyTodays() async throws {
     let plants = try Sample.task(1, "Plants")
     let blue = CalendarEvent.Colour(red: 0.1, green: 0.7, blue: 0.97)
-    let early = CalendarEvent(interval: DateInterval(start: try Sample.november(15, hour: 7), duration: 1800), title: "Early call", calendarColour: blue)
-    let late = CalendarEvent(interval: DateInterval(start: try Sample.november(15, hour: 21), duration: 1800), title: "Late call")
+    let early = CalendarEvent(interval: DateInterval(start: try Sample.november(14, hour: 7), duration: 1800), title: "Early call", calendarColour: blue)
+    let late = CalendarEvent(interval: DateInterval(start: try Sample.november(14, hour: 21), duration: 1800), title: "Late call")
     let day = try Day(hour: 8, tasks: [plants], meetings: [late, early])
     try await day.repository.save(try Sample.done(plants, day: 9))
 
     let viewModel = await day.open()
-    let sunday = try #require(viewModel.nextDays.first { $0.date.weekday == "SUN" })
+    let saturday = try #require(viewModel.nextDays.first { $0.date.weekday == "SAT" })
 
-    #expect(sunday.items.compactMap(\.summary) == ["Early call · 7:00 – 7:30", "Plants · Every 5 days after last time", "Late call · 21:00 – 21:30"])
-    let colours = sunday.items.map { item -> CalendarColour? in
+    #expect(saturday.items.compactMap(\.summary) == ["Early call · 7:00 – 7:30", "Plants · Every 5 days after last time", "Late call · 21:00 – 21:30"])
+    let colours = saturday.items.map { item -> CalendarColour? in
         if case .event(let event) = item { event.colour } else { nil }
     }
     #expect(colours == [CalendarColour(red: 0.1, green: 0.7, blue: 0.97), nil, nil])
@@ -1294,7 +1295,7 @@ private func tiredDayOff(language: String = "en_GB") async throws -> Day {
     try #require(viewModel.taskItems.first?.moveLater).action.execute()
     await day.store.settle()
 
-    #expect(viewModel.taskItems.first?.state == .planned)
+    #expect(viewModel.taskItems.first?.state == .neglected)
     #expect(viewModel.taskItems.first?.time == "8:30")
     #expect(before == .now)
 }
