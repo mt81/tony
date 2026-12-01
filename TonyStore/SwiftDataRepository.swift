@@ -159,6 +159,11 @@ public actor SwiftDataRepository: Repository {
         try modelContext.save()
     }
 
+    public func deleteNight(on day: Date) throws {
+        try modelContext.delete(model: NightRecord.self, where: #Predicate { $0.day == day })
+        try modelContext.save()
+    }
+
     public func workoutDays() throws -> [WorkoutDay] {
         try modelContext.fetch(FetchDescriptor<WorkoutDayRecord>(sortBy: [SortDescriptor(\.day)]))
             .map { try JSONDecoder().decode(WorkoutDay.self, from: $0.json) }

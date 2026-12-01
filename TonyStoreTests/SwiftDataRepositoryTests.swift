@@ -204,6 +204,20 @@ private func repository(with names: [String]) async throws -> (SwiftDataReposito
     #expect(try await repository.nights() == [shorter, nextNight])
 }
 
+@Test func deletingANightRemovesOnlyThatDay() async throws {
+    let repository = try SwiftDataRepository.inMemory()
+    let first = Night(day: referenceDate, interval: DateInterval(start: referenceDate, duration: 3600), minutesAsleep: 60, awakenings: 0, source: .sleepTracker)
+    var second = first
+    second.day = referenceDate.addingTimeInterval(86_400)
+    try await repository.save(first)
+    try await repository.save(second)
+
+    try await repository.deleteNight(on: first.day)
+    try await repository.deleteNight(on: first.day.addingTimeInterval(7 * 86_400))
+
+    #expect(try await repository.nights() == [second])
+}
+
 @Test func aDayOfWorkoutsComesBackAsSavedAndTheSameDayReplacesIt() async throws {
     let repository = try SwiftDataRepository.inMemory()
     let run = Workout(interval: DateInterval(start: referenceDate.addingTimeInterval(7 * 3600), duration: 3600), intensity: .vigorous)

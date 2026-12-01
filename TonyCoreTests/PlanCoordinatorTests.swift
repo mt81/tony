@@ -74,11 +74,13 @@ private actor InMemoryRepository: Repository {
     private(set) var storedWorkoutDays: [WorkoutDay] = []
 
     func setNights(_ nights: [Night]) { storedNights = nights }
+    func setWorkoutDays(_ days: [WorkoutDay]) { storedWorkoutDays = days }
     func nights() -> [Night] { storedNights }
     func save(_ night: Night) {
         storedNights.removeAll { $0.day == night.day }
         storedNights.append(night)
     }
+    func deleteNight(on day: Date) { storedNights.removeAll { $0.day == day } }
     func workoutDays() -> [WorkoutDay] { storedWorkoutDays }
     func save(_ workoutDay: WorkoutDay) {
         storedWorkoutDays.removeAll { $0.day == workoutDay.day }
@@ -86,23 +88,25 @@ private actor InMemoryRepository: Repository {
     }
 }
 
-/// Gives fixed samples, or fails like Health on a locked iPhone; keeps the intervals it was asked for.
+/// Gives fixed samples, or fails like Health on a locked iPhone, or is unavailable; keeps the intervals it was asked for.
 private final class FakeHealthSource: HealthSource {
     private let given: HealthSamples
     private let fails: Bool
+    private let isAvailable: Bool
     private let asked = Mutex<[DateInterval]>([])
 
-    init(samples: HealthSamples = HealthSamples(), fails: Bool = false) {
+    init(samples: HealthSamples = HealthSamples(), fails: Bool = false, isAvailable: Bool = true) {
         given = samples
         self.fails = fails
+        self.isAvailable = isAvailable
     }
 
     var intervals: [DateInterval] { asked.withLock { $0 } }
 
-    func samples(in interval: DateInterval) throws -> HealthSamples {
+    func reading(in interval: DateInterval) throws -> HealthReading {
         asked.withLock { $0.append(interval) }
         if fails { throw CocoaError(.fileReadNoPermission) }
-        return given
+        return isAvailable ? .samples(given) : .unavailable
     }
 }
 
@@ -1067,6 +1071,45 @@ private func isAsleep(atHour hour: Int, in setup: Setup) async throws -> Bool {
     #expect(try await isAsleep(atHour: 1, in: setup) == false)
     #expect(try await isAsleep(atHour: 3, in: setup))
     #expect(await setup.repository.storedNights == [kept])
+}
+
+@Test func whenHealthIsUnavailableTheNightsAndWorkoutsKeptBeforeStay() async throws {
+    let setup = try Setup(health: FakeHealthSource(isAvailable: false))
+    let night = Night(
+        day: try Fixtures.november(7),
+        interval: DateInterval(start: try Fixtures.november(7, hour: 2), end: try Fixtures.november(7, hour: 6)),
+        minutesAsleep: 240,
+        awakenings: 0,
+        source: .sleepTracker
+    )
+    let workouts = WorkoutDay(day: try Fixtures.november(6), workouts: [Workout(interval: DateInterval(start: try Fixtures.november(6, hour: 18), duration: 3600), intensity: .vigorous)])
+    await setup.repository.setNights([night])
+    await setup.repository.setWorkoutDays([workouts])
+
+    await setup.coordinator.start()
+
+    #expect(await setup.repository.storedNights == [night])
+    #expect(await setup.repository.storedWorkoutDays == [workouts])
+}
+
+@Test func aReadWithoutSleepOrWorkoutsForADayReplacesTheNightAndWorkoutsKeptBefore() async throws {
+    let setup = try Setup(health: FakeHealthSource())
+    let night = Night(
+        day: try Fixtures.november(7),
+        interval: DateInterval(start: try Fixtures.november(7, hour: 2), end: try Fixtures.november(7, hour: 6)),
+        minutesAsleep: 240,
+        awakenings: 0,
+        source: .sleepTracker
+    )
+    let workouts = WorkoutDay(day: try Fixtures.november(6), workouts: [Workout(interval: DateInterval(start: try Fixtures.november(6, hour: 18), duration: 3600), intensity: .vigorous)])
+    await setup.repository.setNights([night])
+    await setup.repository.setWorkoutDays([workouts])
+
+    await setup.coordinator.start()
+
+    #expect(await setup.repository.storedNights.isEmpty)
+    #expect(await setup.repository.storedWorkoutDays.first { $0.day == workouts.day }?.workouts == [])
+    #expect(try await isAsleep(atHour: 1, in: setup))
 }
 
 @Test func thePlanCheckHasALinePerNightWithItsSourceTimesAwakeningsAndHeartRate() async throws {

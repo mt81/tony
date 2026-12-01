@@ -130,6 +130,7 @@ actor FakeRepository: Repository {
         storedNights.removeAll { $0.day == night.day }
         storedNights.append(night)
     }
+    func deleteNight(on day: Date) { storedNights.removeAll { $0.day == day } }
     func workoutDays() -> [WorkoutDay] { storedWorkoutDays }
     func save(_ workoutDay: WorkoutDay) {
         storedWorkoutDays.removeAll { $0.day == workoutDay.day }
@@ -170,7 +171,7 @@ struct FakeCalendarSource: CalendarSource {
 struct FakeHealthSource: HealthSource {
     var samples = HealthSamples()
 
-    func samples(in interval: DateInterval) -> HealthSamples { samples }
+    func reading(in interval: DateInterval) -> HealthReading { .samples(samples) }
 }
 
 /// Always gives the same forecast; none by default.

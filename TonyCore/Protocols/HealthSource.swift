@@ -5,7 +5,13 @@ import MemberwiseInit
 /// `PermissionProvider`. Health never says whether reading was refused: then every read is just empty.
 public protocol HealthSource: Sendable {
     /// The samples that touch the interval. Throws when Health cannot be read, as while the iPhone is locked.
-    func samples(in interval: DateInterval) async throws -> HealthSamples
+    func reading(in interval: DateInterval) async throws -> HealthReading
+}
+
+public enum HealthReading: Sendable, Hashable {
+    /// Health is not on this device, or the user was not asked yet: what was kept before still holds.
+    case unavailable
+    case samples(HealthSamples)
 }
 
 /// Samples as Health gives them, from every source. Tony keeps none of them, only the totals it makes from them.

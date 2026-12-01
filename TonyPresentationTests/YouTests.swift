@@ -275,6 +275,23 @@ private func time(_ hour: Int, _ minute: Int = 0) throws -> Date {
     #expect(french.text == "Tony lit les données Santé que tu as autorisées. Tu peux changer ça dans Réglages › Confidentialité et sécurité › Santé.")
 }
 
+@MainActor
+@Test func whenHealthIsOffYouSaysSoAndOpensSettingsWithoutTheSheet() async throws {
+    let health = FakePermissionProvider(.health, status: .denied)
+    let you = try You(health: health)
+
+    let card = try await you.open().health
+    let french = try you.viewModel(language: "fr").health
+    try await card.allow?.action.execute()
+
+    #expect(card.text == "Health access is off. Turn it on in Settings so Tony can read your sleep and workouts.")
+    #expect(card.allow?.title == "Open Settings")
+    #expect(french.text == "L’accès à Santé est désactivé. Active-le dans Réglages pour que Tony lise ton sommeil et tes entraînements.")
+    #expect(french.allow?.title == "Ouvrir Réglages")
+    #expect(await health.requestCount == 0)
+    #expect(you.permissions.state.isAsking == false)
+}
+
 // MARK: Equality
 
 @MainActor

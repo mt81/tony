@@ -31,6 +31,8 @@ public protocol Repository: Sendable {
     func nights() async throws -> [Night]
     /// Replaces the night of the same day, or adds it.
     func save(_ night: Night) async throws
+    /// Removes the night of the day, if any.
+    func deleteNight(on day: Date) async throws
 
     /// Every day of workouts kept from Health, oldest first.
     func workoutDays() async throws -> [WorkoutDay]

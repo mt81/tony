@@ -37,6 +37,7 @@ actor PreviewRepository: Repository {
     func save(_ plan: SavedPlan) { storedPlan = plan }
     func nights() -> [Night] { [] }
     func save(_ night: Night) {}
+    func deleteNight(on day: Date) {}
     func workoutDays() -> [WorkoutDay] { [] }
     func save(_ workoutDay: WorkoutDay) {}
 }
@@ -51,7 +52,7 @@ struct PreviewCalendarSource: CalendarSource {
 
 /// No Health data, as when reading is refused. Previews only.
 struct PreviewHealthSource: HealthSource {
-    func samples(in interval: DateInterval) -> HealthSamples { HealthSamples() }
+    func reading(in interval: DateInterval) -> HealthReading { .unavailable }
 }
 
 /// No forecast, as when the weather cannot be read. Previews only.

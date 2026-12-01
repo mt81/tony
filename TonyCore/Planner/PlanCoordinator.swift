@@ -394,7 +394,7 @@ public actor PlanCoordinator {
         // A night that ends on the first day starts the evening before.
         guard
             let readStart = calendar.date(byAdding: .day, value: -1, to: start),
-            let samples = try? await healthSource.samples(in: DateInterval(start: readStart, end: max(end, readStart)))
+            case .samples(let samples)? = try? await healthSource.reading(in: DateInterval(start: readStart, end: max(end, readStart)))
         else {
             return
         }
