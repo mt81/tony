@@ -105,14 +105,28 @@ extension TodayViewModel {
 
     /// The timeline in order: a task by its title, a question as "?", meetings as "meetings", now as "now".
     fileprivate var outline: [String] {
-        timeline.compactMap { entry in
-            switch entry.item {
-            case .task(let item, _): item.title
-            case .question: "?"
-            case .meetings: "meetings"
-            case .now: "now"
-            default: nil
-            }
+        timeline.compactMap(Self.outlineName)
+    }
+
+    /// The index in the timeline of the entry the outline names so.
+    fileprivate func outlineIndex(of name: String) -> Int? {
+        timeline.firstIndex { Self.outlineName(of: $0) == name }
+    }
+
+    /// Drags the task in the list to just below the entry the outline names `other`.
+    fileprivate func move(_ name: String, below other: String) throws {
+        let source = try #require(outlineIndex(of: name))
+        let above = try #require(outlineIndex(of: other))
+        move.execute(Move(source: [source], destination: above + 1))
+    }
+
+    private static func outlineName(of entry: TimelineEntry) -> String? {
+        switch entry.item {
+        case .task(let item, _): item.title
+        case .question: "?"
+        case .meetings: "meetings"
+        case .now: "now"
+        default: nil
         }
     }
 
@@ -1131,7 +1145,6 @@ private func tiredDayOff(language: String = "en_GB") async throws -> Day {
     let french = day.viewModel(language: "fr_FR")
 
     let item = try #require(english.taskItems.first)
-    #expect(item.dragID == (try day.items()[0].stepID.uuidString))
     #expect(item.moveEarlier?.title == "Move earlier")
     #expect(item.moveLater?.title == "Move later")
     #expect(french.taskItems.first?.moveEarlier?.title == "Déplacer plus tôt")
@@ -1139,17 +1152,53 @@ private func tiredDayOff(language: String = "en_GB") async throws -> Day {
 }
 
 @MainActor
-@Test func droppingATaskOnAnEntryStartsItRightAfterThatEntry() async throws {
+@Test func onlyTasksCanBeMoved() async throws {
     let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants"), try Sample.task(2, "Vacuum")], meetings: try morningMeetings())
     let viewModel = await day.open()
-    let plants = try #require(try day.items().first { $0.taskID == (try Sample.identifier(1)) })
-    let meetings = try #require(viewModel.timeline.first { if case .meetings = $0.item { true } else { false } })
 
-    try #require(meetings.dropAfter).action.execute(plants.stepID.uuidString)
+    #expect(viewModel.timeline.filter(\.isMovable).map(\.id) == viewModel.taskItemIDs)
+    #expect(viewModel.timeline.contains { !$0.isMovable })
+}
+
+@MainActor
+@Test func movingATaskDownStartsItRightAfterTheEntryAboveIt() async throws {
+    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants"), try Sample.task(2, "Vacuum")], meetings: try morningMeetings())
+    let viewModel = await day.open()
+
+    try viewModel.move("Plants", below: "meetings")
     await day.store.settle()
 
     #expect(viewModel.taskItems.first { $0.title == "Plants" }?.time == "11:00")
     #expect(viewModel.outline.firstIndex(of: "Plants") == (viewModel.outline.firstIndex(of: "meetings") ?? 0) + 1)
+}
+
+@MainActor
+@Test func movingATaskUpStartsItRightAfterTheEntryAboveIt() async throws {
+    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants"), try Sample.task(2, "Vacuum")], meetings: try morningMeetings())
+    let viewModel = await day.open()
+    try viewModel.move("Plants", below: "meetings")
+    await day.store.settle()
+    let vacuumEnd = try #require(try day.items().first { $0.taskID == (try Sample.identifier(2)) }).interval.end
+
+    try viewModel.move("Plants", below: "Vacuum")
+    await day.store.settle()
+
+    #expect(viewModel.taskItems.first { $0.title == "Plants" }?.time == vacuumEnd.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: Locale(identifier: "en_GB"), timeZone: Sample.calendar.timeZone)))
+    #expect(viewModel.outline.firstIndex(of: "Plants") == (viewModel.outline.firstIndex(of: "Vacuum") ?? 0) + 1)
+}
+
+@MainActor
+@Test func movingATaskToTheTopStartsItNow() async throws {
+    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")], meetings: try morningMeetings())
+    let viewModel = await day.open()
+    try viewModel.move("Plants", below: "meetings")
+    await day.store.settle()
+
+    let source = try #require(viewModel.outlineIndex(of: "Plants"))
+    viewModel.move.execute(Move(source: [source], destination: 0))
+    await day.store.settle()
+
+    #expect(viewModel.taskItems.first?.now == "8:00 · a good moment to start")
 }
 
 @MainActor

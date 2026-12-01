@@ -7,12 +7,14 @@ import TonyUIModels
 /// Each value comes from a reducer that takes the whole state, so a view redraws only when what it reads changes.
 @MainActor
 public struct TodayViewModel {
-    @MemberwiseInit(.public)
+    @MemberwiseInit
     public struct TimelineEntry: Identifiable, Equatable {
         public var id: String
         public var item: TimelineItemDataModel
-        /// A task dropped here starts right after this entry.
-        public var dropAfter: DropDataModel? = nil
+        /// Only tasks move.
+        public var isMovable: Bool = false
+        /// When a task moved just below this entry starts; nil keeps it where it is.
+        var startAfter: Date? = nil
     }
 
     @MemberwiseInit(.public)
@@ -46,6 +48,8 @@ public struct TodayViewModel {
     public var yesterday: YesterdayCardDataModel? { Self.yesterday(store.state, context: context, store: store) }
     public var timelineTitle: String { localized("Your day", context.locale) }
     public var timeline: [TimelineEntry] { Self.timeline(store.state, context: context, store: store) }
+    /// A task dragged in the timeline starts right after the entry above its new place, or now at the top.
+    public var move: any Executable<Move> { Action(id: "move_in_timeline") { _ in } }
     public var nextDaysTitle: String { localized("Next days", context.locale) }
     /// The 6 days after today, each with its tasks; empty while yesterday's list waits.
     public var nextDays: [TimelineEntry] { Self.nextDays(store.state, context: context) }
@@ -196,7 +200,7 @@ public struct TodayViewModel {
             let time = completion.date.formatted(context.timeStyle)
             let title = wording.title(of: step, in: task)
             let past = TimelineItemDataModel.PastItem(time: time, title: title, accessibilityLabel: localized("\(time), \(title), done", locale))
-            entries.append((completion.date, 0, TimelineEntry(id: "done-\(completion.id.uuidString)", item: .past(past), dropAfter: drop(at: context.now, store: store))))
+            entries.append((completion.date, 0, TimelineEntry(id: "done-\(completion.id.uuidString)", item: .past(past), startAfter: context.now)))
         }
 
         // Meetings over, one by one; meetings to come, those in a row together.
@@ -205,7 +209,7 @@ public struct TodayViewModel {
             let time = event.interval.start.formatted(context.timeStyle)
             let title = wording.eventTitle(event)
             let past = TimelineItemDataModel.PastItem(time: time, title: title, accessibilityLabel: localized("\(time), \(title), over", locale))
-            entries.append((event.interval.start, 0, TimelineEntry(id: "event-\(event.interval.start.timeIntervalSinceReferenceDate)-\(title)", item: .past(past), dropAfter: drop(at: context.now, store: store))))
+            entries.append((event.interval.start, 0, TimelineEntry(id: "event-\(event.interval.start.timeIntervalSinceReferenceDate)-\(title)", item: .past(past), startAfter: context.now)))
         }
         var groups: [[CalendarEvent]] = []
         for event in events where event.interval.end > context.now {
@@ -219,7 +223,7 @@ public struct TodayViewModel {
             guard let start = group.first?.interval.start, let end = group.map(\.interval.end).max() else { continue }
             let (title, detail) = wording.meetings(group)
             let item = TimelineItemDataModel.meetings(time: start.formatted(context.timeStyle), title: title, detail: detail)
-            entries.append((start, 3, TimelineEntry(id: "meetings-\(start.timeIntervalSinceReferenceDate)", item: item, dropAfter: drop(at: end, store: store))))
+            entries.append((start, 3, TimelineEntry(id: "meetings-\(start.timeIntervalSinceReferenceDate)", item: item, startAfter: end)))
         }
 
         // The rest question where the nap would go, just before its step.
@@ -243,7 +247,7 @@ public struct TodayViewModel {
                     action: Action(id: "dismiss_rest", parameters: rest) { rest, _ in store.perform { await $0.dismissRest(rest) } }
                 )
             )
-            let entry = TimelineEntry(id: "rest-\(rest.beforeStepID.uuidString)", item: .question(question), dropAfter: drop(at: rest.interval.end, store: store))
+            let entry = TimelineEntry(id: "rest-\(rest.beforeStepID.uuidString)", item: .question(question), startAfter: rest.interval.end)
             entries.append((rest.interval.start, 3, entry))
         }
 
@@ -298,7 +302,7 @@ public struct TodayViewModel {
                     action: Action(id: "move_later", parameters: item) { item, _ in store.perform { await $0.moveLater(item) } }
                 )
             )
-            let entry = TimelineEntry(id: item.stepID.uuidString, item: .task(taskItem, isLast: false), dropAfter: drop(at: item.interval.end, store: store))
+            let entry = TimelineEntry(id: item.stepID.uuidString, item: .task(taskItem, isLast: false), startAfter: item.interval.end)
             entries.append(hasPassed ? (waiting, 1, entry) : (item.interval.start, 3, entry))
         }
         // Debug builds: the forecast charge at each waking hour.
@@ -313,7 +317,7 @@ public struct TodayViewModel {
             }
         }
         if nowItemID == nil {
-            entries.append((context.now, 2, TimelineEntry(id: "now", item: .now(text: localized("Now", locale)), dropAfter: drop(at: context.now, store: store))))
+            entries.append((context.now, 2, TimelineEntry(id: "now", item: .now(text: localized("Now", locale)), startAfter: context.now)))
         }
 
         // Ties keep the order added in: the waiting tasks stay in their planned order.
