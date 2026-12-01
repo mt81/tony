@@ -17,10 +17,8 @@ public struct EnergyActivity: Codable, Sendable, Hashable {
         case work
         /// The trip to or from the office; it costs its drain when it starts.
         case commute
-        /// An active step of a task.
+        /// A step of a task.
         case task(Effort)
-        /// A step that runs on its own, like a washing machine.
-        case backgroundTask
         case workout(WorkoutIntensity)
         /// A walk recharges when it ends.
         case walk

@@ -6,7 +6,7 @@ import Testing
 private func request(
     items: [BriefingRequest.Item] = [
         .init(time: "08:00", title: "Plants"),
-        .init(time: "12:30", title: "Laundry · Wash"),
+        .init(time: "12:30", title: "Laundry · Load"),
         .init(time: "18:00", title: "Gym"),
     ],
     otherTaskNames: [String] = ["Vacuum", "Passport"]
@@ -91,7 +91,7 @@ func aBriefingMayOnlyNameWhatIsInThePlan(_ briefingCase: BriefingCase) {
     #expect(request().prompt() == """
         Tuesday 10 November
         08:00 Plants
-        12:30 Laundry · Wash
+        12:30 Laundry · Load
         18:00 Gym
         Busy from 10:00 to 11:00
         """)
@@ -100,7 +100,7 @@ func aBriefingMayOnlyNameWhatIsInThePlan(_ briefingCase: BriefingCase) {
 @Test func overTheBudgetTheLastTasksGo() {
     let twoTasks = request().prompt(characterBudget: 80)
 
-    #expect(twoTasks == "Tuesday 10 November\n08:00 Plants\n12:30 Laundry · Wash\nBusy from 10:00 to 11:00")
+    #expect(twoTasks == "Tuesday 10 November\n08:00 Plants\n12:30 Laundry · Load\nBusy from 10:00 to 11:00")
     #expect(request().prompt().count <= BriefingRequest.characterBudget)
 }
 

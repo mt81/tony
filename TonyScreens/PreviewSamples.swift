@@ -80,6 +80,10 @@ enum PreviewSamples {
         )
     }
 
+    static func wait(minutes: Int) -> SubtaskRowDataModel {
+        .wait(WaitDataModel(id: UUID(), title: "Wait", systemImage: "hourglass", duration: picker("Duration", ["30 min", "45 min", "60 min"], selected: "\(minutes) min")))
+    }
+
     static var taskComposer: TaskEditorDataModel {
         TaskEditorDataModel(
             id: UUID(),
@@ -132,8 +136,15 @@ enum PreviewSamples {
                 ),
                 subtasks: SubtasksSectionDataModel(
                     header: "Sub tasks",
-                    rows: [subtask("Load the washing machine", minutes: 10), subtask("Hang to dry", minutes: 15), subtask("Fold", minutes: 15)].map { .subtask($0) },
+                    rows: [
+                        .subtask(subtask("Load the washing machine", minutes: 10)),
+                        wait(minutes: 45),
+                        .subtask(subtask("Move to the dryer", minutes: 5)),
+                        wait(minutes: 60),
+                        .subtask(subtask("Fold", minutes: 15)),
+                    ],
                     add: ButtonDataModel(title: "Add a sub task", systemImage: "plus", action: noAction),
+                    addWait: ButtonDataModel(title: "Add a wait", systemImage: "plus", action: noAction),
                     canDelete: true,
                     move: Action(id: "preview") { _ in },
                     delete: Action(id: "preview") { _ in }

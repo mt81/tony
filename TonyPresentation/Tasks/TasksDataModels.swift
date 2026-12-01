@@ -168,6 +168,7 @@ public struct WaitDataModel: Identifiable, Equatable {
     /// The sub task the wait comes after.
     public var id: UUID
     public var title: String
+    public var systemImage: String
     public var duration: PickerDataModel
 }
 

@@ -56,6 +56,8 @@ struct FoundationModelsLanguageService: LanguageService {
         var name: String
         @Guide(description: "How many minutes the step takes", .range(5...480))
         var minutes: Int
+        @Guide(description: "How many minutes to wait after the step while something runs on its own, like a washing machine, before the next step; 0 otherwise", .range(0...720))
+        var waitMinutesAfter: Int
     }
 
     @Generable
@@ -107,7 +109,9 @@ struct FoundationModelsLanguageService: LanguageService {
             cadence: cadence,
             scheduleStart: output.countedFrom == "fixedSchedule" ? Self.day(month: output.scheduleMonth, day: output.scheduleDay) ?? DateComponents() : nil,
             requirements: requirements,
-            subtasks: output.subtasks.map { StepTemplate(name: $0.name, mode: .active, duration: TimeInterval($0.minutes * 60)) },
+            subtasks: output.subtasks.map {
+                StepTemplate(name: $0.name, duration: TimeInterval($0.minutes * 60), minimumGapToNextStep: TimeInterval($0.waitMinutesAfter * 60))
+            },
             deadline: Self.day(month: output.deadlineMonth, day: output.deadlineDay),
             effort: EffortReading(
                 physical: Effort.Physical(rawValue: output.physicalEffort),

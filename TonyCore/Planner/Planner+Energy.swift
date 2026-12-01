@@ -103,7 +103,7 @@ extension Planner {
         if task.kind == .rest {
             return .nap
         }
-        return step.mode == .background ? .backgroundTask : .task(task.effort(of: step))
+        return .task(task.effort(of: step))
     }
 
     static func activity(of item: DayPlan.Item, in tasks: [TonyTask]) -> EnergyActivity? {
@@ -111,7 +111,7 @@ extension Planner {
         return EnergyActivity(kind: activityKind(of: step, in: task), interval: item.interval)
     }
 
-    /// Before the first active step that would drop the charge below the floor, a nap when it ends the day with more charge
+    /// Before the first step that would drop the charge below the floor, a nap when it ends the day with more charge
     /// than going on: the step then starts groggier but with more in the reservoir.
     static func restProposal(
         items: [DayPlan.Item],
@@ -130,7 +130,6 @@ extension Planner {
             guard
                 let task = tasks.first(where: { $0.id == item.taskID }),
                 let step = task.steps.first(where: { $0.id == item.stepID }),
-                step.mode == .active,
                 (final.lowestCharge(in: item.interval) ?? 100) < configuration.minimumChargePercent
             else {
                 continue
@@ -138,7 +137,7 @@ extension Planner {
             let nap = DateInterval(start: item.interval.start.addingTimeInterval(-length), duration: length)
             let isFree = nap.start >= from
                 && context.blocks.filter { $0.interval.overlaps(nap) }.allSatisfy { $0.availability == .free }
-                && !items.contains { $0.stepID != item.stepID && $0.interval.overlaps(nap) && isActive($0, in: tasks) }
+                && !items.contains { $0.stepID != item.stepID && $0.interval.overlaps(nap) }
             guard isFree else { return nil }
 
             // Every planned step as it is, but this one at the speed it would have after the nap.

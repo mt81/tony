@@ -239,7 +239,7 @@ private struct Load {
                 for minute in range(activity.interval) {
                     asleep[minute] = true
                 }
-            case .meeting, .backgroundTask:
+            case .meeting:
                 break
             }
         }

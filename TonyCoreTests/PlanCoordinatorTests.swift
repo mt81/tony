@@ -872,7 +872,7 @@ private func tiredSaturday() async throws -> (setup: Setup, taxReturn: TonyTask)
 
 // MARK: Moving
 
-/// Strip the bed, then make it an hour later: two active steps of 15 minutes.
+/// Strip the bed, then make it an hour later: two steps of 15 minutes.
 private func bedSheets() throws -> TonyTask {
     try Fixtures.task(7, "Bed sheets", rank: 2, steps: [
         Step(id: try Fixtures.identifier(701), name: "Strip the bed", duration: 15 * 60, minimumGapToNextStep: 60 * 60),

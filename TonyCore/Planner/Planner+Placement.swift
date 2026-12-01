@@ -19,8 +19,7 @@ extension Planner {
         var cursor = now
         for step in task.steps {
             if let done = completions.last(where: { $0.stepID == step.id && $0.outcome == .done }) {
-                let runsOnItsOwn = step.mode == .background ? step.duration : 0
-                cursor = max(cursor, done.date.addingTimeInterval(runsOnItsOwn + step.minimumGapToNextStep))
+                cursor = max(cursor, done.date.addingTimeInterval(step.minimumGapToNextStep))
                 continue
             }
             guard remainingIDs.contains(step.id) else { continue }
@@ -29,8 +28,7 @@ extension Planner {
             let placed = slots(for: step, of: task, in: remainingContext, conditions: context.conditions, occupied: occupied)
                 .compactMap { slot -> DateInterval? in
                     let start = max(slot.start, notBefore)
-                    let duration = step.mode == .active ? stretched(step.duration, atCharge: forecast.charge(at: start), configuration) : step.duration
-                    let interval = DateInterval(start: start, duration: duration)
+                    let interval = DateInterval(start: start, duration: stretched(step.duration, atCharge: forecast.charge(at: start), configuration))
                     return interval.end <= slot.end ? interval : nil
                 }
                 .min { $0.start < $1.start }
@@ -49,18 +47,11 @@ extension Planner {
             .map(\.interval.end)
     }
 
-    /// Where the step can go: the free time of the blocks that meet its requirements, blocks next to each other in the same
-    /// window joined (the lunch break does not stop a washing machine), less the other active steps for an active one.
+    /// Where the step can go: the free time of the blocks that meet its requirements, less the steps already placed.
     private static func slots(for step: Step, of task: TonyTask, in context: DayContext, conditions: DayConditions, occupied: [DateInterval]) -> [DateInterval] {
-        let fitting = context.blocks.filter { fits(step, of: task, in: $0, conditions: conditions, minimumDuration: 0) }
-        let joined = fitting.reduce(into: [(interval: DateInterval, window: Window)]()) { slots, block in
-            if let last = slots.last, last.window == block.window, last.interval.end == block.interval.start {
-                slots[slots.count - 1].interval = DateInterval(start: last.interval.start, end: block.interval.end)
-            } else {
-                slots.append((block.interval, block.window))
-            }
-        }
-        return joined.flatMap { step.mode == .active ? $0.interval.subtracting(occupied) : [$0.interval] }
+        context.blocks
+            .filter { fits(step, of: task, in: $0, conditions: conditions, minimumDuration: 0) }
+            .flatMap { $0.interval.subtracting(occupied) }
     }
 
     private static func reason(for step: Step, of task: TonyTask, at interval: DateInterval, in context: DayContext) -> DayPlan.Reason {

@@ -17,13 +17,12 @@ public struct TaskTemplate: Codable, Sendable, Hashable {
 @MemberwiseInit(.public)
 public struct StepTemplate: Codable, Sendable, Hashable {
     public var name: String
-    public var mode: Step.Mode = .active
     public var duration: TimeInterval
     public var minimumGapToNextStep: TimeInterval = 0
     /// Nil when the step is as hard as its task.
     public var effort: Effort? = nil
 
     public func step(id: UUID) -> Step {
-        Step(id: id, name: name, mode: mode, duration: duration, minimumGapToNextStep: minimumGapToNextStep, effort: effort)
+        Step(id: id, name: name, duration: duration, minimumGapToNextStep: minimumGapToNextStep, effort: effort)
     }
 }

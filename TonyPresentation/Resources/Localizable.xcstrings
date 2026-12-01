@@ -436,6 +436,22 @@
         }
       }
     },
+    "Add a wait" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a wait"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter une attente"
+          }
+        }
+      }
+    },
     "Add an existing task" : {
       "localizations" : {
         "en" : {
@@ -3338,6 +3354,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lever à %1$@, coucher à %2$@"
+          }
+        }
+      }
+    },
+    "Wait" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wait"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attente"
           }
         }
       }
