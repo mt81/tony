@@ -20,7 +20,9 @@ public struct AgendaItem: View {
             row(title: event.title, meta: event.time) {
                 bar(event.colour.map { Color(red: $0.red, green: $0.green, blue: $0.blue) } ?? TonyColor.line)
             }
+            .opacity(event.isOver ? TonyOpacity.dimmed : 1)
             .accessibilityElement(children: .combine)
+            .accessibilityLabel(ifPresent: event.accessibilityLabel)
         case .done(let item):
             HStack(spacing: TonySpacing.medium) {
                 CheckMarker(isChecked: true, diameter: TonySize.agendaCheckbox)
@@ -82,7 +84,7 @@ public struct AgendaItem: View {
             }
         }
         .padding(.vertical, item.state == .waiting ? TonySpacing.small : 0)
-        .opacity(item.state == .waiting ? TonyOpacity.waiting : 1)
+        .opacity(item.state == .waiting ? TonyOpacity.dimmed : 1)
         .overlay(alignment: .topLeading) {
             if item.state == .now {
                 NowLine()
@@ -181,7 +183,15 @@ enum AgendaSamples {
     static let check = ButtonDataModel(title: "Mark as done", action: Action(id: "preview") { _ in })
 
     static let today: [AgendaItemDataModel] = [
-        .done(.init(title: "Sync with the Paris team", accessibilityLabel: "7:15, Sync with the Paris team, over")),
+        .event(
+            .init(
+                title: "Sync with the Paris team",
+                time: "7:15 – 7:45",
+                colour: CalendarColour(red: 0.69, green: 0.32, blue: 0.87),
+                isOver: true,
+                accessibilityLabel: "7:15, Sync with the Paris team, over"
+            )
+        ),
         .done(.init(title: "Empty the dishwasher", accessibilityLabel: "7:40, Empty the dishwasher, done")),
         .task(.init(title: "Start a load of laundry", time: "8:30", reason: "before your meetings", colour: .blue, state: .now, check: check)),
         .event(.init(title: "Daily scrum", time: "10:00 – 10:15", colour: CalendarColour(red: 0.11, green: 0.68, blue: 0.97))),

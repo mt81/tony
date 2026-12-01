@@ -23,8 +23,6 @@ public struct TodayScreen: View {
             }
             .plainRow(gapBelow: TonySpacing.page)
             TodayTimeline(viewModel: viewModel)
-            TodayWhyNot(viewModel: viewModel)
-                .plainRow(gapBelow: TonySpacing.small)
             TodayNextDays(viewModel: viewModel)
             AreasChart(title: viewModel.areasTitle)
                 .plainRow(gapBelow: TonySpacing.section)
@@ -130,30 +128,6 @@ private struct TodayTimeline: View {
                 .plainRow(gapBelow: entry.id == timeline.last?.id ? TonySpacing.small : 0, margin: TonySpacing.small)
         }
         .onMove { viewModel.move.execute(Move(source: $0, destination: $1)) }
-    }
-}
-
-/// Debug builds: why each task is not on today.
-private struct TodayWhyNot: View {
-    let viewModel: TodayViewModel
-
-    var body: some View {
-        let lines = viewModel.whyNotToday
-        if !lines.isEmpty {
-            VStack(alignment: .leading, spacing: TonySpacing.small) {
-                Text(verbatim: "Not today, and why")
-                    .tonyText(.heading)
-                    .accessibilityAddTraits(.isHeader)
-                ForEach(lines, id: \.self) { line in
-                    Text(verbatim: line)
-                        .tonyText(.bodySmall)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-            .foregroundStyle(TonyColor.ink)
-            .padding(TonySpacing.page)
-            .glassCard(cornerRadius: TonyRadius.panel)
-        }
     }
 }
 

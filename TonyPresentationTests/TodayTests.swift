@@ -201,9 +201,18 @@ private func morningMeetings() throws -> [CalendarEvent] {
     #expect(afternoon.taskItems.map(\.title) == ["Plants", "Vacuum"])
     #expect(afternoon.taskItems.map(\.time) == [nil, nil])
     #expect(afternoon.taskItems.allSatisfy { $0.state != .now })
-    #expect(afternoon.events.isEmpty)
-    #expect(afternoon.done.map(\.title) == ["Daily scrum", "Weekly sync", "Design review"])
-    #expect(afternoon.done.first?.accessibilityLabel == "10:00, Daily scrum, over")
+    // Meetings that are over stay meetings, dimmed; only what was done is marked done.
+    let over = afternoon.timeline.compactMap { entry in
+        if case .event(let event) = entry.item { event } else { nil }
+    }
+    #expect(over.map { "\($0.time) \($0.title)" } == ["10:00 – 10:20 Daily scrum", "10:20 – 10:40 Weekly sync", "10:40 – 11:00 Design review"])
+    #expect(over.filter { !$0.isOver }.isEmpty)
+    #expect(over.first?.accessibilityLabel == "10:00, Daily scrum, over")
+    #expect(afternoon.done.isEmpty)
+    let anyOverInTheMorning = morning.timeline.contains { entry in
+        if case .event(let event) = entry.item { event.isOver } else { false }
+    }
+    #expect(!anyOverInTheMorning)
     #expect(afternoon.timeline.suffix(3).map(\.id) == afternoon.taskItemIDs + ["now"])
 }
 

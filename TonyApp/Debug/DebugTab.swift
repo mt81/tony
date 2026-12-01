@@ -29,6 +29,13 @@ struct DebugTab: View {
                     } label: {
                         Text(verbatim: "Plan check")
                     }
+                    NavigationLink {
+                        StoreView(now: stores.now, dataModel: { TodayViewModel(store: stores.today, context: $0) }) { viewModel in
+                            NotTodayView(lines: viewModel.whyNotToday)
+                        }
+                    } label: {
+                        Text(verbatim: "Not today, and why")
+                    }
                     // Today shows the new plan through the plans it follows.
                     Button {
                         Task { await stores.coordinator.replanToday() }
@@ -49,6 +56,21 @@ struct DebugTab: View {
         }
     }
 }
+
+/// Why each task is not on today's plan.
+private struct NotTodayView: View {
+    let lines: [String]
+
+    var body: some View {
+        List(lines, id: \.self) { line in
+            Text(verbatim: line)
+                .font(.caption.monospaced())
+                .textSelection(.enabled)
+        }
+        .navigationTitle(Text(verbatim: "Not today, and why"))
+    }
+}
+
 /// Why each task is or is not on each of the 7 days, as the planner sees it now.
 private struct PlanCheckView: View {
     let coordinator: PlanCoordinator

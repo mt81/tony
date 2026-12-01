@@ -32,7 +32,7 @@ public struct TodayViewModel {
     public var headline: AttributedString { Self.headline(store.state, context: context) }
     /// What Tony says about the day.
     public var briefing: AttributedString { Self.briefing(store.state, context: context) }
-    /// Debug builds: one line for each task not on today, with why. English, not translated.
+    /// Debug builds: one line for each task not on today, with why, for the Debug tab. English, not translated.
     public var whyNotToday: [String] { Self.whyNotToday(store.state, context: context, flags: store.flags) }
     /// Skip today and Keep today lighter.
     public var dayMenu: MenuDataModel { Self.dayMenu(store.state, context: context, store: store) }
@@ -223,20 +223,22 @@ public struct TodayViewModel {
             entries.append((completion.date, 0, TimelineEntry(id: "done-\(completion.id.uuidString)", item: .done(past), startAfter: context.now)))
         }
 
-        // Meetings over, done; meetings to come, each with its times.
+        // Each meeting with its times; those over are dimmed and say so.
         let charge = { (date: Date) in store.flags.showsCharge ? planned.forecast?.charge(at: date).map { percent($0, locale: locale) } : nil }
         for event in wording.todaysEvents {
             let title = wording.eventTitle(event)
             let id = "event-\(event.interval.start.timeIntervalSinceReferenceDate)-\(title)"
-            if event.interval.end <= context.now {
-                let time = event.interval.start.formatted(context.timeStyle)
-                let done = AgendaItemDataModel.DoneItem(title: title, accessibilityLabel: localized("\(time), \(title), over", locale))
-                entries.append((event.interval.start, 0, TimelineEntry(id: id, item: .done(done), startAfter: context.now)))
-            } else {
-                let time = ([times(of: event, context: context)] + [charge(event.interval.start)].compactMap(\.self)).joined(separator: " · ")
-                let item = AgendaItemDataModel.event(.init(title: title, time: time, colour: event.calendarColour.map(CalendarColour.init)))
-                entries.append((event.interval.start, 3, TimelineEntry(id: id, item: item, startAfter: event.interval.end)))
-            }
+            let isOver = event.interval.end <= context.now
+            let start = event.interval.start.formatted(context.timeStyle)
+            let item = AgendaItemDataModel.EventItem(
+                title: title,
+                time: ([times(of: event, context: context)] + [charge(event.interval.start)].compactMap(\.self)).joined(separator: " · "),
+                colour: event.calendarColour.map(CalendarColour.init),
+                isOver: isOver,
+                accessibilityLabel: isOver ? localized("\(start), \(title), over", locale) : nil
+            )
+            let entry = TimelineEntry(id: id, item: .event(item), startAfter: isOver ? context.now : event.interval.end)
+            entries.append((event.interval.start, isOver ? 0 : 3, entry))
         }
 
         // The rest question where the nap would go, just before its step.

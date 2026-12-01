@@ -90,13 +90,17 @@ public enum AgendaItemDataModel: Equatable {
         public var time: String
         /// Its calendar's colour; nil when the calendar has none.
         public var colour: CalendarColour?
+        /// A meeting that is over is dimmed.
+        public var isOver: Bool = false
+        /// Its time, title and that it is over; nil while it is to come.
+        public var accessibilityLabel: String? = nil
     }
 
-    /// A step done or a meeting over.
+    /// A step done.
     @MemberwiseInit(.public)
     public struct DoneItem: Equatable {
         public var title: String
-        /// Its time, its title and that it is done or over.
+        /// Its time, its title and that it is done.
         public var accessibilityLabel: String
     }
 

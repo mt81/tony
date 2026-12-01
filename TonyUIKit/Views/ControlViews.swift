@@ -144,6 +144,16 @@ extension View {
             .listRowInsets(EdgeInsets(top: 0, leading: margin, bottom: gapBelow, trailing: margin))
     }
 
+    /// Sets the label only when there is one, so views without one keep the label of their content.
+    @ViewBuilder
+    public func accessibilityLabel(ifPresent label: String?) -> some View {
+        if let label {
+            accessibilityLabel(label)
+        } else {
+            self
+        }
+    }
+
     /// Sets the identifier only when there is one, so views without one keep the system's.
     @ViewBuilder
     public func accessibilityIdentifier(ifPresent identifier: String?) -> some View {

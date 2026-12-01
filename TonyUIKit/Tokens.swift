@@ -47,8 +47,8 @@ public enum TonyColor {
 
 /// How much of a colour shows through where Figma draws it see-through.
 public enum TonyOpacity {
-    /// A step in the agenda that waits for the step before it.
-    public static let waiting = 0.65
+    /// What steps back in the agenda: a step waiting for the step before it, a meeting that is over.
+    public static let dimmed = 0.65
 }
 
 /// The spacings used in the Figma file, in points.
