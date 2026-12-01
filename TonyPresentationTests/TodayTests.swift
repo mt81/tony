@@ -685,11 +685,15 @@ private func dayWithVacuumOverdue(others: [TonyTask] = [], languageService: (any
 @MainActor
 @Test func anOverdueTaskIsAGoodOneForTodayInBothLanguages() async throws {
     let day = try await dayWithVacuumOverdue()
+    _ = await day.open()
+    // Later moves Vacuum away from now, so its line shows its own state.
+    await day.store.postpone(try #require(try day.items().first))
 
-    let english = try #require(await day.open().taskItems.first { $0.title == "Vacuum" })
+    let english = try #require(day.viewModel().taskItems.first { $0.title == "Vacuum" })
     let french = try #require(day.viewModel(language: "fr_FR").taskItems.first { $0.title == "Vacuum" })
 
     #expect(english.reason == "Its turn today")
+    #expect(english.state == .neglected)
     #expect(french.reason == "C'est son tour")
 }
 
