@@ -11,7 +11,7 @@ actor HealthKitPermission: PermissionProvider {
         self.store = store
     }
 
-    private static var readTypes: Set<HKObjectType> {
+    static var readTypes: Set<HKObjectType> {
         [HKCategoryType(.sleepAnalysis), HKObjectType.workoutType(), HKQuantityType(.heartRate), HKQuantityType(.stepCount)]
     }
 

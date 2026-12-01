@@ -5,7 +5,12 @@ import TonyCore
 struct HealthKitSource: HealthSource {
     let store: HKHealthStore
 
-    func samples(in interval: DateInterval) async throws -> HealthSamples {
+    func reading(in interval: DateInterval) async throws -> HealthReading {
+        guard HKHealthStore.isHealthDataAvailable(),
+            try await store.statusForAuthorizationRequest(toShare: [], read: HealthKitPermission.readTypes) == .unnecessary
+        else {
+            return .unavailable
+        }
         // Each query gets its own predicate: an NSPredicate is not Sendable.
         func touching() -> NSPredicate {
             HKQuery.predicateForSamples(withStart: interval.start, end: interval.end)
@@ -20,7 +25,7 @@ struct HealthKitSource: HealthSource {
 
         let beatsPerMinute = HKUnit.count().unitDivided(by: .minute())
         let mets = HKUnit(from: "kcal/(kg*hr)")
-        return HealthSamples(
+        return .samples(HealthSamples(
             sleep: try await sleep.compactMap { sample in
                 Self.stage(of: sample.value).map { SleepSample(interval: DateInterval(start: sample.startDate, end: sample.endDate), stage: $0) }
             },
@@ -32,7 +37,7 @@ struct HealthKitSource: HealthSource {
             },
             heartRates: try await heartRates.map { HeartRateSample(date: $0.startDate, beatsPerMinute: $0.quantity.doubleValue(for: beatsPerMinute)) },
             steps: try await steps.map { StepSample(interval: DateInterval(start: $0.startDate, end: $0.endDate), count: $0.quantity.doubleValue(for: .count())) }
-        )
+        ))
     }
 
     private static func stage(of value: Int) -> SleepSample.Stage? {

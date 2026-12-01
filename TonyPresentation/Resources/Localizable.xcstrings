@@ -3866,6 +3866,22 @@
           }
         }
       }
+    },
+    "Health access is off. Turn it on in Settings so Tony can read your sleep and workouts." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health access is off. Turn it on in Settings so Tony can read your sleep and workouts."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’accès à Santé est désactivé. Active-le dans Réglages pour que Tony lise ton sommeil et tes entraînements."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

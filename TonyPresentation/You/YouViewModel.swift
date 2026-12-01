@@ -101,20 +101,34 @@ public struct YouViewModel {
 
     static func health(_ state: YouState, context: PresentationContext, store: YouStore) -> AccessCardDataModel {
         let locale = context.locale
-        let isAsked = state.healthAccess.map { $0 != .notDetermined } ?? false
-        return AccessCardDataModel(
-            title: localized("Sleep and workouts", locale),
-            text: isAsked
-                ? localized("Tony reads the Health data you allowed. You can change it in Settings › Privacy & Security › Health.", locale)
-                : localized("Tony reads how long you slept, your workouts, your heart rate at night and your steps. He keeps only daily totals, and nothing leaves your iPhone.", locale),
-            textAccessibilityIdentifier: "healthAccess",
-            allow: isAsked
-                ? nil
-                : ButtonDataModel(
+        let text =
+            switch state.healthAccess {
+            case .granted: localized("Tony reads the Health data you allowed. You can change it in Settings › Privacy & Security › Health.", locale)
+            case .denied: localized("Health access is off. Turn it on in Settings so Tony can read your sleep and workouts.", locale)
+            case .notDetermined, nil:
+                localized("Tony reads how long you slept, your workouts, your heart rate at night and your steps. He keeps only daily totals, and nothing leaves your iPhone.", locale)
+            }
+        let allow: ButtonDataModel? =
+            switch state.healthAccess {
+            case .granted: nil
+            case .denied:
+                ButtonDataModel(
+                    title: localized("Open Settings", locale),
+                    accessibilityIdentifier: "openHealthSettings",
+                    action: Action(id: "open_health_settings") { _ in store.openSettings() }
+                )
+            case .notDetermined, nil:
+                ButtonDataModel(
                     title: localized("Allow Health access", locale),
                     accessibilityIdentifier: "allowHealth",
                     action: Action(id: "allow_health") { _ in Task { await store.allowHealth() } }
                 )
+            }
+        return AccessCardDataModel(
+            title: localized("Sleep and workouts", locale),
+            text: text,
+            textAccessibilityIdentifier: "healthAccess",
+            allow: allow
         )
     }
 

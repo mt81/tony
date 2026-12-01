@@ -388,8 +388,8 @@ public actor PlanCoordinator {
         }
     }
 
-    /// Keeps the night and the workouts of each day from `start` to `end` that Health has. When Health cannot be read,
-    /// as while the iPhone is locked, the ones kept before stay.
+    /// Keeps the night and the workouts of each day from `start` to `end` that Health has, and drops the night of a day
+    /// it has none for. When Health cannot be read, as while the iPhone is locked, or is unavailable, the ones kept before stay.
     private func keepHealth(from start: Date, to end: Date, configuration: EnergyConfiguration) async {
         // A night that ends on the first day starts the evening before.
         guard
@@ -402,6 +402,8 @@ public actor PlanCoordinator {
         while day <= end, let nextDay = calendar.date(byAdding: .day, value: 1, to: day) {
             if let night = Night.ending(on: day, from: samples, calendar: calendar, configuration: configuration) {
                 try? await repository.save(night)
+            } else {
+                try? await repository.deleteNight(on: day)
             }
             try? await repository.save(WorkoutDay.on(day, from: samples, calendar: calendar, configuration: configuration))
             day = nextDay

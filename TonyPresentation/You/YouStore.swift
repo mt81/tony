@@ -138,6 +138,10 @@ public final class YouStore {
         await load()
     }
 
+    func openSettings() {
+        permissions.openSettings()
+    }
+
     func dismissAlert() {
         state.hasFailed = false
     }
