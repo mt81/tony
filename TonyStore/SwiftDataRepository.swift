@@ -24,6 +24,7 @@ public actor SwiftDataRepository: Repository {
     static func container(_ configuration: ModelConfiguration) throws -> ModelContainer {
         try ModelContainer(
             for: TaskRecord.self, CompletionRecord.self, RoutineRecord.self, PreferenceRecord.self, PlanRecord.self,
+            NightRecord.self, WorkoutDayRecord.self,
             configurations: configuration
         )
     }
@@ -143,16 +144,36 @@ public actor SwiftDataRepository: Repository {
     // MARK: Health
 
     public func nights() throws -> [Night] {
-        []
+        try modelContext.fetch(FetchDescriptor<NightRecord>(sortBy: [SortDescriptor(\.day)]))
+            .map { try JSONDecoder().decode(Night.self, from: $0.json) }
     }
 
-    public func save(_ night: Night) throws {}
+    public func save(_ night: Night) throws {
+        let json = try JSONEncoder().encode(night)
+        let day = night.day
+        if let record = try modelContext.fetch(FetchDescriptor<NightRecord>(predicate: #Predicate { $0.day == day })).first {
+            record.json = json
+        } else {
+            modelContext.insert(NightRecord(day: day, json: json))
+        }
+        try modelContext.save()
+    }
 
     public func workoutDays() throws -> [WorkoutDay] {
-        []
+        try modelContext.fetch(FetchDescriptor<WorkoutDayRecord>(sortBy: [SortDescriptor(\.day)]))
+            .map { try JSONDecoder().decode(WorkoutDay.self, from: $0.json) }
     }
 
-    public func save(_ workoutDay: WorkoutDay) throws {}
+    public func save(_ workoutDay: WorkoutDay) throws {
+        let json = try JSONEncoder().encode(workoutDay)
+        let day = workoutDay.day
+        if let record = try modelContext.fetch(FetchDescriptor<WorkoutDayRecord>(predicate: #Predicate { $0.day == day })).first {
+            record.json = json
+        } else {
+            modelContext.insert(WorkoutDayRecord(day: day, json: json))
+        }
+        try modelContext.save()
+    }
 
     // MARK: Records
 
