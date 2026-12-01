@@ -11,6 +11,7 @@ import SwiftUI
         ("accentBand", TonyColor.accentBand), ("accentText", TonyColor.accentText), ("warning", TonyColor.warning),
         ("warningSoft", TonyColor.warningSoft), ("onAccent", TonyColor.onAccent), ("cta", TonyColor.cta), ("onCta", TonyColor.onCta),
         ("glass", TonyColor.glass), ("glassEdge", TonyColor.glassEdge), ("glassBar", TonyColor.glassBar), ("ring", TonyColor.ring),
+        ("nowLine", TonyColor.nowLine), ("railToday", TonyColor.railToday), ("railUpcoming", TonyColor.railUpcoming),
         ("areaYellow", TonyColor.areaYellow), ("areaGreen", TonyColor.areaGreen), ("areaBlue", TonyColor.areaBlue),
         ("areaOrange", TonyColor.areaOrange), ("areaTeal", TonyColor.areaTeal), ("areaIndigo", TonyColor.areaIndigo),
     ]
@@ -61,11 +62,11 @@ import SwiftUI
 
 #Preview("Spacing") {
     let spacings: [(name: String, value: CGFloat)] = [
-        ("hairline", TonySpacing.hairline), ("textGap", TonySpacing.textGap), ("xSmall", TonySpacing.xSmall),
+        ("titleGap", TonySpacing.titleGap), ("hairline", TonySpacing.hairline), ("textGap", TonySpacing.textGap), ("xSmall", TonySpacing.xSmall),
         ("tight", TonySpacing.tight), ("small", TonySpacing.small), ("cardVertical", TonySpacing.cardVertical),
         ("snug", TonySpacing.snug), ("medium", TonySpacing.medium), ("inset", TonySpacing.inset),
         ("large", TonySpacing.large), ("panelInset", TonySpacing.panelInset), ("page", TonySpacing.page),
-        ("timeline", TonySpacing.timeline), ("section", TonySpacing.section), ("explanation", TonySpacing.explanation),
+        ("section", TonySpacing.section), ("explanation", TonySpacing.explanation),
     ]
     return ScrollView {
         VStack(alignment: .leading, spacing: TonySpacing.small) {
@@ -83,7 +84,7 @@ import SwiftUI
 
 #Preview("Radii") {
     let radii: [(name: String, value: CGFloat)] = [
-        ("track", TonyRadius.track), ("card", TonyRadius.card), ("row", TonyRadius.row),
+        ("bar", TonyRadius.bar), ("track", TonyRadius.track), ("card", TonyRadius.card), ("question", TonyRadius.question), ("row", TonyRadius.row),
         ("stat", TonyRadius.stat), ("tile", TonyRadius.tile), ("panel", TonyRadius.panel),
     ]
     return ScrollView {

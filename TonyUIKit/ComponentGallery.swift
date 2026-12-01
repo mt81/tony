@@ -20,11 +20,14 @@ public struct ComponentGallery: View {
 
                 TonyImage().frame(height: TonySize.touchTarget)
 
-                VStack(spacing: 0) {
-                    ForEach(timeline.indices, id: \.self) { index in
-                        TimelineItem(timeline[index])
+                VStack(spacing: TonySpacing.inset) {
+                    ForEach(AgendaSamples.today.indices, id: \.self) { index in
+                        AgendaItem(AgendaSamples.today[index])
                     }
                 }
+                .agendaCard(date: AgendaDateDataModel(weekday: "WED", day: "11", accessibilityLabel: "Wednesday 11 November"), isToday: true, isFirst: true, isLast: true)
+
+                AreasChart(title: "How things are")
 
                 TaskRow(Self.row(icon: "🧺", title: "Laundry", subtitle: "Every week · wash, dry, fold", status: ChipDataModel(title: "Today")))
                 TaskRow(
@@ -37,10 +40,7 @@ public struct ComponentGallery: View {
                     )
                 )
 
-                HStack(alignment: .top, spacing: TonySpacing.medium) {
-                    Tile(TileDataModel(icon: "🛏️", title: "Bed sheets", detail: "16 days since last time", colour: .yellow, isNeglected: true))
-                    Stat(StatDataModel(value: "12", label: "tasks done"))
-                }
+                Stat(StatDataModel(value: "12", label: "tasks done"))
 
                 AreaRow(AreaRowDataModel(name: "Home", progress: 0.6, status: "Good"))
 
@@ -98,35 +98,6 @@ public struct ComponentGallery: View {
         ForEach(ChipDataModel.Style.allCases, id: \.self) { style in
             Chip(ChipDataModel(title: "Label", style: style))
         }
-    }
-
-    private var timeline: [TimelineItemDataModel] {
-        let check = ButtonDataModel(title: "Mark as done", action: Action(id: "preview") { _ in })
-        return [
-            .past(.init(time: "7:40", title: "Empty the dishwasher", accessibilityLabel: "7:40, Empty the dishwasher, done")),
-            .task(
-                .init(
-                    icon: "🧺",
-                    time: "8:30",
-                    title: "Start a load of laundry",
-                    reason: "Before your 10:00 meetings. It runs on its own.",
-                    actions: ["Later", "Not today"].map { ButtonDataModel(title: $0, action: Action(id: "preview") { _ in }) },
-                    check: check,
-                    now: "8:30 · a good moment to start"
-                ),
-                isLast: false
-            ),
-            .meetings(time: "10:00", title: "Daily scrum · Weekly sync · 1 more", detail: "until 11:00"),
-            .task(.init(icon: "🧺", time: "11:15", title: "Move laundry to the dryer", reason: "Right after your last morning meeting", check: check), isLast: false),
-            .question(
-                .init(
-                    text: "A 20 min nap before the plants? Tony thinks it will feel easier after.",
-                    answer: ButtonDataModel(title: "Add", action: Action(id: "preview") { _ in }),
-                    close: ButtonDataModel(title: "Close", systemImage: "xmark", action: Action(id: "preview") { _ in })
-                )
-            ),
-            .task(.init(icon: "🏋️", time: "Evening", title: "Gym", reason: "2 of 4 this week, or tomorrow. Your call.", check: check), isLast: true),
-        ]
     }
 
     static func row(icon: String, title: String, subtitle: String, status: ChipDataModel, isNeglected: Bool = false) -> TaskRowDataModel {

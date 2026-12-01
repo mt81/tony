@@ -74,6 +74,7 @@ private struct TickRow: View {
 /// A ring, or a filled circle with a checkmark: something to check off, or checked off.
 struct CheckMarker: View {
     let isChecked: Bool
+    var diameter = TonySize.marker
 
     var body: some View {
         ZStack {
@@ -81,15 +82,17 @@ struct CheckMarker: View {
                 Circle()
                     .fill(TonyColor.accentText)
                 Image(systemName: "checkmark")
-                    .tonyText(.caption)
+                    .resizable()
+                    .scaledToFit()
                     .fontWeight(.bold)
-                    .foregroundStyle(TonyColor.onAccent)
+                    .frame(width: TonySize.checkmark, height: TonySize.checkmark)
+                    .foregroundStyle(TonyColor.canvas)
             } else {
                 Circle()
                     .strokeBorder(TonyColor.ring, lineWidth: TonySize.border)
             }
         }
-        .frame(width: TonySize.marker, height: TonySize.marker)
+        .frame(width: diameter, height: diameter)
         .accessibilityHidden(true)
     }
 }
