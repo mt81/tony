@@ -64,9 +64,9 @@ struct TaskComposerView: View {
             Composer(model.composer)
                 .padding(.horizontal, TonySpacing.snug)
                 .padding(.bottom, TonySpacing.snug)
-                .background(TonyColor.canvas)
+                .background(TonyColor.surface)
         }
-        .background(TonyColor.canvas)
+        .background(TonyColor.surface)
     }
 }
 
@@ -122,7 +122,7 @@ struct TaskFormView: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(TonyColor.canvas)
+        .background(TonyColor.surface)
     }
 
     private var repeatsRow: some View {
@@ -325,7 +325,7 @@ private struct FormPage<Content: View>: View {
             content
         }
         .scrollContentBackground(.hidden)
-        .background(TonyColor.canvas)
+        .background(TonyColor.surface)
         .navigationTitle(title)
         .toolbarTitleDisplayMode(.inline)
     }

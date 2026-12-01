@@ -44,7 +44,7 @@ struct DebugTab: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(TonyColor.canvas)
+            .background(TonyColor.surface)
             .navigationTitle(Text(verbatim: "Debug"))
         }
     }

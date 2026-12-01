@@ -185,13 +185,13 @@ extension View {
 }
 
 #Preview("Alert") {
-    TonyColor.canvas
+    TonyColor.surface
         .alert(AlertDataModel(title: "Your tasks could not be saved", dismiss: ButtonDataModel(title: "OK", role: .cancel, action: Action(id: "preview") { _ in })))
         .tonyPreview(padding: 0)
 }
 
 #Preview("Alert with a question") {
-    TonyColor.canvas
+    TonyColor.surface
         .alert(
             AlertDataModel(
                 title: "Already done?",

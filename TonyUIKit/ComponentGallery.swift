@@ -91,7 +91,7 @@ public struct ComponentGallery: View {
             }
             .padding(TonySpacing.page)
         }
-        .background(TonyColor.canvas)
+        .background(TonyColor.surface)
     }
 
     private var chips: some View {

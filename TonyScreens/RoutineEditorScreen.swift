@@ -56,7 +56,7 @@ public struct RoutineEditorScreen: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(TonyColor.canvas)
+            .background(TonyColor.surface)
             .navigationTitle(model.title)
             .toolbarTitleDisplayMode(.inline)
             .toolbar {

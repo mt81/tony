@@ -47,7 +47,7 @@ public struct CalendarDebugScreen: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(TonyColor.canvas)
+        .background(TonyColor.surface)
         .navigationTitle(model.title)
         .onAppear { model.onAppear.execute() }
     }
