@@ -137,6 +137,13 @@ extension ButtonDataModel.Role {
 }
 
 extension View {
+    /// A list row that shows only its content: no separator, no system background, page margins, a gap below.
+    public func plainRow(gapBelow: CGFloat = TonySpacing.small) -> some View {
+        listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 0, leading: TonySpacing.page, bottom: gapBelow, trailing: TonySpacing.page))
+    }
+
     /// Sets the identifier only when there is one, so views without one keep the system's.
     @ViewBuilder
     public func accessibilityIdentifier(ifPresent identifier: String?) -> some View {

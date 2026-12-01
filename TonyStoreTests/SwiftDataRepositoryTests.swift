@@ -155,16 +155,15 @@ private func repository(with names: [String]) async throws -> (SwiftDataReposito
         taskID: UUID(),
         stepID: UUID(),
         interval: DateInterval(start: referenceDate, duration: 1800),
-        latestStart: referenceDate,
         reason: .earliestFit,
         charge: 82
     )
-    var plan = SavedPlan(day: referenceDate, madeAt: referenceDate, week: WeekPlan(days: [WeekPlan.Day(date: referenceDate, plan: DayPlan(items: [item]))]))
+    var plan = SavedPlan(day: referenceDate, madeAt: referenceDate, pinned: [item], mode: .lighter)
 
     #expect(try await repository.savedPlan() == nil)
 
     try await repository.save(plan)
-    plan.week.days[0].plan.items = []
+    plan.pinned = []
     try await repository.save(plan)
 
     #expect(try await repository.savedPlan() == plan)

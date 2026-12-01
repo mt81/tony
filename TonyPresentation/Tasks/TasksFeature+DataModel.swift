@@ -53,7 +53,8 @@ extension TasksFeature {
             switch kind {
             case .recurring: (localized("Recurring", locale), localized("Top matters most", locale))
             case .goal: (localized("Goals", locale), localized("Flexible days", locale))
-            case .oneTime: (localized("One-time", locale), nil)
+            // Rest tasks are not listed.
+            case .oneTime, .rest: (localized("One-time", locale), nil)
             }
 
         return TaskSectionDataModel(

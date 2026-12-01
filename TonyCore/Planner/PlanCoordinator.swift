@@ -13,6 +13,14 @@ public struct PlannedDay: Sendable, Hashable {
     public var events: [CalendarEvent]
     /// Yesterday's tasks that were not checked off. While there are some, today is not planned.
     public var unchecked: [TonyTask]
+    /// The day mode the user turned on; nil when none is.
+    public var mode: DayMode? = nil
+    /// Today's charge minute by minute, with today's plan; nil while yesterday's tasks wait for an answer.
+    public var forecast: EnergyForecast? = nil
+    /// For the Debug tools: each task against today's plan, by task, and the budget it was checked against, in %.
+    public var checks: [UUID: TaskCheck] = [:]
+    public var minimumCharge: Double = 0
+    public var minimumBedtimeCharge: Double = 0
 }
 
 extension Routine {
@@ -27,25 +35,9 @@ extension Routine {
     )
 }
 
-/// The one place that plans the day. The plan is made once a day, when yesterday's tasks have been answered, and saved;
-/// after that it changes only through the user's answers, a calendar change or a changed task list.
+/// The one place that plans. It keeps what the user decided about today; every action edits that, then the whole week is
+/// planned again from it, the tasks, the completions and the calendar, with `Planner.plan`.
 public actor PlanCoordinator {
-    /// What changes the saved plan.
-    private enum Change {
-        /// Yesterday's list was answered: today can be planned.
-        case answered
-        case recorded(PlanAction, DayPlan.Item)
-        case calendarChanged
-        /// Tasks or the routine changed: the later days are planned again.
-        case tasksChanged
-        /// Today is planned again from now.
-        case replanToday
-        /// The user added a task to today.
-        case added(UUID)
-        /// The user said a task added to today is already done.
-        case doneNow(UUID)
-    }
-
     private let repository: any Repository
     private let calendarSource: any CalendarSource
     private let weatherSource: any WeatherSource
@@ -60,7 +52,11 @@ public actor PlanCoordinator {
     /// The latest plan; nil until the first one is ready.
     public private(set) var current: PlannedDay?
 
-    private var changes: [Change] = []
+    /// What the user decided about the last day planned; read from the repository once.
+    private var decisions: SavedPlan?
+    private var hasReadDecisions = false
+    /// The day that is planned afresh without waiting for yesterday's answer: answered, or replanned from the Debug tab.
+    private var plansAfreshOn: Date?
     private var needsUpdate = false
     private var updating: Task<Void, Never>?
     private var listening: Task<Void, Never>?
@@ -121,12 +117,16 @@ public actor PlanCoordinator {
         for completion in Planner.completions(for: action, on: item, of: task, at: now()) {
             try await repository.save(completion)
         }
-        await update(.recorded(action, item))
+        await update()
     }
 
-    /// Puts an existing task in today's plan, even over budget, and takes it off the later days.
+    /// Puts an existing task in today's plan, even over budget.
     public func addToToday(_ taskID: UUID) async {
-        await update(.added(taskID))
+        await editToday { today in
+            if !today.added.contains(taskID) {
+                today.added.append(taskID)
+            }
+        }
     }
 
     /// Counts the task done now, every step not done yet, and takes it off today's plan.
@@ -142,44 +142,116 @@ public actor PlanCoordinator {
             try await repository.save(Completion(id: UUID(), taskID: taskID, stepID: step.id, date: date, outcome: .done))
         }
         try await repository.save(Completion(id: UUID(), taskID: taskID, date: date, outcome: .done))
-        await update(.doneNow(taskID))
+        await update()
     }
 
     /// Answers yesterday's list: the ticked tasks count as done, the others give their charge back. Then today is planned.
     public func answerYesterday(done taskIDs: Set<UUID>) async throws {
-        if let saved = try await repository.savedPlan() {
+        await readDecisions()
+        if let yesterday = decisions {
             let completions = try await repository.completions()
-            for completion in Planner.completions(forTicked: taskIDs, in: saved, completions: completions) {
+            for completion in Planner.completions(forTicked: taskIDs, in: yesterday, completions: completions) {
                 try await repository.save(completion)
             }
         }
-        await update(.answered)
+        plansAfreshOn = calendar.startOfDay(for: now())
+        await update()
+    }
+
+    /// Turns a day mode on, in place of the one on; nil undoes it.
+    public func setMode(_ mode: DayMode?) async {
+        await editToday { $0.mode = mode }
+    }
+
+    /// The rest question's Add: a nap of the rest's length joins today as a task, at the rest's time.
+    public func acceptRest(_ rest: DayPlan.Rest, named name: String) async throws {
+        let nap = TonyTask(
+            id: UUID(),
+            name: name,
+            icon: "bed.double",
+            kind: .rest,
+            rank: 0,
+            steps: [Step(id: UUID(), name: name, mode: .active, duration: rest.interval.duration)],
+            createdAt: now()
+        )
+        try await repository.save(nap)
+        guard let step = nap.steps.first else { return }
+        await editToday { $0.pinned.append(DayPlan.Item(taskID: nap.id, stepID: step.id, interval: rest.interval, reason: .earliestFit)) }
+    }
+
+    /// The rest question's ✕: the rest is not proposed again today.
+    public func dismissRest(_ rest: DayPlan.Rest) async {
+        await editToday { $0.dismissedRests.append(rest.beforeStepID) }
+    }
+
+    /// Moves the step to start at `start`, or at the first free minute after it that is not past or on a meeting.
+    /// The later steps of its task shift by as much, keeping their order and gaps.
+    public func move(_ item: DayPlan.Item, to start: Date) async {
+        await moveStep(item) { _, _, _ in start }
+    }
+
+    /// Moves the step to the nearest free slot that ends before it starts.
+    public func moveEarlier(_ item: DayPlan.Item) async {
+        await moveStep(item) { item, plan, shown in Planner.earlierSlot(for: item, in: plan, tasks: shown.tasks, context: shown.context, now: self.now()) }
+    }
+
+    /// Moves the step to the nearest free slot that starts after it ends.
+    public func moveLater(_ item: DayPlan.Item) async {
+        await moveStep(item) { item, plan, shown in Planner.laterSlot(for: item, in: plan, tasks: shown.tasks, context: shown.context, now: self.now()) }
+    }
+
+    /// Makes a new plan from now, for today and the next days, with no day mode. For the Debug tab.
+    public func replanToday() async {
+        await readDecisions()
+        decisions = nil
+        plansAfreshOn = calendar.startOfDay(for: now())
+        await update()
     }
 
     /// Call when tasks or the routine change: the days after today are planned again.
     public func tasksChanged() async {
-        await update(.tasksChanged)
+        await update()
     }
 
     /// Moves today's tasks that a new event clashes with.
     public func calendarChanged() async {
-        await update(.calendarChanged)
+        await update()
     }
 
-    /// Returns once a plan that includes the caller's change is published.
-    /// Requests that arrive while a plan is being made share one more pass, however many they are.
-    private func update(_ change: Change? = nil) async {
-        if let change {
-            changes.append(change)
+    /// Edits what the user decided about today, when today is planned, then plans again.
+    private func editToday(_ change: (inout SavedPlan) -> Void) async {
+        await readDecisions()
+        if var today = decisions, calendar.isDate(today.day, inSameDayAs: now()) {
+            change(&today)
+            decisions = today
         }
+        await update()
+    }
+
+    /// Moves the step as it shows now to the start the slot gives it; the pinned steps take the new times.
+    private func moveStep(_ item: DayPlan.Item, to slot: @escaping (DayPlan.Item, DayPlan, PlannedDay) -> Date?) async {
+        guard let shown = current, let shownItem = shown.plan.items.first(where: { $0.stepID == item.stepID }), let start = slot(shownItem, shown.plan, shown) else { return }
+        let moved = Planner.move(shownItem, to: start, in: shown.plan, tasks: shown.tasks, context: shown.context, now: now())
+        await editToday { today in
+            today.pinned = today.pinned.map { pin in moved.items.first { $0.stepID == pin.stepID } ?? pin }
+        }
+    }
+
+    private func readDecisions() async {
+        guard !hasReadDecisions else { return }
+        hasReadDecisions = true
+        decisions = try? await repository.savedPlan()
+    }
+
+    /// Returns once a plan made after the call is published. Calls that arrive while a plan is being made share one more
+    /// pass, however many they are, so two plans are never made at once.
+    private func update() async {
         needsUpdate = true
         if updating == nil {
             updating = Task {
                 while needsUpdate {
                     needsUpdate = false
-                    let pending = changes
-                    changes = []
-                    await updateOnce(applying: pending)
+                    await updateOnce()
                 }
                 updating = nil
             }
@@ -187,8 +259,10 @@ public actor PlanCoordinator {
         await updating?.value
     }
 
-    /// Keeps the previous plan when the tasks cannot be read.
-    private func updateOnce(applying pending: [Change]) async {
+    /// Plans the week again from scratch. Keeps the previous plan when the tasks cannot be read.
+    private func updateOnce() async {
+        await readDecisions()
+        let decided = decisions
         let now = now()
         let today = calendar.startOfDay(for: now)
         guard
@@ -200,7 +274,6 @@ public actor PlanCoordinator {
             return
         }
         let routine = (try? await repository.routine()) ?? .standard
-        let saved = try? await repository.savedPlan()
         let warmUpStart = calendar.date(byAdding: .day, value: -configuration.energy.warmUpDays, to: today) ?? today
         let horizonEnd = calendar.date(byAdding: .day, value: Self.dayCount, to: today) ?? today
         let events = (try? await calendarSource.events(in: DateInterval(start: warmUpStart, end: horizonEnd))) ?? []
@@ -232,62 +305,59 @@ public actor PlanCoordinator {
             calendar: calendar,
             configuration: configuration.energy
         )
-        func planWeek() -> WeekPlan {
-            Planner.planWeek(tasks: tasks, completions: completions, days: days, now: now, energy: energy, calendar: calendar, configuration: configuration)
+        // Today is planned from what the user decided about it; a new day waits for yesterday's answer first.
+        let decidedToday = decided.flatMap { calendar.isDate($0.day, inSameDayAs: today) ? $0 : nil }
+        let unchecked = decidedToday == nil && plansAfreshOn != today
+            ? Planner.unchecked(in: decided, yesterday: yesterday, tasks: tasks, completions: completions, calendar: calendar)
+            : []
+        var week = WeekPlan(days: [])
+        var kept = decidedToday
+        if unchecked.isEmpty {
+            let result = Planner.plan(
+                PlanInput(tasks: tasks, completions: completions, days: days, now: now, energy: energy, calendar: calendar, configuration: configuration, today: decidedToday)
+            )
+            week = result.week
+            kept = decidedToday ?? SavedPlan(day: today, madeAt: now, pinned: [], movedForEnergy: week.days.first?.plan.movedForEnergy ?? [])
+            kept?.pinned = result.pinned
+        }
+        // An action that came in meanwhile is planned in the next pass.
+        guard decisions == decided else { return }
+        if let kept, kept != decided {
+            decisions = kept
+            try? await repository.save(kept)
+        }
+        let mode = kept?.mode
+
+        let todayPlan = week.days.first?.plan
+        let todayForecast = todayPlan.map { plan in
+            let day = days[0].interval
+            return EnergyModel.forecast(
+                from: energy.morning,
+                at: day.start,
+                until: day.end,
+                inputs: EnergyInputs(
+                    sleep: energy.sleep.filter { $0.interval.end > day.start && $0.interval.start < day.end },
+                    activities: energy.activities.filter { $0.interval.end > day.start && $0.interval.start < day.end }
+                        + plan.items.compactMap { Planner.activity(of: $0, in: tasks) }
+                ),
+                calendar: calendar,
+                configuration: configuration.energy
+            )
         }
 
-        var week: WeekPlan
-        var unchecked: [TonyTask] = []
-        var isChanged = false
-        if let saved, calendar.isDate(saved.day, inSameDayAs: today), !saved.week.days.isEmpty {
-            week = saved.week
-            for change in pending {
-                isChanged = true
-                switch change {
-                case .answered:
-                    break
-                case .replanToday:
-                    week = planWeek()
-                case .tasksChanged:
-                    // A deadline is never dropped: a task due by today that the week does not hold yet joins today.
-                    let inWeek = Set(week.days.flatMap { $0.plan.items.map(\.taskID) })
-                    let dueByToday = tasks.filter { task in
-                        !inWeek.contains(task.id) && task.mustHappenBy.map { calendar.startOfDay(for: $0) <= today } == true
-                    }
-                    if !dueByToday.isEmpty {
-                        week.days[0].plan = Planner.placeAgain(Set(dueByToday.map(\.id)), in: week.days[0].plan, tasks: tasks, completions: completions, context: days[0], now: now, energy: energy, calendar: calendar, configuration: configuration)
-                    }
-                    week = Planner.planLaterDays(of: week, tasks: tasks, completions: completions, days: days, energy: energy, calendar: calendar, configuration: configuration)
-                case .calendarChanged:
-                    let clashing = Planner.clashingTaskIDs(in: week.days[0].plan, context: days[0], tasks: tasks)
-                    if !clashing.isEmpty {
-                        week.days[0].plan = Planner.placeAgain(clashing, in: week.days[0].plan, tasks: tasks, completions: completions, context: days[0], now: now, energy: energy, calendar: calendar, configuration: configuration)
-                    }
-                case .added(let taskID):
-                    week = Planner.addToToday(taskID, in: week, tasks: tasks, completions: completions, context: days[0], now: now, energy: energy, calendar: calendar, configuration: configuration)
-                case .doneNow(let taskID):
-                    week.days[0].plan = Planner.removeDone(task: taskID, from: week.days[0].plan)
-                case .recorded(.done, let item):
-                    week.days[0].plan = Planner.removeDone(item, from: week.days[0].plan)
-                case .recorded(.later, let item):
-                    week.days[0].plan = Planner.placeAgain([item.taskID], in: week.days[0].plan, tasks: tasks, completions: completions, context: days[0], now: now, energy: energy, calendar: calendar, configuration: configuration)
-                case .recorded(.notToday, let item):
-                    week = Planner.moveToLaterDay(item.taskID, in: week, tasks: tasks, completions: completions, days: days, energy: energy, calendar: calendar, configuration: configuration)
-                }
-            }
-        } else {
-            unchecked = Planner.unchecked(in: saved, yesterday: yesterday, tasks: tasks, completions: completions, calendar: calendar)
-            if unchecked.isEmpty || pending.contains(where: { if case .answered = $0 { true } else { false } }) {
-                unchecked = []
-                week = planWeek()
-                isChanged = true
-            } else {
-                week = WeekPlan(days: [])
-            }
-        }
-        if isChanged {
-            try? await repository.save(SavedPlan(day: today, madeAt: now, week: week))
-        }
+        let checks = todayPlan.map { plan in
+            Planner.check(
+                tasks: tasks,
+                completions: completions,
+                plan: plan,
+                context: days[0],
+                from: min(max(now, days[0].interval.start), days[0].interval.end),
+                start: energy.morning,
+                energy: energy,
+                calendar: calendar,
+                configuration: configuration
+            )
+        } ?? []
 
         let planned = PlannedDay(
             plannedAt: now,
@@ -297,7 +367,12 @@ public actor PlanCoordinator {
             tasks: tasks,
             completions: completions,
             events: events.busyEvents(in: days[0].interval),
-            unchecked: unchecked
+            unchecked: unchecked,
+            mode: mode,
+            forecast: todayForecast,
+            checks: Dictionary(checks.map { ($0.task.id, $0.check) }, uniquingKeysWith: { first, _ in first }),
+            minimumCharge: configuration.energy.minimumChargePercent,
+            minimumBedtimeCharge: configuration.energy.minimumBedtimeChargePercent
         )
         current = planned
         for subscriber in subscribers.values {
@@ -314,5 +389,98 @@ extension TonyTask {
     /// Whether the task, or one of its steps, can happen only in some weather: only then is the weather read.
     fileprivate var needsWeather: Bool {
         !requirements.neededWeather.isEmpty || steps.contains { !$0.requirements.neededWeather.isEmpty }
+    }
+}
+
+extension PlanCoordinator {
+    /// For the Debug tab: why each task is or is not on each of the 7 days, with the same inputs the planner reads.
+    /// English, not translated.
+    public func planCheck() async -> [String] {
+        let now = now()
+        let calendar = self.calendar
+        let today = calendar.startOfDay(for: now)
+        guard
+            let configuration,
+            let tasks = try? await repository.tasks(),
+            let completions = try? await repository.completions()
+        else {
+            return ["Tasks or completions can't be read."]
+        }
+        let routine = (try? await repository.routine()) ?? .standard
+        let warmUpStart = calendar.date(byAdding: .day, value: -configuration.energy.warmUpDays, to: today) ?? today
+        let horizonEnd = calendar.date(byAdding: .day, value: Self.dayCount, to: today) ?? today
+        let events = (try? await calendarSource.events(in: DateInterval(start: warmUpStart, end: horizonEnd))) ?? []
+        let busyIntervals = events.busyIntervals(in: DateInterval(start: warmUpStart, end: horizonEnd))
+        let days = (0..<Self.dayCount).map { offset in
+            DayContext(routine: routine, busyIntervals: busyIntervals, conditions: DayConditions(), day: calendar.date(byAdding: .day, value: offset, to: today) ?? today, calendar: calendar)
+        }
+        let energy = Planner.energyContext(routine: routine, busyIntervals: busyIntervals, tasks: tasks, completions: completions, from: today, dayCount: Self.dayCount, calendar: calendar, configuration: configuration.energy)
+        let week = current?.week.days ?? []
+        let floor = configuration.energy.minimumChargePercent
+        let bedtimeMinimum = configuration.energy.minimumBedtimeChargePercent
+        var time = Date.FormatStyle(date: .omitted, time: .shortened).locale(Locale(identifier: "en_GB"))
+        time.timeZone = calendar.timeZone
+        var weekday = Date.FormatStyle().weekday(.wide).day().locale(Locale(identifier: "en_GB"))
+        weekday.timeZone = calendar.timeZone
+        func percent(_ charge: Double?) -> String {
+            charge.map { "\(Int($0.rounded()))%" } ?? "–"
+        }
+
+        var lines = [
+            "Now \(now.formatted(weekday)) \(now.formatted(time)). Minimum charge \(Int(floor))%, at bedtime \(Int(bedtimeMinimum))%.",
+            "Routine: work \(routine.workStart.hour ?? 0)–\(routine.workEnd.hour ?? 0), up \(routine.wakeTime.hour ?? 0), bed \(routine.bedtime.hour ?? 0). Morning charge \(percent(100 * energy.morning.reservoir / energy.morning.capacity)) of reservoir.",
+        ]
+        var start = energy.morning
+        for (index, context) in days.enumerated() {
+            let day = context.interval
+            let from = index == 0 ? min(max(now, day.start), day.end) : day.start
+            let sleep = energy.sleep.filter { $0.interval.end > day.start && $0.interval.start < day.end }
+            let bedtime = sleep.map(\.interval.start).filter { $0 > from && $0 < day.end }.min() ?? day.end
+            let planned = index < week.count ? week[index].plan.items : []
+            let fixedLoad = energy.activities.filter { $0.interval.end > day.start && $0.interval.start < day.end }
+            func forecast(_ items: [DayPlan.Item]) -> EnergyForecast {
+                EnergyModel.forecast(
+                    from: start,
+                    at: day.start,
+                    until: day.end,
+                    inputs: EnergyInputs(sleep: sleep, activities: fixedLoad + items.compactMap { Planner.activity(of: $0, in: tasks) }),
+                    calendar: calendar,
+                    configuration: configuration.energy
+                )
+            }
+            let withPlan = forecast(planned)
+            let busyMinutes = context.blocks.filter { $0.availability == .busy }.reduce(0) { $0 + $1.interval.duration } / 60
+            let atHour = { (hour: Int) in percent(withPlan.charge(at: calendar.date(byAdding: .hour, value: hour, to: day.start) ?? day.start)) }
+            lines.append("")
+            lines.append("\(day.start.formatted(weekday)): \(Int(busyMinutes)) min of meetings, bed \(bedtime.formatted(time)).")
+            lines.append("With its plan: 7:00 \(atHour(7)), 12:00 \(atHour(12)), 17:00 \(atHour(17)), bedtime \(percent(withPlan.charge(at: bedtime.addingTimeInterval(-60)))), lowest \(percent(withPlan.lowestCharge(in: DateInterval(start: from, end: max(from, bedtime))))).")
+            let checks = Planner.check(
+                tasks: tasks,
+                completions: completions,
+                plan: DayPlan(items: planned),
+                context: context,
+                from: from,
+                start: start,
+                energy: energy,
+                calendar: calendar,
+                configuration: configuration
+            )
+            for (task, check) in checks {
+                let line: String
+                switch check {
+                case .planned(let date): line = "planned \(date.formatted(time))."
+                case .doneToday: line = "done today."
+                case .refusedToday: line = "refused today (Not today)."
+                case .notDue: line = "not due."
+                case .noBlock: line = "a step fits no block (place, window or weather)."
+                case .noRoom: line = "no room in the day's free time."
+                case .fits(let at, let lowest, let atBedtime): line = "would go \(at.formatted(time)); lowest \(percent(lowest)), bedtime \(percent(atBedtime)) → fits."
+                case .overBudget(let at, let lowest, let atBedtime): line = "would go \(at.formatted(time)); lowest \(percent(lowest)), bedtime \(percent(atBedtime)) → over budget."
+                }
+                lines.append("• \(task.name): \(line)")
+            }
+            start = withPlan.end
+        }
+        return lines
     }
 }

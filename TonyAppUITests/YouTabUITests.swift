@@ -9,6 +9,8 @@ final class YouTabUITests: XCTestCase {
         let app = tasks.app
         let taskName = "UITest From Today"
 
+        // A fresh launch, so Today opens at the top: a list holds only the rows on screen, and an earlier test may have scrolled it.
+        app.terminate()
         tasks.openTasks()
         tasks.deleteLeftovers()
 

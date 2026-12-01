@@ -83,12 +83,12 @@ struct DrainCase: CustomTestStringConvertible, Sendable {
 private let neutral = Effort(physical: .none, mental: .none, feeling: .neutral)
 
 private let drainCases: [DrainCase] = [
-    DrainCase(name: "a meeting", activities: [(.meeting, 0, 60)], cost: 8),
-    DrainCase(name: "two hours of meetings in a row", activities: [(.meeting, 0, 60), (.meeting, 60, 60)], cost: 8 + 12),
-    DrainCase(name: "two meetings with a break", activities: [(.meeting, 0, 60), (.meeting, 70, 60)], cost: 8 + 8 - 5),
-    DrainCase(name: "two meetings far apart", activities: [(.meeting, 0, 60), (.meeting, 120, 60)], cost: 8 + 8),
+    DrainCase(name: "a meeting", activities: [(.meeting, 0, 60)], cost: 3),
+    DrainCase(name: "two hours of meetings in a row", activities: [(.meeting, 0, 60), (.meeting, 60, 60)], cost: 3 + 3),
+    DrainCase(name: "two meetings with a break", activities: [(.meeting, 0, 60), (.meeting, 70, 60)], cost: 3 + 3 - 5),
+    DrainCase(name: "two meetings far apart", activities: [(.meeting, 0, 60), (.meeting, 120, 60)], cost: 3 + 3),
     DrainCase(name: "work", activities: [(.work, 0, 60)], cost: 3),
-    DrainCase(name: "a meeting during work", activities: [(.work, 0, 60), (.meeting, 0, 30)], cost: 4 + 1.5),
+    DrainCase(name: "a meeting during work", activities: [(.work, 0, 60), (.meeting, 0, 30)], cost: 1.5 + 1.5),
     DrainCase(name: "a commute", activities: [(.commute, 0, 30)], cost: 3),
     DrainCase(name: "a light task", activities: [(.task(Effort()), 0, 60)], cost: 10 + 5 * 15 / 60 + 2),
     DrainCase(name: "a task of no effort", activities: [(.task(neutral), 0, 30)], cost: 5 * 0.5 + 2),
@@ -153,8 +153,8 @@ func lowChargeSlowsATaskExponentially(charge: Double, minutes: Double) throws {
 @Test func theShippedConfigurationReads() throws {
     let configuration = try Fixtures.configuration()
 
-    #expect(configuration.energy.safte.capacity == 2880)
-    #expect(configuration.energy.floor == 20)
+    #expect(configuration.energy.safte.capacityMinutes == 2880)
+    #expect(configuration.energy.minimumChargePercent == 20)
 }
 
 // MARK: SAFTE, one rule at a time

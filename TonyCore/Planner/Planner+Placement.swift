@@ -1,22 +1,8 @@
 import Foundation
 
 extension Planner {
-    /// The completions to record when the user answers an item. Plan again with them to get the new day.
-    public static func completions(for action: PlanAction, on item: DayPlan.Item, of task: TonyTask, at now: Date) -> [Completion] {
-        switch action {
-        case .done:
-            let stepDone = Completion(id: UUID(), taskID: task.id, stepID: item.stepID, date: now, outcome: .done)
-            let taskDone = Completion(id: UUID(), taskID: task.id, date: now, outcome: .done)
-            return item.stepID == task.steps.last?.id ? [stepDone, taskDone] : [stepDone]
-        case .later:
-            return [Completion(id: UUID(), taskID: task.id, stepID: item.stepID, date: now, outcome: .later)]
-        case .notToday:
-            return [Completion(id: UUID(), taskID: task.id, date: now, outcome: .notToday)]
-        }
-    }
-
-    /// Places every remaining step of one task, or none of them when they cannot all fit in order.
-    /// A step lasts as long as `durations` says, or its own duration when it says nothing.
+    /// Places every remaining step of one task in order: each at the first free time after the step before it and its gap,
+    /// lasting as long as the charge at its start makes it. None of them when one does not fit.
     static func place(
         _ candidate: Candidate,
         completions: [Completion],
@@ -24,84 +10,57 @@ extension Planner {
         remainingContext: DayContext,
         occupied: [DateInterval],
         now: Date,
-        durations: [UUID: TimeInterval] = [:]
+        forecast: EnergyForecast,
+        configuration: EnergyConfiguration
     ) -> [DayPlan.Item] {
         let task = candidate.task
-        let steps = candidate.remainingSteps
-        let remainingIDs = Set(steps.map(\.id))
-        func duration(_ step: Step) -> TimeInterval {
-            durations[step.id] ?? step.duration
-        }
-
-        func slots(for step: Step) -> [DateInterval] {
-            // Blocks next to each other in the same window are one slot: the lunch break does not stop a washing machine.
-            let fitting = remainingContext.blocks.filter { fits(step, of: task, in: $0, conditions: context.conditions, minimumDuration: 0) }
-            let joined = fitting.reduce(into: [(interval: DateInterval, window: Window)]()) { slots, block in
-                if let last = slots.last, last.window == block.window, last.interval.end == block.interval.start {
-                    slots[slots.count - 1].interval = DateInterval(start: last.interval.start, end: block.interval.end)
-                } else {
-                    slots.append((block.interval, block.window))
-                }
-            }
-            return joined
-                .flatMap { step.mode == .active ? $0.interval.subtracting(occupied) : [$0.interval] }
-                .filter { $0.duration >= duration(step) }
-        }
-
-        // Backward: the latest start of each step that leaves room for the steps after it.
-        var latestStarts: [UUID: Date] = [:]
-        var bound = Date.distantFuture
-        for (index, step) in steps.enumerated().reversed() {
-            let latestStart = slots(for: step)
-                .compactMap { slot -> Date? in
-                    let start = min(slot.end, bound).addingTimeInterval(-duration(step))
-                    return start >= slot.start ? start : nil
-                }
-                .max()
-            guard let latestStart else { return [] }
-            latestStarts[step.id] = latestStart
-            if index > 0 {
-                bound = latestStart.addingTimeInterval(-steps[index - 1].minimumGapToNextStep)
-            }
-        }
-
-        // Forward: each step at its earliest fit, after the step before it has finished.
+        let remainingIDs = Set(candidate.remainingSteps.map(\.id))
         var items: [DayPlan.Item] = []
         var cursor = now
         for step in task.steps {
             if let done = completions.last(where: { $0.stepID == step.id && $0.outcome == .done }) {
-                let runsOnItsOwn = step.mode == .background ? duration(step) : 0
+                let runsOnItsOwn = step.mode == .background ? step.duration : 0
                 cursor = max(cursor, done.date.addingTimeInterval(runsOnItsOwn + step.minimumGapToNextStep))
                 continue
             }
-            guard remainingIDs.contains(step.id), let latestStart = latestStarts[step.id] else { continue }
+            guard remainingIDs.contains(step.id) else { continue }
 
-            let postponedUntil = completions
-                .last { $0.stepID == step.id && $0.outcome == .later }
-                .flatMap { later in context.blocks.first { $0.interval.start <= later.date && later.date < $0.interval.end } }
-                .map(\.interval.end)
-            let notBefore = max(cursor, postponedUntil ?? cursor)
-            let start = slots(for: step)
-                .compactMap { slot -> Date? in
+            let notBefore = max(cursor, postponedUntil(step.id, completions: completions, context: context) ?? cursor)
+            let placed = slots(for: step, of: task, in: remainingContext, conditions: context.conditions, occupied: occupied)
+                .compactMap { slot -> DateInterval? in
                     let start = max(slot.start, notBefore)
-                    return start.addingTimeInterval(duration(step)) <= slot.end ? start : nil
+                    let duration = step.mode == .active ? stretched(step.duration, atCharge: forecast.charge(at: start), configuration) : step.duration
+                    let interval = DateInterval(start: start, duration: duration)
+                    return interval.end <= slot.end ? interval : nil
                 }
-                .min()
-            guard let start, start <= latestStart else { return [] }
+                .min { $0.start < $1.start }
+            guard let placed else { return [] }
 
-            let interval = DateInterval(start: start, duration: duration(step))
-            items.append(
-                DayPlan.Item(
-                    taskID: task.id,
-                    stepID: step.id,
-                    interval: interval,
-                    latestStart: latestStart,
-                    reason: reason(for: step, of: task, at: interval, in: context)
-                )
-            )
-            cursor = interval.end.addingTimeInterval(step.minimumGapToNextStep)
+            items.append(DayPlan.Item(taskID: task.id, stepID: step.id, interval: placed, reason: reason(for: step, of: task, at: placed, in: context)))
+            cursor = placed.end.addingTimeInterval(step.minimumGapToNextStep)
         }
         return items
+    }
+
+    /// After Later, a step waits until the end of the block it was postponed in; nil when it was not postponed today.
+    static func postponedUntil(_ stepID: UUID, completions: [Completion], context: DayContext) -> Date? {
+        completions.last { $0.stepID == stepID && $0.outcome == .later }
+            .flatMap { later in context.blocks.first { $0.interval.contains(later.date) } }
+            .map(\.interval.end)
+    }
+
+    /// Where the step can go: the free time of the blocks that meet its requirements, blocks next to each other in the same
+    /// window joined (the lunch break does not stop a washing machine), less the other active steps for an active one.
+    private static func slots(for step: Step, of task: TonyTask, in context: DayContext, conditions: DayConditions, occupied: [DateInterval]) -> [DateInterval] {
+        let fitting = context.blocks.filter { fits(step, of: task, in: $0, conditions: conditions, minimumDuration: 0) }
+        let joined = fitting.reduce(into: [(interval: DateInterval, window: Window)]()) { slots, block in
+            if let last = slots.last, last.window == block.window, last.interval.end == block.interval.start {
+                slots[slots.count - 1].interval = DateInterval(start: last.interval.start, end: block.interval.end)
+            } else {
+                slots.append((block.interval, block.window))
+            }
+        }
+        return joined.flatMap { step.mode == .active ? $0.interval.subtracting(occupied) : [$0.interval] }
     }
 
     private static func reason(for step: Step, of task: TonyTask, at interval: DateInterval, in context: DayContext) -> DayPlan.Reason {
@@ -117,6 +76,25 @@ extension Planner {
             return .beforeBlock
         }
         return .earliestFit
+    }
+
+    static func stretched(_ duration: TimeInterval, atCharge charge: Double?, _ configuration: EnergyConfiguration) -> TimeInterval {
+        (EnergyModel.duration(of: duration, atCharge: charge ?? 100, configuration) / 60).rounded() * 60
+    }
+
+    /// The first day after `index` on which the task is still due, fits, and meets its deadline; nil when there is none.
+    static func nextLaterDay(for task: TonyTask, after index: Int, days: [DayContext], completions: [Completion], calendar: Calendar) -> Int? {
+        let lastDay = task.mustHappenBy.map { calendar.startOfDay(for: $0) }
+        return days.indices.first { later in
+            guard later > index else { return false }
+            let context = days[later]
+            let day = context.interval.start
+            if let lastDay, day > lastDay {
+                return false
+            }
+            return task.isDue(completions: completions, on: day, calendar: calendar)
+                && task.steps.allSatisfy { step in context.blocks.contains { fits(step, of: task, in: $0, conditions: context.conditions) } }
+        }
     }
 }
 

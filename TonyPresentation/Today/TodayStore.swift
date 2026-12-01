@@ -24,6 +24,8 @@ public final class TodayStore {
     private(set) var editorWork: Task<Void, Never>?
     /// The latest task added from the sheet, until it is planned.
     private(set) var addingWork: Task<Void, Never>?
+    /// The latest change to the plan started from a menu, a question or a drag, until it is shown.
+    private(set) var planWork: Task<Void, Never>?
     /// The plan the model is wording, so that it is asked once per plan.
     private var wordingPlan: DayPlan?
 
@@ -133,9 +135,56 @@ public final class TodayStore {
         }
     }
 
-    /// Waits until the task picked last is in today's plan, or counted done.
+    /// Waits until the task picked last is in today's plan, or counted done, and the change started last is made.
     func settle() async {
         await addingWork?.value
+        await planWork?.value
+    }
+
+    /// Starts a change to the plan from a control, which does not wait for it.
+    func perform(_ work: @escaping @MainActor (TodayStore) async -> Void) {
+        planWork = Task { [weak self] in
+            guard let self else { return }
+            await work(self)
+        }
+    }
+
+    /// Turns a day mode on in place of the one on; nil undoes it.
+    func setMode(_ mode: DayMode?) async {
+        await coordinator.setMode(mode)
+        await show(await coordinator.current)
+    }
+
+    /// The rest question's Add: a nap, named in the user's language, joins today at the rest's time.
+    func acceptRest(_ rest: DayPlan.Rest) async {
+        do {
+            try await coordinator.acceptRest(rest, named: localized("Nap", locale))
+        } catch {
+            state.failure = .task
+            return
+        }
+        await show(await coordinator.current)
+    }
+
+    /// The rest question's ✕.
+    func dismissRest(_ rest: DayPlan.Rest) async {
+        await coordinator.dismissRest(rest)
+        await show(await coordinator.current)
+    }
+
+    func move(_ item: DayPlan.Item, to start: Date) async {
+        await coordinator.move(item, to: start)
+        await show(await coordinator.current)
+    }
+
+    func moveEarlier(_ item: DayPlan.Item) async {
+        await coordinator.moveEarlier(item)
+        await show(await coordinator.current)
+    }
+
+    func moveLater(_ item: DayPlan.Item) async {
+        await coordinator.moveLater(item)
+        await show(await coordinator.current)
     }
 
     private func addToToday(_ taskID: UUID) async {

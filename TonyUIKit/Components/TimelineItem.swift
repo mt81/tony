@@ -2,11 +2,12 @@ import SwiftUI
 import TonyUIModels
 
 /// One entry of the Today timeline: something done or over, now, a task, or meetings. A rail on the left joins the entries;
-/// what is done or over is dimmed, with a checkmark. A task's ring marks it done; its other actions are in its context menu.
+/// what is done or over is dimmed, with a checkmark. A task's ring marks it done; in a list, swiping it left shows its other actions, and ≡ shows it can be moved.
 public struct TimelineItem: View {
     private let model: TimelineItemDataModel
     @ScaledMetric(relativeTo: .body) private var railWidth = TonySize.iconCircle
     @ScaledMetric(relativeTo: .caption) private var markerOffset = TonySize.markerOffset
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     public init(_ model: TimelineItemDataModel) {
         self.model = model
@@ -18,6 +19,17 @@ public struct TimelineItem: View {
             content
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.bottom, isLast ? 0 : TonySpacing.timeline)
+            if case .task = model, !dynamicTypeSize.isAccessibilitySize {
+                Image(systemName: "line.3.horizontal")
+                    .tonyText(.labelLarge)
+                    .foregroundStyle(TonyColor.ink)
+                    .accessibilityHidden(true)
+            }
+        }
+        .swipeActions(edge: .trailing) {
+            if case .task(let item, _) = model {
+                ForEach(item.actions, id: \.title, content: ButtonView.init)
+            }
         }
     }
 
@@ -58,6 +70,15 @@ public struct TimelineItem: View {
         case .day:
             ring(TonyColor.ring)
                 .padding(.top, TonySpacing.textGap)
+                .accessibilityHidden(true)
+        case .question:
+            Color.clear
+                .frame(width: TonySize.marker, height: 0)
+        case .charge:
+            Circle()
+                .fill(TonyColor.accentText)
+                .frame(width: TonySize.meetingsDot, height: TonySize.meetingsDot)
+                .frame(height: TonySize.meetingsMarkerHeight)
                 .accessibilityHidden(true)
         case .meetings:
             Circle()
@@ -117,14 +138,18 @@ public struct TimelineItem: View {
             .contentShape(.rect)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier(ifPresent: item.accessibilityIdentifier)
-            .contextMenu {
-                ForEach(item.actions.indices, id: \.self) { index in
-                    let action = item.actions[index]
-                    Button(action.title) { action.action.execute() }
-                        .disabled(!action.isEnabled)
-                        .accessibilityIdentifier(ifPresent: action.accessibilityIdentifier)
+            .accessibilityActions {
+                ForEach([item.moveEarlier, item.moveLater].compactMap(\.self), id: \.title) { move in
+                    Button(move.title) { move.action.execute() }
                 }
             }
+        case .question(let question):
+            TimelineQuestion(model: question)
+        case .charge(let time, let value):
+            Text(verbatim: "\(time) · \(value)")
+                .tonyText(.caption)
+                .foregroundStyle(TonyColor.accentText)
+                .padding(.top, TonySpacing.small)
         case .day(let time, let title, _):
             VStack(alignment: .leading, spacing: TonySpacing.textGap) {
                 Text(time).tonyText(.labelSmall)
@@ -141,6 +166,48 @@ public struct TimelineItem: View {
             .foregroundStyle(TonyColor.ink)
             .opacity(TonyOpacity.meetings)
             .accessibilityElement(children: .combine)
+        }
+    }
+
+    /// A question Tony asks in the timeline: its text with a ✕, then the button that answers it.
+    private struct TimelineQuestion: View {
+        let model: TimelineItemDataModel.Question
+
+        var body: some View {
+            VStack(alignment: .leading, spacing: TonySpacing.small) {
+                HStack(alignment: .top, spacing: TonySpacing.small) {
+                    Text(model.text)
+                        .tonyText(.bodySmall)
+                        .foregroundStyle(TonyColor.ink)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button {
+                        model.close.action.execute()
+                    } label: {
+                        Image(systemName: model.close.systemImage ?? "xmark")
+                            .tonyText(.label)
+                            .foregroundStyle(TonyColor.ink)
+                            .frame(width: TonySize.touchTarget, height: TonySize.touchTarget)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(model.close.title)
+                    .accessibilityIdentifier(ifPresent: model.close.accessibilityIdentifier)
+                }
+                Button {
+                    model.answer.action.execute()
+                } label: {
+                    Text(model.answer.title)
+                        .tonyText(.labelLarge)
+                        .foregroundStyle(TonyColor.onCta)
+                        .padding(.horizontal, TonySpacing.page)
+                        .padding(.vertical, TonySpacing.snug)
+                        .frame(minHeight: TonySize.touchTarget)
+                        .background(TonyColor.cta, in: .capsule)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier(ifPresent: model.answer.accessibilityIdentifier)
+            }
+            .padding(TonySpacing.panelInset)
+            .raisedCard(cornerRadius: TonyRadius.tile)
         }
     }
 
@@ -181,6 +248,13 @@ public struct TimelineItem: View {
         ),
         .meetings(time: "10:00", title: "Daily scrum · Weekly sync · 1 more", detail: "until 11:00"),
         .meetings(time: "13:00", title: "Planning review", detail: "1 hr"),
+        .question(
+            .init(
+                text: "A 20 min nap before the plants? Tony thinks it will feel easier after.",
+                answer: ButtonDataModel(title: "Add", action: Action(id: "preview") { _ in }),
+                close: ButtonDataModel(title: "Close", systemImage: "xmark", action: Action(id: "preview") { _ in })
+            )
+        ),
         .task(.init(icon: "🪴", time: "3:30", title: "Water the plants", reason: "5 days since last time", check: check, isNeglected: true), isLast: false),
         .task(.init(icon: "🏋️", time: "18:00", title: "Gym", reason: "Kept for the evening.", check: check), isLast: true),
     ]

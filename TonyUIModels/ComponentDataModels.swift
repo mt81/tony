@@ -50,6 +50,9 @@ public enum TimelineItemDataModel: Equatable {
         /// Set on the task to do now: shown in the accent colour in place of the time, with an accent marker.
         public var now: String? = nil
         public var accessibilityIdentifier: String? = nil
+        /// Accessibility actions that move the item to the nearest free slot before or after it.
+        public var moveEarlier: ButtonDataModel? = nil
+        public var moveLater: ButtonDataModel? = nil
     }
 
     /// A step done or a meeting over, dimmed with a checkmark.
@@ -61,10 +64,21 @@ public enum TimelineItemDataModel: Equatable {
         public var accessibilityLabel: String
     }
 
+    /// A question Tony asks in the timeline, at its time: one button and a ✕.
+    @MemberwiseInit(.public)
+    public struct Question: Equatable {
+        public var text: String
+        public var answer: ButtonDataModel
+        public var close: ButtonDataModel
+    }
+
     case past(PastItem)
     case now(text: String)
+    case question(Question)
     case task(TaskItem, isLast: Bool)
     case meetings(time: String, title: String, detail: String)
+    /// Debug builds: the forecast charge at a time.
+    case charge(time: String, value: String)
     /// A later day: the day as its time and its tasks as its title.
     case day(time: String, title: String, isLast: Bool)
 }
@@ -153,6 +167,29 @@ public struct CalendarCardDataModel: Equatable {
 /// A large drawing that says what a screen is about.
 public enum Illustration: Sendable, CaseIterable {
     case tony
+}
+
+/// A toolbar button that opens a menu; a checked item shows a checkmark.
+@MemberwiseInit(.public)
+public struct MenuDataModel: Equatable {
+    @MemberwiseInit(.public)
+    public struct Item: Equatable {
+        public var button: ButtonDataModel
+        public var isChecked: Bool = false
+    }
+
+    /// The VoiceOver label of the button.
+    public var title: String
+    public var systemImage: String
+    public var items: [Item]
+    public var accessibilityIdentifier: String? = nil
+}
+
+/// A line that says what is on, with a button that undoes it.
+@MemberwiseInit(.public)
+public struct NoticeLineDataModel: Equatable {
+    public var text: String
+    public var undo: ButtonDataModel
 }
 
 /// The floating + when it opens a menu of ways to add.

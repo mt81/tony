@@ -17,7 +17,7 @@ public struct EnergyState: Codable, Sendable, Hashable {
 
     /// A full reservoir, long awake.
     public static func rested(_ configuration: EnergyConfiguration) -> EnergyState {
-        EnergyState(reservoir: configuration.safte.capacity, capacity: configuration.safte.capacity)
+        EnergyState(reservoir: configuration.safte.capacityMinutes, capacity: configuration.safte.capacityMinutes)
     }
 }
 
@@ -62,7 +62,7 @@ public enum EnergyModel {
         let minutes = max(Int((end.timeIntervalSince(start) / 60).rounded()), 0)
         let load = Load(minutes: minutes, start: start, inputs: inputs, configuration: configuration)
         let safte = configuration.safte
-        let unit = safte.capacity / 100
+        let unit = safte.capacityMinutes / 100
 
         var state = state
         var charges: [Double] = []
@@ -88,25 +88,25 @@ public enum EnergyModel {
                 if load.awakenings[minute] {
                     state.pauseMinutes = safte.awakeningPauseMinutes
                 }
-                let debt = safte.feedback * (state.capacity - state.reservoir)
+                let debt = safte.feedbackPerMinute * (state.capacity - state.reservoir)
                 if state.pauseMinutes > 0 {
                     state.pauseMinutes -= 1
                 } else {
-                    let intensity = min(max(debt - safte.sleepPropensityAmplitude * rhythm, 0), safte.maximumSleepIntensity)
+                    let intensity = min(max(debt - safte.sleepPropensityMinutesPerMinute * rhythm, 0), safte.maximumSleepMinutesPerMinute)
                     state.reservoir += intensity
                     state.wakeIntensity = intensity
                 }
                 // Eq. 10 of Hursh et al. 2004: both terms apply at every minute of sleep. The first lowers the capacity
                 // while the debt is above the threshold and raises it below; the second restores it slowly. Never above full.
-                state.capacity += safte.capacityLossRate * (1 - debt / safte.capacityLossThreshold)
-                    + safte.capacityRecoveryRate * (safte.capacity - state.capacity)
-                state.capacity = min(state.capacity, safte.capacity)
+                state.capacity += safte.capacityLossMinutesPerMinute * (1 - debt / safte.capacityLossThreshold)
+                    + safte.capacityRecoveryPerMinute * (safte.capacityMinutes - state.capacity)
+                state.capacity = min(state.capacity, safte.capacityMinutes)
             } else {
                 if state.isAsleep {
                     state.isAsleep = false
                     state.minutesAwake = 0
                 }
-                state.reservoir -= safte.awakeDrainPerMinute + load.drain[minute] * unit
+                state.reservoir -= safte.awakeDrainMinutesPerMinute + load.drain[minute] * unit
                 state.minutesAwake += 1
             }
             state.reservoir -= load.lumps[minute] * unit
@@ -118,10 +118,10 @@ public enum EnergyModel {
     /// How long a step takes at this charge: its duration at 100% and above, up to 1 + the maximum slowdown times it at 0%.
     public static func duration(of base: TimeInterval, atCharge charge: Double, _ configuration: EnergyConfiguration) -> TimeInterval {
         let charge = min(max(charge, 0), 100)
-        let scale = configuration.slowdownScale
+        let scale = configuration.slowdownScalePercent
         // Shifted so that the slowdown is exactly 0 at 100%.
         let share = (exp(-charge / scale) - exp(-100 / scale)) / (1 - exp(-100 / scale))
-        return base * (1 + configuration.maximumSlowdown * share)
+        return base * (1 + configuration.maximumSlowdownMultiple * share)
     }
 
     /// The time of day rhythm, c(t): highest around 20:00, a dip around 14:00, lowest around 4:00.
@@ -134,10 +134,10 @@ public enum EnergyModel {
     /// The effectiveness: the reservoir's share, the rhythm's swing, minus grogginess.
     static func charge(_ state: EnergyState, rhythm: Double, _ safte: EnergyConfiguration.Safte) -> Double {
         let debtShare = (state.capacity - state.reservoir) / state.capacity
-        let swing = rhythm * (safte.circadianAmplitude + safte.circadianDebtAmplitude * debtShare)
+        let swing = rhythm * (safte.circadianAmplitudePercent + safte.circadianDebtAmplitudePercent * debtShare)
         var grogginess = 0.0
         if !state.isAsleep, state.minutesAwake < safte.inertiaMinutes, state.wakeIntensity > 0 {
-            grogginess = safte.inertiaMaximum * exp(-safte.inertiaRate * Double(state.minutesAwake) / state.wakeIntensity)
+            grogginess = safte.inertiaMaximumPercent * exp(-safte.inertiaRatePerMinute * Double(state.minutesAwake) / state.wakeIntensity)
         }
         return 100 * state.reservoir / state.capacity + swing - grogginess
     }
@@ -199,7 +199,7 @@ private struct Load {
             for minute in range(meeting.interval) where !meetingMinutes[minute] {
                 meetingMinutes[minute] = true
                 let hours = Double((minute - first) / 60)
-                drain[minute] += configuration.meetingPerHour * pow(configuration.meetingRunGrowth, hours) / 60
+                drain[minute] += configuration.meetingPercentPerHour * pow(configuration.meetingGrowthPerHour, hours) / 60
             }
         }
 
@@ -211,13 +211,13 @@ private struct Load {
                 let first = index(activity.interval.start)
                 for minute in range(activity.interval) where !meetingMinutes[minute] {
                     let hours = Double((minute - first) / 60)
-                    drain[minute] += configuration.workPerHour * pow(configuration.workRunGrowth, hours) / 60
+                    drain[minute] += configuration.workPercentPerHour * pow(configuration.workGrowthPerHour, hours) / 60
                 }
             case .commute:
-                addLump(configuration.commute, at: activity.interval.start)
+                addLump(configuration.commutePercent, at: activity.interval.start)
             case .task(let effort):
-                let rate = configuration.physicalPerHour.rate(effort.physical) * configuration.feeling.factor(effort.feeling)
-                let mental = configuration.mentalPerHour.rate(effort.mental)
+                let rate = configuration.physicalPercentPerHour.rate(effort.physical) * configuration.feelingMultiplier.factor(effort.feeling)
+                let mental = configuration.mentalPercentPerHour.rate(effort.mental)
                 let runStart = mentalRuns.last { $0 <= activity.interval.start } ?? activity.interval.start
                 let first = index(runStart)
                 for minute in range(activity.interval) {
@@ -226,15 +226,15 @@ private struct Load {
                         drain[minute] += mental / 60
                     }
                 }
-                addLump(configuration.taskStart, at: activity.interval.start)
+                addLump(configuration.taskStartPercent, at: activity.interval.start)
             case .workout(.vigorous):
                 for minute in range(activity.interval) {
-                    drain[minute] += configuration.vigorousWorkoutPerHour / 60
+                    drain[minute] += configuration.vigorousWorkoutPercentPerHour / 60
                 }
             case .workout(.light), .workout(.moderate):
-                addLump(-configuration.lightWorkoutRecharge, at: activity.interval.end)
+                addLump(-configuration.lightWorkoutRechargePercent, at: activity.interval.end)
             case .walk:
-                addLump(-configuration.walkRecharge, at: activity.interval.end)
+                addLump(-configuration.walkRechargePercent, at: activity.interval.end)
             case .nap:
                 for minute in range(activity.interval) {
                     asleep[minute] = true
@@ -250,7 +250,7 @@ private struct Load {
             if let lastEnd {
                 let gap = activity.interval.start.timeIntervalSince(lastEnd)
                 if gap >= breakMinimum && gap <= configuration.breakMaximumMinutes * 60 {
-                    addLump(-configuration.breakRecharge, at: activity.interval.start)
+                    addLump(-configuration.breakRechargePercent, at: activity.interval.start)
                 }
             }
             lastEnd = max(lastEnd ?? activity.interval.end, activity.interval.end)

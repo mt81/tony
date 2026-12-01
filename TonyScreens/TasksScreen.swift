@@ -97,15 +97,6 @@ public struct TasksScreen: View {
     }
 }
 
-extension View {
-    /// A list row that shows only its content: no separator, no system background, page margins, a small gap below.
-    fileprivate func plainRow() -> some View {
-        listRowSeparator(.hidden)
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets(top: 0, leading: TonySpacing.page, bottom: TonySpacing.small, trailing: TonySpacing.page))
-    }
-}
-
 #if DEBUG
 #Preview("Tasks") {
     TasksScreen(PreviewSamples.tasks())

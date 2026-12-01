@@ -8,6 +8,8 @@ public struct TonyTask: Codable, Sendable, Hashable, Identifiable {
         case recurring
         case oneTime
         case goal
+        /// A nap Tony proposed and the user added: done, it counts as sleep.
+        case rest
     }
 
     public var id: UUID

@@ -12,19 +12,27 @@ public struct TodayScreen: View {
     }
 
     public var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: TonySpacing.section) {
+        // A list, so the timeline's tasks move by drag and show their actions on a swipe.
+        List {
+            Group {
                 TodayHeader(viewModel: viewModel)
                 TodayBriefing(viewModel: viewModel)
+                TodayModeLine(viewModel: viewModel)
                 TodayCalendar(viewModel: viewModel)
                 TodayYesterday(viewModel: viewModel)
-                TodayTimeline(viewModel: viewModel)
+            }
+            .plainRow(gapBelow: TonySpacing.section)
+            TodayTimeline(viewModel: viewModel)
+            Group {
+                TodayWhyNot(viewModel: viewModel)
                 TodayNextDays(viewModel: viewModel)
                 TodayTiles(viewModel: viewModel)
             }
-            .padding(.horizontal, TonySpacing.page)
-            .padding(.bottom, TonySpacing.section)
+            .plainRow(gapBelow: TonySpacing.section)
         }
+        .listStyle(.plain)
+        .environment(\.defaultMinListRowHeight, 0)
+        .scrollContentBackground(.hidden)
         .background { PageBackground() }
         .floatingMenu(viewModel.add)
         .task { await viewModel.load() }
@@ -59,6 +67,9 @@ private struct TodayHeader: View {
             .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
+        .overlay(alignment: .topTrailing) {
+            MenuButton(viewModel.dayMenu)
+        }
     }
 }
 
@@ -74,6 +85,16 @@ private struct TodayBriefing: View {
             .padding(TonySpacing.page)
             .background(TonyColor.glass, in: .rect(cornerRadius: TonyRadius.panel))
             .accessibilityIdentifier("todayBriefing")
+    }
+}
+
+private struct TodayModeLine: View {
+    let viewModel: TodayViewModel
+
+    var body: some View {
+        if let line = viewModel.modeLine {
+            NoticeLine(line)
+        }
     }
 }
 
@@ -103,14 +124,38 @@ private struct TodayTimeline: View {
     var body: some View {
         let timeline = viewModel.timeline
         if !timeline.isEmpty {
-            VStack(alignment: .leading, spacing: TonySpacing.large) {
-                TodaySectionTitle(title: viewModel.timelineTitle)
-                VStack(spacing: 0) {
-                    ForEach(timeline) { entry in
-                        TimelineItem(entry.item)
-                    }
+            TodaySectionTitle(title: viewModel.timelineTitle)
+                .plainRow(gapBelow: TonySpacing.large)
+            ForEach(timeline) { entry in
+                TimelineItem(entry.item)
+                    .moveDisabled(!entry.isMovable)
+                    .plainRow(gapBelow: entry.id == timeline.last?.id ? TonySpacing.section : 0)
+            }
+            .onMove { viewModel.move.execute(Move(source: $0, destination: $1)) }
+        }
+    }
+}
+
+/// Debug builds: why each task is not on today.
+private struct TodayWhyNot: View {
+    let viewModel: TodayViewModel
+
+    var body: some View {
+        let lines = viewModel.whyNotToday
+        if !lines.isEmpty {
+            VStack(alignment: .leading, spacing: TonySpacing.small) {
+                Text(verbatim: "Not today, and why")
+                    .tonyText(.heading)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(lines, id: \.self) { line in
+                    Text(verbatim: line)
+                        .tonyText(.bodySmall)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
+            .foregroundStyle(TonyColor.ink)
+            .padding(TonySpacing.page)
+            .glassCard(cornerRadius: TonyRadius.panel)
         }
     }
 }
@@ -195,6 +240,11 @@ private struct TodaySectionTitle: View {
 
 #Preview("Today, already done?") {
     TodayScreen(.preview(justAdded: true))
+        .tonyPreview(padding: 0)
+}
+
+#Preview("Today, keep today lighter") {
+    TodayScreen(.preview(mode: .lighter))
         .tonyPreview(padding: 0)
 }
 

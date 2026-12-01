@@ -1,32 +1,32 @@
-/// The numbers of the energy model, read from `PlannerConfiguration.json`. Percentages are of a full reservoir.
+/// The numbers of the energy model, read from `PlannerConfiguration.yaml`. Percentages are of a full reservoir.
 public struct EnergyConfiguration: Codable, Sendable, Hashable {
     /// SAFTE, with the defaults of Hursh et al. 2004. Times are in minutes and hours of the day.
     public struct Safte: Codable, Sendable, Hashable {
         /// A full reservoir, in minutes of effective sleep.
-        public var capacity: Double
+        public var capacityMinutes: Double
         /// What being awake drains each minute.
-        public var awakeDrainPerMinute: Double
+        public var awakeDrainMinutesPerMinute: Double
         /// How much faster sleep refills a lower reservoir (f).
-        public var feedback: Double
+        public var feedbackPerMinute: Double
         /// How much the time of day speeds sleep up or slows it down (a_s).
-        public var sleepPropensityAmplitude: Double
-        public var maximumSleepIntensity: Double
+        public var sleepPropensityMinutesPerMinute: Double
+        public var maximumSleepMinutesPerMinute: Double
         /// The refill pauses this long after each awakening.
         public var awakeningPauseMinutes: Int
         /// The capacity drops while the sleep debt term is above the threshold (k1, k2), and returns otherwise (k3).
-        public var capacityLossRate: Double
+        public var capacityLossMinutesPerMinute: Double
         public var capacityLossThreshold: Double
-        public var capacityRecoveryRate: Double
+        public var capacityRecoveryPerMinute: Double
         /// The time of day rhythm: its peak (p), the second peak's offset (p') and size (β).
         public var circadianPeakHour: Double
         public var secondPeakOffsetHours: Double
         public var secondPeakRatio: Double
         /// The rhythm's swing on the charge, in %, and how much more it swings with debt (a1, a2).
-        public var circadianAmplitude: Double
-        public var circadianDebtAmplitude: Double
+        public var circadianAmplitudePercent: Double
+        public var circadianDebtAmplitudePercent: Double
         /// Grogginess after waking, in %, its decay, and how long it lasts.
-        public var inertiaMaximum: Double
-        public var inertiaRate: Double
+        public var inertiaMaximumPercent: Double
+        public var inertiaRatePerMinute: Double
         public var inertiaMinutes: Int
     }
 
@@ -79,37 +79,37 @@ public struct EnergyConfiguration: Codable, Sendable, Hashable {
     }
 
     public var safte: Safte
-    /// The lowest charge planned before a rest is proposed, in %.
-    public var floor: Double
-    /// The charge kept for the end of the day, in %.
-    public var eveningReserve: Double
+    /// The lowest the charge may go during the day; under it, a rest is proposed.
+    public var minimumChargePercent: Double
+    /// The charge still needed at bedtime.
+    public var minimumBedtimeChargePercent: Double
     /// Meetings drain this much each hour, times the growth for each further hour of a back-to-back run.
-    public var meetingPerHour: Double
-    public var meetingRunGrowth: Double
-    public var workPerHour: Double
-    public var workRunGrowth: Double
+    public var meetingPercentPerHour: Double
+    public var meetingGrowthPerHour: Double
+    public var workPercentPerHour: Double
+    public var workGrowthPerHour: Double
     /// Each way, on office days.
-    public var commute: Double
+    public var commutePercent: Double
     /// A task's rate each hour by physical effort, times its feeling.
-    public var physicalPerHour: PhysicalRates
+    public var physicalPercentPerHour: PhysicalRates
     /// Mental effort drains each hour only after this long without a break.
-    public var mentalPerHour: MentalRates
+    public var mentalPercentPerHour: MentalRates
     public var mentalAfterMinutes: Double
-    public var feeling: FeelingFactors
+    public var feelingMultiplier: FeelingFactors
     /// Each separate start of a step.
-    public var taskStart: Double
-    public var vigorousWorkoutPerHour: Double
+    public var taskStartPercent: Double
+    public var vigorousWorkoutPercentPerHour: Double
     /// A light or moderate workout adds this when it ends.
-    public var lightWorkoutRecharge: Double
+    public var lightWorkoutRechargePercent: Double
     /// A gap of this length between two meetings or steps is a break: it recharges and ends the run.
-    public var breakRecharge: Double
+    public var breakRechargePercent: Double
     public var breakMinimumMinutes: Double
     public var breakMaximumMinutes: Double
-    public var walkRecharge: Double
+    public var walkRechargePercent: Double
     /// A step takes up to 1 + this times longer as the charge nears 0%, growing exponentially; barely at all at 50%.
-    public var maximumSlowdown: Double
+    public var maximumSlowdownMultiple: Double
     /// The charge, in %, over which the slowdown shrinks by e: smaller keeps it near 0% longer.
-    public var slowdownScale: Double
+    public var slowdownScalePercent: Double
     /// The nap the rest question proposes.
     public var restMinutes: Double
     /// Days of the routine simulated before the first day, from a full reservoir.
