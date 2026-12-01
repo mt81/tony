@@ -11,10 +11,12 @@ public struct TodayViewModel {
     public struct TimelineEntry: Identifiable, Equatable {
         public var id: String
         public var item: TimelineItemDataModel
-        /// Only tasks move.
-        public var isMovable: Bool = false
+        /// The planned step a task entry shows; only those move.
+        var step: DayPlan.Item? = nil
         /// When a task moved just below this entry starts; nil keeps it where it is.
         var startAfter: Date? = nil
+
+        public var isMovable: Bool { step != nil }
     }
 
     @MemberwiseInit(.public)
@@ -49,7 +51,23 @@ public struct TodayViewModel {
     public var timelineTitle: String { localized("Your day", context.locale) }
     public var timeline: [TimelineEntry] { Self.timeline(store.state, context: context, store: store) }
     /// A task dragged in the timeline starts right after the entry above its new place, or now at the top.
-    public var move: any Executable<Move> { Action(id: "move_in_timeline") { _ in } }
+    public var move: any Executable<Move> {
+        Action(id: "move_in_timeline") { [store, context] move in
+            let timeline = Self.timeline(store.state, context: context, store: store)
+            guard
+                let source = move.source.first,
+                timeline.indices.contains(source),
+                move.destination <= timeline.count,
+                let step = timeline[source].step
+            else { return }
+            var others = timeline
+            others.remove(at: source)
+            let place = move.destination > source ? move.destination - 1 : move.destination
+            let start = place == 0 ? context.now : others[place - 1].startAfter
+            guard let start else { return }
+            store.perform { await $0.move(step, to: start) }
+        }
+    }
     public var nextDaysTitle: String { localized("Next days", context.locale) }
     /// The 6 days after today, each with its tasks; empty while yesterday's list waits.
     public var nextDays: [TimelineEntry] { Self.nextDays(store.state, context: context) }
@@ -292,7 +310,6 @@ public struct TodayViewModel {
                 isNeglected: wording.isNeglected(task),
                 now: item.id == nowItemID ? localized("\(time) · a good moment to start", locale) : nil,
                 accessibilityIdentifier: "today-item-\(title)",
-                dragID: item.stepID.uuidString,
                 moveEarlier: ButtonDataModel(
                     title: localized("Move earlier", locale),
                     action: Action(id: "move_earlier", parameters: item) { item, _ in store.perform { await $0.moveEarlier(item) } }
@@ -302,7 +319,7 @@ public struct TodayViewModel {
                     action: Action(id: "move_later", parameters: item) { item, _ in store.perform { await $0.moveLater(item) } }
                 )
             )
-            let entry = TimelineEntry(id: item.stepID.uuidString, item: .task(taskItem, isLast: false), startAfter: item.interval.end)
+            let entry = TimelineEntry(id: item.stepID.uuidString, item: .task(taskItem, isLast: false), step: item, startAfter: item.interval.end)
             entries.append(hasPassed ? (waiting, 1, entry) : (item.interval.start, 3, entry))
         }
         // Debug builds: the forecast charge at each waking hour.
@@ -313,7 +330,7 @@ public struct TodayViewModel {
                 let minute = Int(date.timeIntervalSince(forecast.start) / 60)
                 guard !(forecast.asleep.indices.contains(minute) && forecast.asleep[minute]) else { continue }
                 let value = (charge / 100).formatted(.percent.precision(.fractionLength(0)).locale(locale))
-                entries.append((date, 3, TimelineEntry(id: "charge-\(hour)", item: .charge(time: date.formatted(context.timeStyle), value: value))))
+                entries.append((date, 3, TimelineEntry(id: "charge-\(hour)", item: .charge(time: date.formatted(context.timeStyle), value: value), startAfter: date)))
             }
         }
         if nowItemID == nil {
@@ -328,11 +345,6 @@ public struct TodayViewModel {
             timeline[last].item = .task(item, isLast: true)
         }
         return timeline
-    }
-
-    /// A step dropped here starts at `start`, or at the first free minute after it.
-    private static func drop(at start: Date, store: TodayStore) -> DropDataModel {
-        DropDataModel(action: Action(id: "drop", parameters: start) { start, stepID in store.drop(stepID, at: start) })
     }
 
     static func nextDays(_ state: TodayState, context: PresentationContext) -> [TimelineEntry] {

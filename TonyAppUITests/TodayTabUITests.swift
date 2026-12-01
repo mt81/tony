@@ -124,7 +124,16 @@ final class TodayTabUITests: XCTestCase {
         planTodayIfAsked(app)
         let firstItem = app.descendants(matching: .any)["today-item-\(first)"]
         let secondItem = app.descendants(matching: .any)["today-item-\(second)"]
-        XCTAssertTrue(secondItem.waitForExistence(timeout: 5))
+        // A list holds only the rows on screen.
+        XCTAssertTrue(firstItem.waitForExistence(timeout: 5))
+        for _ in 0..<6 where !secondItem.exists {
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(firstItem.exists && secondItem.exists)
+        // Both tasks well above the tab bar, so the drag lands on the list.
+        for _ in 0..<6 where max(firstItem.frame.maxY, secondItem.frame.maxY) > app.frame.midY {
+            app.swipeUp(velocity: .slow)
+        }
         let (upper, lower) = firstItem.frame.minY < secondItem.frame.minY ? (firstItem, secondItem) : (secondItem, firstItem)
 
         upper.swipeLeft()

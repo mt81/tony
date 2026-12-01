@@ -12,21 +12,27 @@ public struct TodayScreen: View {
     }
 
     public var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: TonySpacing.section) {
+        // A list, so the timeline's tasks move by drag and show their actions on a swipe.
+        List {
+            Group {
                 TodayHeader(viewModel: viewModel)
                 TodayBriefing(viewModel: viewModel)
                 TodayModeLine(viewModel: viewModel)
                 TodayCalendar(viewModel: viewModel)
                 TodayYesterday(viewModel: viewModel)
-                TodayTimeline(viewModel: viewModel)
+            }
+            .plainRow(gapBelow: TonySpacing.section)
+            TodayTimeline(viewModel: viewModel)
+            Group {
                 TodayWhyNot(viewModel: viewModel)
                 TodayNextDays(viewModel: viewModel)
                 TodayTiles(viewModel: viewModel)
             }
-            .padding(.horizontal, TonySpacing.page)
-            .padding(.bottom, TonySpacing.section)
+            .plainRow(gapBelow: TonySpacing.section)
         }
+        .listStyle(.plain)
+        .environment(\.defaultMinListRowHeight, 0)
+        .scrollContentBackground(.hidden)
         .background { PageBackground() }
         .floatingMenu(viewModel.add)
         .task { await viewModel.load() }
@@ -118,19 +124,14 @@ private struct TodayTimeline: View {
     var body: some View {
         let timeline = viewModel.timeline
         if !timeline.isEmpty {
-            VStack(alignment: .leading, spacing: TonySpacing.large) {
-                TodaySectionTitle(title: viewModel.timelineTitle)
-                VStack(spacing: 0) {
-                    ForEach(timeline) { entry in
-                        TimelineItem(entry.item)
-                            .dropDestination(for: String.self) { payloads, _ in
-                                guard let drop = entry.dropAfter, let payload = payloads.first else { return false }
-                                drop.action.execute(payload)
-                                return true
-                            }
-                    }
-                }
+            TodaySectionTitle(title: viewModel.timelineTitle)
+                .plainRow(gapBelow: TonySpacing.large)
+            ForEach(timeline) { entry in
+                TimelineItem(entry.item)
+                    .moveDisabled(!entry.isMovable)
+                    .plainRow(gapBelow: entry.id == timeline.last?.id ? TonySpacing.section : 0)
             }
+            .onMove { viewModel.move.execute(Move(source: $0, destination: $1)) }
         }
     }
 }

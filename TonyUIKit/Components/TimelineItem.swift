@@ -2,11 +2,12 @@ import SwiftUI
 import TonyUIModels
 
 /// One entry of the Today timeline: something done or over, now, a task, or meetings. A rail on the left joins the entries;
-/// what is done or over is dimmed, with a checkmark. A task's ring marks it done; its other actions are in its context menu.
+/// what is done or over is dimmed, with a checkmark. A task's ring marks it done; in a list, swiping it left shows its other actions, and ≡ shows it can be moved.
 public struct TimelineItem: View {
     private let model: TimelineItemDataModel
     @ScaledMetric(relativeTo: .body) private var railWidth = TonySize.iconCircle
     @ScaledMetric(relativeTo: .caption) private var markerOffset = TonySize.markerOffset
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     public init(_ model: TimelineItemDataModel) {
         self.model = model
@@ -18,6 +19,17 @@ public struct TimelineItem: View {
             content
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.bottom, isLast ? 0 : TonySpacing.timeline)
+            if case .task = model, !dynamicTypeSize.isAccessibilitySize {
+                Image(systemName: "line.3.horizontal")
+                    .tonyText(.labelLarge)
+                    .foregroundStyle(TonyColor.ink)
+                    .accessibilityHidden(true)
+            }
+        }
+        .swipeActions(edge: .trailing) {
+            if case .task(let item, _) = model {
+                ForEach(item.actions, id: \.title, content: ButtonView.init)
+            }
         }
     }
 
@@ -129,15 +141,6 @@ public struct TimelineItem: View {
             .accessibilityActions {
                 ForEach([item.moveEarlier, item.moveLater].compactMap(\.self), id: \.title) { move in
                     Button(move.title) { move.action.execute() }
-                }
-            }
-            .draggable(ifPresent: item.dragID)
-            .contextMenu {
-                ForEach(item.actions.indices, id: \.self) { index in
-                    let action = item.actions[index]
-                    Button(action.title) { action.action.execute() }
-                        .disabled(!action.isEnabled)
-                        .accessibilityIdentifier(ifPresent: action.accessibilityIdentifier)
                 }
             }
         case .question(let question):

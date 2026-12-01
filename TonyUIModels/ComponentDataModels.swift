@@ -50,8 +50,6 @@ public enum TimelineItemDataModel: Equatable {
         /// Set on the task to do now: shown in the accent colour in place of the time, with an accent marker.
         public var now: String? = nil
         public var accessibilityIdentifier: String? = nil
-        /// What a drag carries; nil when the item cannot be moved.
-        public var dragID: String? = nil
         /// Accessibility actions that move the item to the nearest free slot before or after it.
         public var moveEarlier: ButtonDataModel? = nil
         public var moveLater: ButtonDataModel? = nil
@@ -192,18 +190,6 @@ public struct MenuDataModel: Equatable {
 public struct NoticeLineDataModel: Equatable {
     public var text: String
     public var undo: ButtonDataModel
-}
-
-/// Where a dragged item can be dropped: the action takes what the drag carries.
-@MemberwiseInit(.public)
-public struct DropDataModel {
-    public var action: any Executable<String>
-}
-
-extension DropDataModel: Equatable {
-    public static func == (lhs: DropDataModel, rhs: DropDataModel) -> Bool {
-        lhs.action.isEqual(to: rhs.action)
-    }
 }
 
 /// The floating + when it opens a menu of ways to add.

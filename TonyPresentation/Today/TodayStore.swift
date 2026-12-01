@@ -135,7 +135,7 @@ public final class TodayStore {
         }
     }
 
-    /// Waits until the task picked last is in today's plan, or counted done, and the task dropped last is moved.
+    /// Waits until the task picked last is in today's plan, or counted done, and the change started last is made.
     func settle() async {
         await addingWork?.value
         await planWork?.value
@@ -172,13 +172,9 @@ public final class TodayStore {
         await show(await coordinator.current)
     }
 
-    /// A dragged step dropped to start at `start`.
-    func drop(_ stepID: String, at start: Date) {
-        guard let item = state.planned?.plan.items.first(where: { $0.stepID.uuidString == stepID }) else { return }
-        perform { store in
-            await store.coordinator.move(item, to: start)
-            await store.show(await store.coordinator.current)
-        }
+    func move(_ item: DayPlan.Item, to start: Date) async {
+        await coordinator.move(item, to: start)
+        await show(await coordinator.current)
     }
 
     func moveEarlier(_ item: DayPlan.Item) async {

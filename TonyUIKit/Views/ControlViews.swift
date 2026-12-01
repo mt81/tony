@@ -137,21 +137,18 @@ extension ButtonDataModel.Role {
 }
 
 extension View {
+    /// A list row that shows only its content: no separator, no system background, page margins, a gap below.
+    public func plainRow(gapBelow: CGFloat = TonySpacing.small) -> some View {
+        listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 0, leading: TonySpacing.page, bottom: gapBelow, trailing: TonySpacing.page))
+    }
+
     /// Sets the identifier only when there is one, so views without one keep the system's.
     @ViewBuilder
     public func accessibilityIdentifier(ifPresent identifier: String?) -> some View {
         if let identifier {
             accessibilityIdentifier(identifier)
-        } else {
-            self
-        }
-    }
-
-    /// Lets a long press drag the payload, when there is one.
-    @ViewBuilder
-    public func draggable(ifPresent payload: String?) -> some View {
-        if let payload {
-            draggable(payload)
         } else {
             self
         }
