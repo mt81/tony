@@ -46,7 +46,7 @@ This file is how to work. What to build and how the app is built live elsewhere,
 - The Xcode project's folders are synchronized: a file added to a target's folder joins that target. Never edit the project file by hand for that.
 - A test target links every framework its tests import.
 - Frameworks load resources with `#bundle`, never `Bundle.main`.
-- Debug builds take `-now HH:mm` to freeze the clock today.
+- Debug builds take `-now HH:mm` to freeze the clock today, and `-tasks` to start on a store in memory holding only those tasks. UI tests launch through `XCUIApplication.tony(tasks:now:)`; a test creates tasks through the UI only when that is what it tests.
 - Claude can build, install and launch on Matteo's connected iPhone (`xcrun devicectl`), but can't use it. `needs device` checks are Matteo's: list what to check, never report it as verified.
 - Once per clone: `git config core.hooksPath .githooks`. The pre-push hook runs `make test` and `make build` and stops a push with failures or warnings.
 
@@ -90,7 +90,7 @@ Never push red.
 - Tests follow the spec, not the code. Where the spec is silent and only the code answers, tag the test `toVerify` and list it for Matteo. A spec test the code fails gets `withKnownIssue` with the reason.
 - Planner behaviour: fixtures and table-driven tests.
 - Test each layer against fakes of the one below; UI tests check wiring only. Don't test infrastructure: schema, migrations, plists, framework wiring.
-- No test-only code in shipping code: no test branches, hooks or flags. Fakes live in the test targets.
+- No test-only code in shipping code: no test branches, hooks or flags. Fakes live in the test targets. One exception, in Debug builds only: UI tests start the app on a store in memory holding the tasks they need, instead of creating them through the UI.
 - Fixtures use invented data, never Matteo's real records.
 
 ## Text and style

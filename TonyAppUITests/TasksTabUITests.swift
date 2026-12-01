@@ -11,7 +11,7 @@ final class TasksTabUITests: XCTestCase {
     @MainActor
     func testSwipingRightMarksATaskDoneAndLeftDeletesIt() {
         continueAfterFailure = false
-        TasksScreen().runSwipes()
+        TasksScreen(app: .tony(tasks: [.everyDays(3, "UITest Swipe")])).runSwipes()
     }
 
     @MainActor
@@ -29,13 +29,14 @@ final class TasksTabUITests: XCTestCase {
 
 @MainActor
 struct TasksScreen {
-    let app = XCUIApplication()
+    let app: XCUIApplication
 
-    init(arguments: [String] = []) {
-        app.launchArguments += ["-AppleLanguages", "(en)"] + arguments
+    init(app: XCUIApplication = .tony()) {
+        self.app = app
     }
 
     func runCreateEditReorderDeleteAcrossRelaunches() {
+        app.launch()
         openTasks()
         deleteLeftovers()
 
@@ -69,11 +70,8 @@ struct TasksScreen {
     }
 
     func runSwipes() {
+        app.launch()
         openTasks()
-        deleteLeftovers()
-        tapAdd()
-        compose("UITest Swipe every 3 days")
-        app.buttons["saveTask"].tap()
         XCTAssertTrue(row("UITest Swipe").waitForExistence(timeout: 5))
         // The row reads as one element, its status chip included.
         let due = app.buttons.matching(NSPredicate(format: "identifier == 'task-UITest Swipe' AND label CONTAINS 'Today'")).firstMatch
@@ -90,6 +88,7 @@ struct TasksScreen {
     }
 
     func runCatalogueSuggestion() {
+        app.launch()
         openTasks()
         tapAdd()
         compose("UITest laundry")
@@ -102,6 +101,7 @@ struct TasksScreen {
     }
 
     func runComposer() {
+        app.launch()
         openTasks()
         tapAdd()
         compose("UITest plants every 5 days")
@@ -166,9 +166,6 @@ struct TasksScreen {
     }
 
     func openTasks() {
-        if app.state != .runningForeground {
-            app.launch()
-        }
         app.buttons["Tasks"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["tasksTitle"].waitForExistence(timeout: 15))
     }
@@ -179,7 +176,7 @@ struct TasksScreen {
     }
 
     private func relaunch() {
-        app.terminate()
+        app.launch()
         openTasks()
     }
 
@@ -187,21 +184,14 @@ struct TasksScreen {
         app.buttons["task-\(name)"]
     }
 
-    func create(_ name: String, hasDeadline: Bool = false) {
+    private func create(_ name: String) {
         tapAdd()
         compose(name)
-        if hasDeadline {
-            app.buttons["deadline"].tap()
-            let deadline = app.switches["Must happen by a date"]
-            XCTAssertTrue(deadline.waitForExistence(timeout: 5))
-            deadline.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
-            app.navigationBars.buttons.element(boundBy: 0).tap()
-        }
         app.buttons["saveTask"].tap()
         XCTAssertTrue(row(name).waitForExistence(timeout: 5))
     }
 
-    func delete(_ name: String) {
+    private func delete(_ name: String) {
         row(name).tap()
         // The button is at the end of the form, which is as long as the task has steps.
         let deleteButton = app.buttons["deleteTask"]
@@ -212,7 +202,7 @@ struct TasksScreen {
         XCTAssertTrue(row(name).waitForNonExistence(timeout: 5))
     }
 
-    func deleteLeftovers() {
+    private func deleteLeftovers() {
         let leftovers = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'task-UITest'"))
         while leftovers.count > 0 {
             let name = String(leftovers.firstMatch.identifier.dropFirst("task-".count))

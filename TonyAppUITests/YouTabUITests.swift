@@ -5,17 +5,18 @@ final class YouTabUITests: XCTestCase {
     @MainActor
     func testTheNameReachesTodayAndATaskCanBeAddedThere() {
         continueAfterFailure = false
-        let tasks = TasksScreen()
+        let tasks = TasksScreen(app: .tony(tasks: []))
         let app = tasks.app
         let taskName = "UITest From Today"
-
-        // A fresh launch, so Today opens at the top: a list holds only the rows on screen, and an earlier test may have scrolled it.
-        app.terminate()
-        tasks.openTasks()
-        tasks.deleteLeftovers()
+        app.launch()
 
         app.buttons["You"].firstMatch.tap()
-        setName("UITest Name", in: app)
+        app.buttons["editRoutine"].tap()
+        let field = app.textFields["userName"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("UITest Name")
+        app.buttons["saveRoutine"].tap()
         XCTAssertTrue(app.staticTexts["UITest Name"].waitForExistence(timeout: 5))
 
         app.buttons["Today"].firstMatch.tap()
@@ -30,22 +31,5 @@ final class YouTabUITests: XCTestCase {
 
         tasks.openTasks()
         XCTAssertTrue(tasks.row(taskName).waitForExistence(timeout: 5))
-        tasks.delete(taskName)
-
-        app.buttons["You"].firstMatch.tap()
-        setName("", in: app)
-        XCTAssertTrue(app.staticTexts["You"].waitForExistence(timeout: 5))
-    }
-
-    @MainActor
-    private func setName(_ name: String, in app: XCUIApplication) {
-        app.buttons["editRoutine"].tap()
-        let field = app.textFields["userName"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.tap()
-        let current = field.value as? String ?? ""
-        let erase = current == field.placeholderValue ? "" : String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count)
-        field.typeText(erase + name)
-        app.buttons["saveRoutine"].tap()
     }
 }

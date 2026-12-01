@@ -43,13 +43,13 @@ struct AppStores {
     #endif
 
     init?() {
-        guard let repository = try? SwiftDataRepository.appGroup() else { return nil }
+        let now = Self.clock()
+        guard let repository = try? Self.repository(now: now()) else { return nil }
         // Stands in for the catalogue service (D14) until it exists.
         let catalog = Bundle.main.url(forResource: "TaskCatalog", withExtension: "json")
             .flatMap { try? Data(contentsOf: $0) }
             .flatMap { try? TableTaskCatalog(json: $0) }
         let calendarSource = EventKitCalendarSource()
-        let now = Self.clock()
         let languageService = FoundationModelsLanguageService()
 
         self.now = now
@@ -105,5 +105,26 @@ struct AppStores {
         }
         #endif
         return { Date() }
+    }
+
+    private static func repository(now: Date) throws -> SwiftDataRepository {
+        #if DEBUG
+        // Debug builds only, for UI tests: `-tasks '({name = "Gym"; everyDays = 3;}, {name = "Taxes"; dueToday = YES;})'`
+        // starts on a store in memory holding those tasks, each made like a new task from the form.
+        if let seeds = UserDefaults.standard.array(forKey: "tasks") as? [[String: String]] {
+            return try .inMemory(
+                holding: seeds.map { seed in
+                    var editor = TaskEditor.State.newTask(id: UUID(), stepID: UUID(), now: now)
+                    editor.task.name = seed["name"] ?? ""
+                    if let days = seed["everyDays"].flatMap(Int.init) {
+                        editor.task.cadence = .every(days, .day)
+                    }
+                    editor.hasDeadline = seed["dueToday"] == "YES"
+                    return editor.editedTask
+                }
+            )
+        }
+        #endif
+        return try .appGroup()
     }
 }

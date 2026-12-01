@@ -1,22 +1,15 @@
 import XCTest
 
 final class TodayTabUITests: XCTestCase {
-    /// A task with a deadline is always suggested, whatever else is in the store.
+    /// A task due today shows in Today, and checking it takes it off.
     @MainActor
     func testATaskShowsInTodayAndLeavesWhenChecked() {
         continueAfterFailure = false
-        let tasks = TasksScreen(arguments: ["-now", "08:00"])
-        let app = tasks.app
         let name = "UITest Today"
-
-        // A fresh launch, so the clock is frozen at 8:00 even if an earlier test left the app running.
-        app.terminate()
-        tasks.openTasks()
-        tasks.deleteLeftovers()
-        tasks.create(name, hasDeadline: true)
+        let app = XCUIApplication.tony(tasks: [.dueToday(name)], now: "08:00")
+        app.launch()
 
         app.buttons["Today"].firstMatch.tap()
-        planTodayIfAsked(app)
         let item = app.descendants(matching: .any)["today-item-\(name)"]
         let check = app.buttons["today-check-\(name)"]
         XCTAssertTrue(item.waitForExistence(timeout: 5))
@@ -25,18 +18,14 @@ final class TodayTabUITests: XCTestCase {
         }
         check.tap()
         XCTAssertTrue(item.waitForNonExistence(timeout: 5))
-
-        tasks.openTasks()
-        tasks.delete(name)
     }
 
     /// Without calendar access, Today offers to plan around events. The permission sheet opens from it and its close button closes it.
     @MainActor
     func testPlanAroundMyEventsOpensThePermissionSheet() {
         continueAfterFailure = false
-        let app = XCUIApplication()
+        let app = XCUIApplication.tony()
         app.resetAuthorizationStatus(for: .calendar)
-        app.launchArguments += ["-AppleLanguages", "(en)"]
         app.launch()
 
         let planAroundEvents = app.buttons["planAroundEvents"]
@@ -54,18 +43,11 @@ final class TodayTabUITests: XCTestCase {
     @MainActor
     func testAddAnExistingTaskFromThePlusMenu() {
         continueAfterFailure = false
-        let tasks = TasksScreen(arguments: ["-now", "08:00"])
-        let app = tasks.app
         let name = "UITest Add"
-
-        // A fresh launch, so the clock is frozen at 8:00 even if an earlier test left the app running.
-        app.terminate()
-        tasks.openTasks()
-        tasks.deleteLeftovers()
-        tasks.create(name, hasDeadline: true)
+        let app = XCUIApplication.tony(tasks: [.dueToday(name)], now: "08:00")
+        app.launch()
 
         app.buttons["Today"].firstMatch.tap()
-        planTodayIfAsked(app)
         app.buttons["addTask"].firstMatch.tap()
         app.buttons["addExistingTask"].firstMatch.tap()
         let row = app.buttons["addToToday-\(name)"]
@@ -80,22 +62,16 @@ final class TodayTabUITests: XCTestCase {
         XCTAssertTrue(alreadyDone.waitForExistence(timeout: 5))
         alreadyDone.tap()
         XCTAssertTrue(item.waitForNonExistence(timeout: 5))
-
-        tasks.openTasks()
-        tasks.delete(name)
     }
 
     /// The day menu turns Keep today lighter on: a line says so, and its Undo takes it away.
     @MainActor
     func testKeepTodayLighterFromTheDayMenuAndUndo() {
         continueAfterFailure = false
-        let app = XCUIApplication()
-        app.launchArguments += ["-now", "08:00", "-AppleLanguages", "(en)"]
-        app.terminate()
+        let app = XCUIApplication.tony(tasks: [.dueToday("UITest Lighter")], now: "08:00")
         app.launch()
 
         app.buttons["Today"].firstMatch.tap()
-        planTodayIfAsked(app)
         app.buttons["dayMenu"].firstMatch.tap()
         app.buttons["dayMode-lighter"].firstMatch.tap()
         let undo = app.buttons["undoDayMode"]
@@ -108,20 +84,12 @@ final class TodayTabUITests: XCTestCase {
     @MainActor
     func testSwipeLeftShowsLaterAndDraggingMovesATask() {
         continueAfterFailure = false
-        let tasks = TasksScreen(arguments: ["-now", "08:00"])
-        let app = tasks.app
         let first = "UITest First"
         let second = "UITest Second"
-
-        // A fresh launch, so the clock is frozen at 8:00 even if an earlier test left the app running.
-        app.terminate()
-        tasks.openTasks()
-        tasks.deleteLeftovers()
-        tasks.create(first, hasDeadline: true)
-        tasks.create(second, hasDeadline: true)
+        let app = XCUIApplication.tony(tasks: [.dueToday(first), .dueToday(second)], now: "08:00")
+        app.launch()
 
         app.buttons["Today"].firstMatch.tap()
-        planTodayIfAsked(app)
         let firstItem = app.descendants(matching: .any)["today-item-\(first)"]
         let secondItem = app.descendants(matching: .any)["today-item-\(second)"]
         // A list holds only the rows on screen.
@@ -148,17 +116,5 @@ final class TodayTabUITests: XCTestCase {
             RunLoop.current.run(until: Date().addingTimeInterval(0.2))
         }
         XCTAssertGreaterThan(upper.frame.minY, lower.frame.minY)
-
-        tasks.openTasks()
-        tasks.delete(first)
-        tasks.delete(second)
-    }
-
-    /// Data from earlier runs can leave yesterday's tasks unchecked; then Today waits for the answer before planning.
-    private func planTodayIfAsked(_ app: XCUIApplication) {
-        let planToday = app.buttons["planToday"]
-        if planToday.waitForExistence(timeout: 2) {
-            planToday.tap()
-        }
     }
 }
