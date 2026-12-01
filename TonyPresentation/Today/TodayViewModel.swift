@@ -219,7 +219,25 @@ public struct TodayViewModel {
     }
 
     static func health(_ state: TodayState, context: PresentationContext, store: TodayStore) -> AccessCardDataModel? {
-        nil
+        guard state.healthAccess == .notDetermined, !state.isHealthCardClosed else { return nil }
+        let locale = context.locale
+        return AccessCardDataModel(
+            title: localized("Your energy", locale),
+            text: localized("Tony can plan around how you slept and how your days go. He reads sleep, workouts, heart rate at night and steps.", locale),
+            allow: ButtonDataModel(
+                title: localized("Plan with your sleep", locale),
+                accessibilityIdentifier: "planWithSleep",
+                action: Action(id: "plan_with_sleep") { _ in Task { await store.planWithSleep() } }
+            ),
+            close: ButtonDataModel(
+                title: localized("Close", locale),
+                systemImage: "xmark",
+                accessibilityIdentifier: "closeHealthCard",
+                action: Action(id: "close_health_card", parameters: context.now) { now, _ in
+                    store.perform { await $0.closeHealthCard(at: now) }
+                }
+            )
+        )
     }
 
     /// What is done or over, the tasks whose time has passed, now, the tasks to do and the meetings to come, in time order. Empty while yesterday's list waits.

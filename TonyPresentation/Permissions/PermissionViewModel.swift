@@ -32,7 +32,8 @@ public struct PermissionViewModel {
 
     static func title(_ state: PermissionState, context: PresentationContext) -> String {
         switch state.permission {
-        case .calendar, .health, nil: localized("Plan around your events", context.locale)
+        case .calendar, nil: localized("Plan around your events", context.locale)
+        case .health: localized("Plan around your energy", context.locale)
         }
     }
 
@@ -45,7 +46,10 @@ public struct PermissionViewModel {
     static func explanation(_ state: PermissionState, context: PresentationContext) -> String {
         let locale = context.locale
         return switch (state.permission, isRefused(state)) {
-        case (.calendar, false), (.health, _), (nil, _):
+        // Health never says it was refused, so its sheet has no refused text.
+        case (.health, _):
+            localized("Tony reads how long you slept, your workouts, your heart rate at night and your steps. He keeps only daily totals, and nothing leaves your iPhone.", locale)
+        case (.calendar, false), (nil, _):
             localized("Tony reads when you’re busy, never what your events are about, and fits your tasks in the gaps. Nothing leaves your iPhone.", locale)
         case (.calendar, true):
             localized("Calendar access is off. Turn it on in Settings and Tony will plan around your events.", locale)

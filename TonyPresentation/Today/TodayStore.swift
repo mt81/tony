@@ -61,6 +61,8 @@ public final class TodayStore {
         state.userName = name.isEmpty ? nil : name
         state.calendarQuestionDismissed = preferences.first { $0.key == Preference.calendarQuestionDismissedKey }?.date
         state.calendarAccess = await permissions.status(of: .calendar)
+        state.isHealthCardClosed = preferences.contains { $0.key == Preference.healthCardClosedKey }
+        state.healthAccess = await permissions.status(of: .health)
         await show(await coordinator.current)
     }
 
@@ -94,11 +96,19 @@ public final class TodayStore {
 
     /// Asks for Health through the permission sheet; once answered, plans again with it.
     func planWithSleep() async {
-        _ = await permissions.request(.health)
+        let access = await permissions.request(.health)
+        state.healthAccess = access
+        if access != .notDetermined {
+            await coordinator.refresh()
+            await show(await coordinator.current)
+        }
     }
 
     /// Hides the health card for good, across launches.
-    func closeHealthCard() async {}
+    func closeHealthCard(at date: Date) async {
+        state.isHealthCardClosed = true
+        try? await repository.save(Preference(key: Preference.healthCardClosedKey, value: "", sourceSentence: "", date: date))
+    }
 
     /// Hides the calendar question until the day after `date`, across launches.
     func dismissCalendarQuestion(at date: Date) async {
