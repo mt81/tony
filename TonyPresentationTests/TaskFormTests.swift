@@ -218,7 +218,7 @@ func timeOfDayIsAMultiSelectMenuWithAnyTimeFirst(language: String, value: String
 }
 
 @MainActor
-@Test(.tags(.toVerify), arguments: [
+@Test(arguments: [
     ("en", "Morning and evening"),
     ("fr", "Matin et soir"),
 ])
