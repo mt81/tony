@@ -88,3 +88,16 @@ func notificationsAreWordedInTheLanguageOfTheLocale(language: String, morning: S
     #expect(!expected.isEmpty)
     #expect(await scheduler.replacements == [expected])
 }
+
+@Test func aPlanOlderThanTheOneAlreadyScheduledIsNotScheduled() async throws {
+    let (coordinator, newer) = try await plannedDay(tasks: [try Sample.task(1, "Plants")])
+    var older = newer
+    older.plannedAt = newer.plannedAt.addingTimeInterval(-60)
+    let scheduler = FakeNotificationScheduler()
+    let feed = NotificationFeed(coordinator: coordinator, scheduler: scheduler, calendar: Sample.calendar, locale: Locale(identifier: "en"))
+
+    await feed.schedule(newer)
+    await feed.schedule(older)
+
+    #expect(await scheduler.replacements.count == 1)
+}

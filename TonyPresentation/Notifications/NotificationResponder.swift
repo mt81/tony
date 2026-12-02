@@ -16,10 +16,14 @@ public struct NotificationResponder: Sendable {
     public func respond(to action: NotificationAction, stepID: UUID) async {
         // A launch from the notification starts with a coordinator that has no plan yet.
         await coordinator.start()
+        var recorded = true
         if let item = await coordinator.current?.plan.items.first(where: { $0.stepID == stepID }) {
-            try? await coordinator.record(action.planAction, on: item)
+            recorded = (try? await coordinator.record(action.planAction, on: item)) != nil
         }
+        // Even when nothing was recorded, so the notification comes back and the user can answer again.
         await feed.reschedule()
-        reloadWidgets()
+        if recorded {
+            reloadWidgets()
+        }
     }
 }

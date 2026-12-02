@@ -11,21 +11,25 @@ private final class ReloadCounter: Sendable {
 }
 
 private struct Setup {
+    let repository: FakeRepository
+    let clock: TestClock
     let coordinator: PlanCoordinator
     let scheduler = FakeNotificationScheduler()
     let reloads = ReloadCounter()
     let responder: NotificationResponder
 
     init(tasks: [TonyTask], after: TimeInterval = 0) throws {
-        let clock = try Sample.november(10, hour: 6).addingTimeInterval(after)
+        let clock = TestClock(try Sample.november(10, hour: 6).addingTimeInterval(after))
+        self.clock = clock
+        repository = FakeRepository(tasks: tasks)
         coordinator = PlanCoordinator(
-            repository: FakeRepository(tasks: tasks),
+            repository: repository,
             calendarSource: FakeCalendarSource(events: []),
             weatherSource: FakeWeatherSource(),
             healthSource: FakeHealthSource(),
             calendar: Sample.calendar,
             configuration: try .bundled()
-        ) { clock }
+        ) { clock.now }
         let feed = NotificationFeed(coordinator: coordinator, scheduler: scheduler, calendar: Sample.calendar, locale: Locale(identifier: "en"))
         let counter = reloads
         responder = NotificationResponder(coordinator: coordinator, feed: feed) { counter.reload() }
@@ -109,4 +113,28 @@ func eachActionReschedulesAndReloadsTheWidgetsOnce(action: NotificationAction) a
 
     #expect(try await !setup.items().contains { $0.stepID == item.stepID })
     #expect(await setup.scheduler.replacements.count == 1)
+}
+
+@Test func aStepPlannedForTomorrowIsAnsweredWhenTomorrowComesAndTheCoordinatorStartsAgain() async throws {
+    let setup = try Setup(tasks: [try Sample.task(1, "Plants", cadence: .every(1, .day))])
+    await setup.coordinator.start()
+    let tomorrow = try #require(await setup.coordinator.current?.week.days[1].plan.items.first)
+    setup.clock.set(tomorrow.interval.start.addingTimeInterval(5 * 60))
+
+    await setup.responder.respond(to: .doingItNow, stepID: tomorrow.stepID)
+
+    let completions = await setup.repository.completions()
+    #expect(completions.contains { $0.stepID == tomorrow.stepID && $0.outcome == .done })
+}
+
+@Test func aFailedRecordReschedulesButDoesNotReloadTheWidgets() async throws {
+    let setup = try Setup(tasks: try tasks())
+    let item = try await setup.firstItem()
+    await setup.repository.setFailsOnSave(true)
+
+    await setup.responder.respond(to: .doingItNow, stepID: item.stepID)
+
+    #expect(try await setup.items().contains { $0.stepID == item.stepID })
+    #expect(await setup.scheduler.replacements.count == 1)
+    #expect(setup.reloads.reloads == 0)
 }

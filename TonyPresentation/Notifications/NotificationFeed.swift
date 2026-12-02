@@ -1,12 +1,13 @@
 import Foundation
 import TonyCore
 
-/// Hands the notification scheduler the worded notifications of each new plan.
-public struct NotificationFeed: Sendable {
+/// Hands the notification scheduler the worded notifications of each new plan. The one owner of the scheduler, so plans reach it one at a time.
+public actor NotificationFeed {
     private let coordinator: PlanCoordinator
     private let scheduler: any NotificationScheduler
     private let calendar: Calendar
     private let locale: Locale
+    private var scheduledPlanAt: Date?
 
     public init(coordinator: PlanCoordinator, scheduler: any NotificationScheduler, calendar: Calendar, locale: Locale) {
         self.coordinator = coordinator
@@ -28,7 +29,10 @@ public struct NotificationFeed: Sendable {
         await schedule(planned)
     }
 
-    private func schedule(_ planned: PlannedDay) async {
+    /// Skips a plan older than the last one scheduled, which would bring back notifications already answered.
+    func schedule(_ planned: PlannedDay) async {
+        if let scheduledPlanAt, planned.plannedAt < scheduledPlanAt { return }
+        scheduledPlanAt = planned.plannedAt
         await scheduler.replace(with: Self.notifications(for: planned, calendar: calendar, locale: locale))
     }
 
