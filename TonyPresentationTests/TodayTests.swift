@@ -299,8 +299,8 @@ private func morningMeetings() throws -> [CalendarEvent] {
 @Test func aStepWaitsForTheStepBeforeItUntilThatOneIsDone() async throws {
     var laundry = try Sample.task(1, "Laundry")
     laundry.steps = [
-        Step(id: try Sample.identifier(100), name: "Load the washer", mode: .active, duration: 10 * 60),
-        Step(id: try Sample.identifier(101), name: "Hang the laundry", mode: .active, duration: 15 * 60),
+        Step(id: try Sample.identifier(100), name: "Load the washer", duration: 10 * 60),
+        Step(id: try Sample.identifier(101), name: "Hang the laundry", duration: 15 * 60),
     ]
     let day = try Day(hour: 8, tasks: [laundry])
     let viewModel = await day.open()
@@ -735,12 +735,12 @@ private func morningMeetings() throws -> [CalendarEvent] {
     #expect(french.allSatisfy { $0.reason == nil })
 }
 
-/// Laundry: load the washer, then a wash that runs on its own.
+/// Laundry: load the washer, wait 45 minutes, then wash.
 private func laundry() throws -> TonyTask {
     var laundry = try Sample.task(1, "Laundry")
     laundry.steps = [
-        Step(id: try Sample.identifier(100), name: "Load", mode: .active, duration: 10 * 60),
-        Step(id: try Sample.identifier(101), name: "Wash", mode: .background, duration: 45 * 60),
+        Step(id: try Sample.identifier(100), name: "Load", duration: 10 * 60, minimumGapToNextStep: 45 * 60),
+        Step(id: try Sample.identifier(101), name: "Wash", duration: 10 * 60),
     ]
     return laundry
 }
@@ -1195,15 +1195,6 @@ extension AgendaItemDataModel {
 
     #expect(lines == ["8:00 Plants: the first moment that fits", "8:30 Vacuum: the first moment that fits"])
     #expect(await hidden.open().whyToday.isEmpty)
-}
-
-@MainActor
-@Test func aStepThatRunsOnItsOwnSaysSoInTheReasons() async throws {
-    let day = try Day(hour: 8, tasks: [try laundry()], flags: FeatureFlags(showsCharge: true))
-
-    let lines = await day.open().whyToday
-
-    #expect(lines.contains { $0.contains("Laundry · Wash: ") && $0.hasSuffix("; it runs on its own") })
 }
 
 @Test func theChargeShowsOnlyInDebugBuilds() {
