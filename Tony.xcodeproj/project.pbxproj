@@ -1255,7 +1255,7 @@
 					"$(inherited)",
 					"-L$(DT_TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.mt81.tony.TonyPresentation;
+				PRODUCT_BUNDLE_IDENTIFIER = net.matteougolini.tony.TonyPresentation;
 				PRODUCT_NAME = TonyPresentation;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -1292,7 +1292,7 @@
 					"$(inherited)",
 					"-L$(DT_TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.mt81.tony.widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = net.matteougolini.tony.widgets;
 				PRODUCT_NAME = TonyWidgets;
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
@@ -1325,7 +1325,7 @@
 					"$(inherited)",
 					"-L$(DT_TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.mt81.tony.TonyCoreTests;
+				PRODUCT_BUNDLE_IDENTIFIER = net.matteougolini.tony.TonyCoreTests;
 				PRODUCT_NAME = TonyCoreTests;
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
@@ -1358,7 +1358,7 @@
 					"$(inherited)",
 					"-L$(DT_TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.mt81.tony.TonyPresentationTests;
+				PRODUCT_BUNDLE_IDENTIFIER = net.matteougolini.tony.TonyPresentationTests;
 				PRODUCT_NAME = TonyPresentationTests;
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
@@ -1394,7 +1394,7 @@
 					"$(inherited)",
 					"-L$(DT_TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.mt81.tony;
+				PRODUCT_BUNDLE_IDENTIFIER = net.matteougolini.tony;
 				PRODUCT_NAME = Tony;
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
@@ -1435,7 +1435,7 @@
 					"$(inherited)",
 					"-L$(DT_TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.mt81.tony.TonyScreens;
+				PRODUCT_BUNDLE_IDENTIFIER = net.matteougolini.tony.TonyScreens;
 				PRODUCT_NAME = TonyScreens;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -1475,7 +1475,7 @@
 					"$(inherited)",
 					"-L$(DT_TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.mt81.tony;
+				PRODUCT_BUNDLE_IDENTIFIER = net.matteougolini.tony;
 				PRODUCT_NAME = Tony;
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
@@ -1507,7 +1507,7 @@
 					"$(inherited)",
 					"-L$(DT_TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.mt81.tony.uitests;
+				PRODUCT_BUNDLE_IDENTIFIER = net.matteougolini.tony.uitests;
 				PRODUCT_NAME = TonyAppUITests;
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
@@ -1549,7 +1549,7 @@
 					"$(inherited)",
 					"-L$(DT_TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.mt81.tony.TonyUIKit;
+				PRODUCT_BUNDLE_IDENTIFIER = net.matteougolini.tony.TonyUIKit;
 				PRODUCT_NAME = TonyUIKit;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -1585,7 +1585,7 @@
 					"$(inherited)",
 					"-L$(DT_TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.mt81.tony.TonyStoreTests;
+				PRODUCT_BUNDLE_IDENTIFIER = net.matteougolini.tony.TonyStoreTests;
 				PRODUCT_NAME = TonyStoreTests;
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
@@ -1620,7 +1620,7 @@
 					"$(inherited)",
 					"-L$(DT_TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.mt81.tony.widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = net.matteougolini.tony.widgets;
 				PRODUCT_NAME = TonyWidgets;
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
@@ -1660,7 +1660,7 @@
 					"$(inherited)",
 					"-L$(DT_TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.mt81.tony.TonyUIModels;
+				PRODUCT_BUNDLE_IDENTIFIER = net.matteougolini.tony.TonyUIModels;
 				PRODUCT_NAME = TonyUIModels;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -1696,7 +1696,7 @@
 					"$(inherited)",
 					"-L$(DT_TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.mt81.tony.TonyCoreTests;
+				PRODUCT_BUNDLE_IDENTIFIER = net.matteougolini.tony.TonyCoreTests;
 				PRODUCT_NAME = TonyCoreTests;
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
@@ -1728,7 +1728,7 @@
 					"$(inherited)",
 					"-L$(DT_TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.mt81.tony.uitests;
+				PRODUCT_BUNDLE_IDENTIFIER = net.matteougolini.tony.uitests;
 				PRODUCT_NAME = TonyAppUITests;
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
@@ -1761,7 +1761,7 @@
 					"$(inherited)",
 					"-L$(DT_TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.mt81.tony.TonyStoreTests;
+				PRODUCT_BUNDLE_IDENTIFIER = net.matteougolini.tony.TonyStoreTests;
 				PRODUCT_NAME = TonyStoreTests;
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
@@ -1801,7 +1801,7 @@
 					"$(inherited)",
 					"-L$(DT_TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.mt81.tony.TonyPresentation;
+				PRODUCT_BUNDLE_IDENTIFIER = net.matteougolini.tony.TonyPresentation;
 				PRODUCT_NAME = TonyPresentation;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -1845,7 +1845,7 @@
 					"$(inherited)",
 					"-L$(DT_TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.mt81.tony.TonyCore;
+				PRODUCT_BUNDLE_IDENTIFIER = net.matteougolini.tony.TonyCore;
 				PRODUCT_NAME = TonyCore;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -1889,7 +1889,7 @@
 					"$(inherited)",
 					"-L$(DT_TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.mt81.tony.TonyStore;
+				PRODUCT_BUNDLE_IDENTIFIER = net.matteougolini.tony.TonyStore;
 				PRODUCT_NAME = TonyStore;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -1932,7 +1932,7 @@
 					"$(inherited)",
 					"-L$(DT_TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.mt81.tony.TonyCore;
+				PRODUCT_BUNDLE_IDENTIFIER = net.matteougolini.tony.TonyCore;
 				PRODUCT_NAME = TonyCore;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -2033,7 +2033,7 @@
 					"$(inherited)",
 					"-L$(DT_TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.mt81.tony.TonyStore;
+				PRODUCT_BUNDLE_IDENTIFIER = net.matteougolini.tony.TonyStore;
 				PRODUCT_NAME = TonyStore;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -2077,7 +2077,7 @@
 					"$(inherited)",
 					"-L$(DT_TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.mt81.tony.TonyUIKit;
+				PRODUCT_BUNDLE_IDENTIFIER = net.matteougolini.tony.TonyUIKit;
 				PRODUCT_NAME = TonyUIKit;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -2184,7 +2184,7 @@
 					"$(inherited)",
 					"-L$(DT_TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.mt81.tony.TonyUIModels;
+				PRODUCT_BUNDLE_IDENTIFIER = net.matteougolini.tony.TonyUIModels;
 				PRODUCT_NAME = TonyUIModels;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -2227,7 +2227,7 @@
 					"$(inherited)",
 					"-L$(DT_TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.mt81.tony.TonyScreens;
+				PRODUCT_BUNDLE_IDENTIFIER = net.matteougolini.tony.TonyScreens;
 				PRODUCT_NAME = TonyScreens;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -2262,7 +2262,7 @@
 					"$(inherited)",
 					"-L$(DT_TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.mt81.tony.TonyPresentationTests;
+				PRODUCT_BUNDLE_IDENTIFIER = net.matteougolini.tony.TonyPresentationTests;
 				PRODUCT_NAME = TonyPresentationTests;
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;

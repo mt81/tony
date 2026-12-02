@@ -50,7 +50,7 @@ test-ui:
 run: build
 	xcrun simctl boot '$(SIMULATOR)' 2>/dev/null || true
 	xcrun simctl install '$(SIMULATOR)' $(APP)
-	xcrun simctl launch '$(SIMULATOR)' com.mt81.tony
+	xcrun simctl launch '$(SIMULATOR)' net.matteougolini.tony
 
 clean:
 	rm -rf build
