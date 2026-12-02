@@ -14,13 +14,15 @@ public struct PlanInput: Sendable {
     public var configuration: PlannerConfiguration
     /// What the user decided about today; nil plans today afresh.
     public var today: SavedPlan? = nil
+    /// What the user did to the days after today, and to today while it is not planned yet.
+    public var laterDays: [SavedPlan.LaterDay] = []
 }
 
 extension Planner {
     /// The one planning function. Days are planned in order, each from the charge the day before leaves.
     /// Today is planned afresh the first time, then rebuilt from what the user decided. The later days are always planned
-    /// afresh: tasks by score while the charge stays within the budget; a task that does not fit slides to the next day that
-    /// keeps it and goes first there. A task with a deadline is never dropped.
+    /// afresh around what the user did to them: tasks by score while the charge stays within the budget; a task that does
+    /// not fit slides to the next day that keeps it and goes first there. A task with a deadline is never dropped.
     /// Returns the week, and today's steps where they stand, to keep.
     public static func plan(_ input: PlanInput) -> (week: WeekPlan, pinned: [DayPlan.Item]) {
         var state = WeekState(completions: input.completions, start: input.energy.morning)
@@ -66,7 +68,8 @@ extension Planner {
     /// One day, the same way for every day. A day starts from its fixed steps, then places tasks one at a time: each stays
     /// if the charge stays within the budget, or slides to the next day that keeps it.
     /// Today, once the user has it, its pinned steps that still hold are fixed, only the tasks the user asked for are added
-    /// (with no budget: the user asked), and the day mode leaves tasks out. The other days take the due tasks by score.
+    /// (with no budget: the user asked), and the day mode leaves tasks out. The other days keep the steps the user put on
+    /// them, place again those that no longer hold (with no budget either), and take the other due tasks by score.
     /// Returns the day, and its steps before the day mode, to keep.
     private static func planDay(_ index: Int, input: PlanInput, state: inout WeekState) -> (day: WeekPlan.Day, pinned: [DayPlan.Item]) {
         let context = input.days[index]
@@ -74,10 +77,18 @@ extension Planner {
         let decisions = index == 0 ? input.today : nil
         let todays = index == 0 ? input.completions.filter { input.calendar.isDate($0.date, inSameDayAs: context.interval.start) } : []
         let today = decisions.map { Today($0, todays: todays, context: context, input: input) }
+        let ahead = today == nil ? Ahead(context: context, input: input) : nil
+        for taskID in ahead?.refused ?? [] {
+            if let task = input.tasks.first(where: { $0.id == taskID }) {
+                _ = state.slide(task, after: index, input: input)
+            }
+        }
 
-        var items = today?.fixed ?? []
+        var items = today?.fixed ?? ahead?.fixed ?? []
         var movedForEnergy: [UUID] = []
-        for candidate in today?.toPlace ?? candidates(index, context: context, from: energy.from, input: input, state: state) {
+        let toPlace = today?.toPlace
+            ?? (ahead?.toPlace ?? []) + candidates(index, context: context, from: energy.from, input: input, state: state).filter { ahead?.leaves($0.task.id) != true }
+        for candidate in toPlace {
             func placed(_ candidate: Candidate) -> [DayPlan.Item] {
                 place(
                     candidate,
@@ -90,11 +101,11 @@ extension Planner {
                     configuration: input.configuration.energy
                 )
             }
-            // A task the user added goes in the first free slot when none fits its windows.
-            let isAdded = decisions?.added.contains(candidate.task.id) == true
+            // A task the user added or put on this day goes in the first free slot when none fits its windows.
+            let isAdded = decisions?.added.contains(candidate.task.id) == true || ahead?.toPlace.contains { $0.task.id == candidate.task.id } == true
             let placedSteps = placed(candidate).nonEmpty ?? (isAdded ? placed(candidate.inAnyWindow) : [])
             guard !placedSteps.isEmpty else { continue }
-            if today == nil, !energy.isWithinBudget(energy.forecast(with: items + placedSteps)) {
+            if today == nil, !isAdded, !energy.isWithinBudget(energy.forecast(with: items + placedSteps)) {
                 if state.slide(candidate.task, after: index, input: input) {
                     if index == 0 {
                         movedForEnergy.append(candidate.task.id)
@@ -289,6 +300,43 @@ private struct Today {
             left.append(taskID)
         }
         return left.compactMap { taskID in tasks.first { $0.id == taskID && $0.kind != .rest } }
+    }
+}
+
+/// What the user did to a day that is planned afresh: a later day, or today before it is planned.
+private struct Ahead {
+    /// The steps the user put on the day that still hold.
+    let fixed: [DayPlan.Item]
+    /// Tasks the user put on the day whose steps no longer hold, as on a meeting added since: placed again that day.
+    let toPlace: [Planner.Candidate]
+    /// Not that day.
+    let refused: [UUID]
+    private let left: Set<UUID>
+
+    /// Nil when the user did nothing to the day.
+    init?(context: DayContext, input: PlanInput) {
+        guard let saved = input.laterDays.first(where: { input.calendar.isDate($0.day, inSameDayAs: context.interval.start) }) else { return nil }
+        let busy = context.blocks.filter { $0.availability == .busy }.map(\.interval)
+        // A task done since the user put it here leaves.
+        let pins = saved.pinned.filter { item in
+            input.tasks.contains { $0.id == item.taskID }
+                && !input.completions.contains { $0.taskID == item.taskID && $0.outcome == .done && $0.date >= saved.changedAt }
+        }
+        func holds(_ item: DayPlan.Item) -> Bool {
+            !(Planner.isActive(item, in: input.tasks) && busy.contains { $0.overlaps(item.interval) })
+        }
+        let unheld = Set(pins.filter { !holds($0) }.map(\.taskID))
+        fixed = pins.filter { !unheld.contains($0.taskID) }
+        toPlace = input.tasks.filter { unheld.contains($0.id) }.map { task in
+            Planner.Candidate(task: task, remainingSteps: task.steps, score: 0, hasDeadline: task.mustHappenBy != nil)
+        }
+        refused = saved.refused
+        left = Set(pins.map(\.taskID) + saved.refused + saved.movedOff)
+    }
+
+    /// Whether the task is not one of the day's due tasks: the user put it there, refused it, or moved it off.
+    func leaves(_ taskID: UUID) -> Bool {
+        left.contains(taskID)
     }
 }
 

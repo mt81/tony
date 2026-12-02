@@ -68,7 +68,7 @@ public enum AgendaItemDataModel: Equatable {
         }
 
         public var title: String
-        /// Its time, with its forecast charge in debug builds; nil for a task whose time has passed and on a later day.
+        /// Its time, with its forecast charge in debug builds; nil for a task whose time has passed.
         public var time: String? = nil
         /// Its caption after the time: why an overdue task is suggested, or the cadence on a later day; nil for none.
         public var reason: String? = nil
@@ -82,6 +82,8 @@ public enum AgendaItemDataModel: Equatable {
         /// Accessibility actions that move the item to the nearest free slot before or after it.
         public var moveEarlier: ButtonDataModel? = nil
         public var moveLater: ButtonDataModel? = nil
+        /// While another task is dragged: dropping it here swaps the two.
+        public var swap: DropSpotDataModel? = nil
     }
 
     @MemberwiseInit(.public)
@@ -116,6 +118,20 @@ public enum AgendaItemDataModel: Equatable {
     case charge(time: String, value: String)
     /// A later day with nothing on it.
     case nothingPlanned(title: String, detail: String)
+    /// While a task is dragged, a place it can be dropped.
+    case dropSpot(DropSpotDataModel)
+}
+
+/// A place a dragged task can be dropped: a green box in the agenda.
+@MemberwiseInit(.public)
+public struct DropSpotDataModel: Equatable {
+    public var accessibilityIdentifier: String
+    /// Moves the dragged task here.
+    public var drop: any Executable<Void>
+
+    public static func == (lhs: DropSpotDataModel, rhs: DropSpotDataModel) -> Bool {
+        lhs.accessibilityIdentifier == rhs.accessibilityIdentifier && lhs.drop.isEqual(to: rhs.drop)
+    }
 }
 
 /// The date on the left of a day in the agenda.
@@ -125,14 +141,6 @@ public struct AgendaDateDataModel: Hashable, Sendable {
     public var weekday: String
     public var day: String
     public var accessibilityLabel: String
-}
-
-/// A later day of the agenda.
-@MemberwiseInit(.public)
-public struct AgendaDayDataModel: Identifiable, Equatable {
-    public var id: String
-    public var date: AgendaDateDataModel
-    public var items: [AgendaItemDataModel]
 }
 
 @MemberwiseInit(.public)

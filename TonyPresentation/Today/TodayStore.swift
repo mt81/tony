@@ -203,6 +203,27 @@ public final class TodayStore {
         await show(await coordinator.current)
     }
 
+    /// Puts each task where the other one is, day and time.
+    func swap(_ item: DayPlan.Item, with other: DayPlan.Item) async {
+        await coordinator.swap(item, with: other)
+        await show(await coordinator.current)
+    }
+
+    /// Not that day: the task goes to its next good day.
+    func notThatDay(_ item: DayPlan.Item) async {
+        await coordinator.notThatDay(item)
+        await show(await coordinator.current)
+    }
+
+    /// While a task is dragged, the places it can go show.
+    func startDragging(_ item: DayPlan.Item) {
+        state.dragged = item
+    }
+
+    func endDragging() {
+        state.dragged = nil
+    }
+
     func moveEarlier(_ item: DayPlan.Item) async {
         await coordinator.moveEarlier(item)
         await show(await coordinator.current)

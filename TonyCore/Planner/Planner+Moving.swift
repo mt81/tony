@@ -1,6 +1,6 @@
 import Foundation
 
-/// The user moving a step of today's plan.
+/// The user moving a step of a day's plan.
 extension Planner {
     /// Puts the step where the user put it, or at the first free minute after that is not past, on a meeting or on a step of
     /// another task. Its windows are not checked. The later steps of its task shift by as much, keeping their order and gaps.
@@ -31,6 +31,13 @@ extension Planner {
             plan.items[index].interval = DateInterval(start: plan.items[index].interval.start.addingTimeInterval(shift), duration: plan.items[index].interval.duration)
         }
         return plan
+    }
+
+    /// Whether the step can be dropped to start at `start`: not before now, and not on a meeting or another active step,
+    /// where `move` would shift it.
+    public static func canMove(_ item: DayPlan.Item, to start: Date, in plan: DayPlan, tasks: [TonyTask], context: DayContext, now: Date) -> Bool {
+        let interval = DateInterval(start: start, duration: item.interval.duration)
+        return start >= now && !blockedIntervals(for: item, in: plan, tasks: tasks, context: context).contains { $0.overlaps(interval) }
     }
 
     /// The start of the nearest free slot, as long as the step, that ends by the time the step starts; nil when there is none

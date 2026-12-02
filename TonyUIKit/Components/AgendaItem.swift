@@ -2,7 +2,7 @@ import SwiftUI
 import TonyUIModels
 
 /// One row of a day in the agenda: a task with its checkbox, a meeting with its colour bar, something done, a question,
-/// the now line, or a later day with nothing on it. In a list, swiping a task left shows its other actions.
+/// the now line, a later day with nothing on it, or a place to drop a dragged task. In a list, swiping a task left shows its other actions.
 public struct AgendaItem: View {
     private let model: AgendaItemDataModel
     @ScaledMetric(relativeTo: .body) private var titleHeight = TonyTextStyle.labelLarge.lineHeight
@@ -49,6 +49,14 @@ public struct AgendaItem: View {
         case .nothingPlanned(let title, let detail):
             row(title: title, meta: detail) { bar(TonyColor.line) }
                 .accessibilityElement(children: .combine)
+        case .dropSpot(let spot):
+            RoundedRectangle(cornerRadius: TonyRadius.card)
+                .fill(TonyColor.areaGreen.opacity(TonyOpacity.dropSpot))
+                .overlay {
+                    RoundedRectangle(cornerRadius: TonyRadius.card).strokeBorder(TonyColor.areaGreen, lineWidth: TonySize.border)
+                }
+                .frame(height: TonySize.dropSpot)
+                .accessibilityIdentifier(spot.accessibilityIdentifier)
         }
     }
 
@@ -87,6 +95,15 @@ public struct AgendaItem: View {
         }
         .padding(.vertical, item.state == .waiting ? TonySpacing.small : 0)
         .opacity(item.state == .waiting ? TonyOpacity.dimmed : 1)
+        // While another task is dragged, a green outline says dropping it here swaps the two.
+        .overlay {
+            if let swap = item.swap {
+                RoundedRectangle(cornerRadius: TonyRadius.card)
+                    .strokeBorder(TonyColor.areaGreen, lineWidth: TonySize.border)
+                    .padding(-TonySpacing.xSmall)
+                    .accessibilityIdentifier(swap.accessibilityIdentifier)
+            }
+        }
         .overlay(alignment: .topLeading) {
             if item.state == .now {
                 NowLine()

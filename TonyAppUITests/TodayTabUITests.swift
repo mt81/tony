@@ -100,9 +100,9 @@ final class TodayTabUITests: XCTestCase {
         XCTAssertTrue(undo.waitForNonExistence(timeout: 5))
     }
 
-    /// Swiping the first task left shows Later; dragging it below the next task puts it after that task.
+    /// Swiping the first task left shows Later; dragging it onto the next task swaps the two.
     @MainActor
-    func testSwipeLeftShowsLaterAndDraggingMovesATask() {
+    func testSwipeLeftShowsLaterAndDraggingOntoATaskSwapsThem() {
         continueAfterFailure = false
         let first = "UITest First"
         let second = "UITest Second"
@@ -129,12 +129,65 @@ final class TodayTabUITests: XCTestCase {
         upper.swipeRight()
 
         let start = upper.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        let end = lower.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1.25))
+        let end = lower.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         start.press(forDuration: 1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
         let deadline = Date().addingTimeInterval(5)
         while Date() < deadline, upper.frame.minY < lower.frame.minY {
             RunLoop.current.run(until: Date().addingTimeInterval(0.2))
         }
         XCTAssertGreaterThan(upper.frame.minY, lower.frame.minY)
+    }
+
+    /// A task on a later day swipes left to Not that day.
+    @MainActor
+    func testALaterDayTaskSwipesToNotThatDay() {
+        continueAfterFailure = false
+        let name = "UITest Later"
+        let app = XCUIApplication.tony(tasks: [.everyDays(2, name)], now: "08:00")
+        app.launch()
+
+        app.buttons["Today"].firstMatch.tap()
+        let item = app.descendants(matching: .any)["later-item-\(name)"].firstMatch
+        // A list holds only the rows on screen; the row well above the tab bar.
+        for _ in 0..<20 where !item.exists || item.frame.maxY > app.frame.midY {
+            app.scrollUpAFifth()
+        }
+        XCTAssertTrue(item.waitForExistence(timeout: 5))
+        item.swipeLeft()
+        let notThatDay = app.buttons["later-notThatDay"].firstMatch
+        XCTAssertTrue(notThatDay.waitForExistence(timeout: 5))
+        notThatDay.tap()
+        XCTAssertTrue(notThatDay.waitForNonExistence(timeout: 5))
+    }
+
+    /// Dragging a later-day task onto the drop spot that shows on lift in the empty day before it moves it there; where
+    /// it lands is left to the unit tests.
+    @MainActor
+    func testDraggingALaterDayTaskOntoADropSpotMovesIt() {
+        continueAfterFailure = false
+        let name = "UITest Later"
+        let app = XCUIApplication.tony(tasks: [.everyDays(2, name)], now: "08:00")
+        app.launch()
+
+        app.buttons["Today"].firstMatch.tap()
+        let item = app.descendants(matching: .any)["later-item-\(name)"].firstMatch
+        let empty = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Nothing planned'")).firstMatch
+        for _ in 0..<20 where !(item.exists && empty.exists) || item.frame.maxY > app.frame.midY {
+            app.scrollUpAFifth()
+        }
+        XCTAssertTrue(item.exists && empty.exists)
+        let before = item.frame.minY
+        XCTAssertLessThan(empty.frame.minY, before)
+
+        let start = item.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        // The drop spot takes the top of the empty day once the task is lifted.
+        let end = empty.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
+        start.press(forDuration: 1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
+        let deadline = Date().addingTimeInterval(5)
+        while Date() < deadline, item.frame.minY == before {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        }
+        XCTAssertNotEqual(item.frame.minY, before)
+        XCTAssertFalse(app.descendants(matching: .any)["dropSpot"].firstMatch.exists)
     }
 }
