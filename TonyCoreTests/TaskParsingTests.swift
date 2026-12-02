@@ -66,6 +66,56 @@ func theRulesReadTheCadenceAndLeaveTheName(_ sentenceCase: SentenceCase) {
     ))
 }
 
+@Test(arguments: [
+    SentenceCase("Vacuum every 2 weeks on Saturday", "en", "Vacuum", .every(2, .week), weekdays: [.saturday]),
+    SentenceCase("Every other week on Sundays, change the sheets", "en", "Change the sheets", .every(2, .week), weekdays: [.sunday]),
+    SentenceCase("Gym 3 times a week on Monday, Wednesday and Friday", "en", "Gym", nil, goal: Goal(target: 3, period: .week), weekdays: [.monday, .wednesday, .friday]),
+    SentenceCase("Run twice a week on weekdays", "en", "Run", nil, goal: Goal(target: 2, period: .week), weekdays: [.monday, .tuesday, .wednesday, .thursday, .friday]),
+    SentenceCase("Yoga on Tuesdays and Thursdays once a week", "en", "Yoga", nil, goal: Goal(target: 1, period: .week), weekdays: [.tuesday, .thursday]),
+    SentenceCase("Balayer toutes les 2 semaines le samedi", "fr", "Balayer", .every(2, .week), weekdays: [.saturday]),
+    SentenceCase("Salle de sport 3 fois par semaine le lundi, le mercredi et le vendredi", "fr", "Salle de sport", nil, goal: Goal(target: 3, period: .week), weekdays: [.monday, .wednesday, .friday]),
+    SentenceCase("Courir deux fois par semaine en semaine", "fr", "Courir", nil, goal: Goal(target: 2, period: .week), weekdays: [.monday, .tuesday, .wednesday, .thursday, .friday]),
+])
+func theRulesReadRepeatsOrGoalAndDaysTogether(_ sentenceCase: SentenceCase) {
+    let draft = CadenceRules.draft(from: sentenceCase.sentence, locale: Locale(identifier: sentenceCase.language))
+
+    #expect(draft == TaskDraft(
+        name: sentenceCase.name,
+        cadence: sentenceCase.cadence,
+        goal: sentenceCase.goal,
+        requirements: Requirements(weekdays: sentenceCase.weekdays)
+    ))
+}
+
+/// A goal is a daily target of 1 or a weekly target of 1 to 7, and no more than the days it allows.
+@Test(arguments: [
+    (Goal(target: 1, period: .day), Set<Locale.Weekday>(), true),
+    (Goal(target: 2, period: .day), [], false),
+    (Goal(target: 7, period: .week), [], true),
+    (Goal(target: 8, period: .week), [], false),
+    (Goal(target: 0, period: .week), [], false),
+    (Goal(target: 2, period: .week), [.monday, .thursday], true),
+    (Goal(target: 3, period: .week), [.monday, .thursday], false),
+    (Goal(target: 1, period: .day), [.monday], true),
+] as [(Goal, Set<Locale.Weekday>, Bool)])
+func aGoalIsSensibleWithinItsPeriodAndDays(goal: Goal, weekdays: Set<Locale.Weekday>, isSensible: Bool) {
+    let draft = TaskDraft(name: "Gym", cadence: nil, goal: goal, requirements: Requirements(weekdays: weekdays))
+
+    #expect(draft.isSensible == isSensible)
+}
+
+@Test(arguments: [
+    (Goal(target: 1, period: .day), Set<Locale.Weekday>(), true),
+    (Goal(target: 2, period: .day), [], false),
+    (Goal(target: 3, period: .week), [.monday, .thursday], false),
+    (Goal(target: 2, period: .week), [.monday, .thursday], true),
+] as [(Goal, Set<Locale.Weekday>, Bool)])
+func theModelsGoalIsCheckedAgainstItsDays(goal: Goal, weekdays: Set<Locale.Weekday>, isValid: Bool) {
+    let reading = TaskReading(name: "Gym", goal: goal, requirements: Requirements(weekdays: weekdays))
+
+    #expect(TaskSentenceParser.isValid(reading, for: "Gym on Monday and Thursday") == isValid)
+}
+
 @Test func theKindFollowsTheCadence() {
     #expect(TaskDraft(name: "Gym", cadence: nil, goal: Goal(target: 3, period: .week)).kind == .goal)
     #expect(TaskDraft(name: "Plants", cadence: .every(5, .day)).kind == .recurring)
@@ -119,6 +169,31 @@ private func draft(_ sentence: String, model: TaskReading?) async throws -> Task
         cadence: .every(5, .day),
         requirements: Requirements(location: .home, windows: [.morning], neededWeather: [.clear]),
         effort: EffortReading(physical: .light, feeling: .enjoyable)
+    ))
+}
+
+@Test func theModelsGoalAndDaysStandWhenTheRulesReadNoRepeat() async throws {
+    let reading = TaskReading(
+        name: "Gym",
+        goal: Goal(target: 3, period: .week),
+        requirements: Requirements(weekdays: [.monday, .wednesday, .friday])
+    )
+
+    #expect(try await draft("Gym, three sessions, Monday Wednesday Friday only", model: reading) == TaskDraft(
+        name: "Gym",
+        cadence: nil,
+        goal: Goal(target: 3, period: .week),
+        requirements: Requirements(weekdays: [.monday, .wednesday, .friday])
+    ))
+}
+
+@Test func theRulesDaysWinOverTheModelsWhenTheyReadTheRepeat() async throws {
+    let reading = TaskReading(name: "Vacuum", cadence: .every(2, .week), requirements: Requirements(weekdays: [.sunday]))
+
+    #expect(try await draft("Vacuum every 2 weeks on Saturday", model: reading) == TaskDraft(
+        name: "Vacuum",
+        cadence: .every(2, .week),
+        requirements: Requirements(weekdays: [.saturday])
     ))
 }
 
