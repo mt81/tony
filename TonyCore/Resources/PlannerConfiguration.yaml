@@ -2,7 +2,7 @@
 # Except where SAFTE is named, the values are starting guesses (Planner page in Notion).
 
 # A task's score, higher first:
-#   rankWeight / (1 + rank) + neglectWeight × neglect + goalPressureWeight × (times left this week / days left)
+#   rankWeight / (1 + rank) + neglectWeight × neglect + goalPressureWeight × (times left in the period / allowed days left in it)
 rankWeight: 1
 neglectWeight: 1
 goalPressureWeight: 1

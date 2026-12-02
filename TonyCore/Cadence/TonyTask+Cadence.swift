@@ -9,11 +9,8 @@ public struct GoalProgress: Codable, Sendable, Hashable {
 
 extension TonyTask {
     public func isDue(completions: [Completion], on day: Date, calendar: Calendar) -> Bool {
-        if case .goal = schedule {
-            guard let progress = goalProgress(completions: completions, on: day, calendar: calendar) else {
-                return false
-            }
-            return progress.done < progress.target
+        if case .goal(let goal) = schedule {
+            return isDue(goal, completions: completions, on: day, calendar: calendar)
         }
         guard let dueDay = dueDay(completions: completions, on: day, calendar: calendar) else {
             return false
@@ -35,34 +32,37 @@ extension TonyTask {
     }
 
     public func goalProgress(completions: [Completion], on day: Date, calendar: Calendar) -> GoalProgress? {
-        guard
-            case .goal(let goal) = schedule,
-            goal.period == .week,
-            goal.target > 0,
-            let week = calendar.dateInterval(of: .weekOfYear, for: day),
-            let daysLeft = calendar.dateComponents([.day], from: calendar.startOfDay(for: day), to: week.end).day
-        else {
+        guard case .goal(let goal) = schedule, goal.target > 0, let period = calendar.dateInterval(of: goal.period.component, for: day) else {
             return nil
         }
-        let done = doneDates(completions: completions, upTo: day, calendar: calendar)
-            .count { $0 >= week.start }
+        let done = sessions(in: period, completions: completions, on: day, calendar: calendar).count
+        let daysLeft = allowedDays(from: calendar.startOfDay(for: day), to: period.end, calendar: calendar).count
         return GoalProgress(done: done, target: goal.target, allowedDaysLeft: daysLeft)
     }
 
+    /// The period of a repeating task is its interval, or when longer, a week shared among its allowed days.
     private var periodInDays: Double? {
-        switch schedule {
-        case .repeating(let cadence) where cadence.interval.count > 0:
-            Double(cadence.interval.count) * cadence.interval.unit.approximateDays
-        case .goal(let goal) where goal.target > 0:
-            7 / Double(goal.target)
-        default:
-            nil
-        }
+        guard case .repeating(let cadence) = schedule, cadence.interval.count > 0 else { return nil }
+        let allowedDays = requirements.weekdays.isEmpty ? 7 : requirements.weekdays.count
+        return max(Double(cadence.interval.count) * cadence.interval.unit.approximateDays, 7 / Double(allowedDays))
     }
 
-    /// The first day the task counts as due, given what was done up to `day`; nil when it will not come due again.
-    /// For a weekly quota it is the day a full week has passed without a session, which only drives neglect.
+    /// The first day the task counts as due, given what was done up to `day`; nil when it will not come due again, and for goals.
+    /// It moves to the next allowed day, so a task missed on it stays due on any day until done.
+    /// A one-time task with no allowed day left before its deadline keeps its own day.
     public func dueDay(completions: [Completion], on day: Date, calendar: Calendar) -> Date? {
+        guard let unmoved = unmovedDueDay(completions: completions, on: day, calendar: calendar) else { return nil }
+        let moved = (0..<7).lazy
+            .compactMap { calendar.date(byAdding: .day, value: $0, to: unmoved) }
+            .first { allows($0, calendar: calendar) }
+        guard let moved else { return unmoved }
+        if let deadline = mustHappenBy, moved > calendar.startOfDay(for: deadline) {
+            return unmoved
+        }
+        return moved
+    }
+
+    private func unmovedDueDay(completions: [Completion], on day: Date, calendar: Calendar) -> Date? {
         let lastDone = doneDates(completions: completions, upTo: day, calendar: calendar).max()
         let lastDoneDay = lastDone.map { calendar.startOfDay(for: $0) }
         let createdDay = calendar.startOfDay(for: createdAt)
@@ -80,11 +80,46 @@ extension TonyTask {
                 let firstCandidate = lastDoneDay.flatMap { calendar.date(byAdding: .day, value: 1, to: $0) } ?? createdDay
                 return firstOccurrence(of: interval, from: calendar.startOfDay(for: start), onOrAfter: firstCandidate, calendar: calendar)
             }
-        case .goal(let goal) where goal.target > 0:
-            return calendar.date(byAdding: .day, value: 7, to: lastDoneDay ?? createdDay)
-        default:
+        case .repeating, .goal:
             return nil
         }
+    }
+
+    /// Due while the target is not met and nothing was done today, on an allowed day. A missed allowed day of the period
+    /// opens the other days left in it: one more session for each, less the sessions already done on days not allowed.
+    private func isDue(_ goal: Goal, completions: [Completion], on day: Date, calendar: Calendar) -> Bool {
+        guard goal.target > 0, let period = calendar.dateInterval(of: goal.period.component, for: day) else { return false }
+        let today = calendar.startOfDay(for: day)
+        let sessions = sessions(in: period, completions: completions, on: day, calendar: calendar)
+        let sessionDays = Set(sessions.map { calendar.startOfDay(for: $0) })
+        guard sessions.count < goal.target, !sessionDays.contains(today) else { return false }
+        guard !allows(today, calendar: calendar) else { return true }
+
+        let firstDay = max(period.start, calendar.startOfDay(for: createdAt))
+        let missed = allowedDays(from: firstDay, to: today, calendar: calendar).count { !sessionDays.contains($0) }
+        return missed > sessions.count { !allows($0, calendar: calendar) }
+    }
+
+    private func sessions(in period: DateInterval, completions: [Completion], on day: Date, calendar: Calendar) -> [Date] {
+        doneDates(completions: completions, upTo: day, calendar: calendar).filter { period.start <= $0 && $0 < period.end }
+    }
+
+    private func allows(_ date: Date, calendar: Calendar) -> Bool {
+        requirements.weekdays.isEmpty || requirements.weekdays.contains(calendar.localeWeekday(of: date))
+    }
+
+    /// The allowed days from `start` up to, not including, `end`.
+    private func allowedDays(from start: Date, to end: Date, calendar: Calendar) -> [Date] {
+        var days: [Date] = []
+        var day = start
+        while day < end {
+            if allows(day, calendar: calendar) {
+                days.append(day)
+            }
+            guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+            day = next
+        }
+        return days
     }
 
     /// Each occurrence is counted from the start, so the 31st of every month falls on the last day of shorter months.
