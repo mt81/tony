@@ -160,6 +160,18 @@ public struct MenuRowDataModel: Equatable {
     public var choices: PickerDataModel
 }
 
+extension MenuRowDataModel {
+    /// The row of a menu that picks one choice; it shows that choice unless told to show something else.
+    public init(_ choices: PickerDataModel, value: String? = nil, accessibilityIdentifier: String? = nil) {
+        self.init(
+            title: choices.title,
+            value: value ?? choices.options.first { $0.id == choices.selectedID }?.title ?? "",
+            accessibilityIdentifier: accessibilityIdentifier,
+            choices: choices
+        )
+    }
+}
+
 /// A form row whose menu ticks any number of values and stays open while the user ticks. Ticking none is its own item.
 @MemberwiseInit(.public)
 public struct MultiMenuRowDataModel: Equatable {

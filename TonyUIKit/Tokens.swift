@@ -121,6 +121,8 @@ public enum TonySize {
     /// The disc behind a sheet's illustration, and the drawing on it.
     public static let illustration: CGFloat = 200
     public static let illustrationArtwork: CGFloat = 130
+    /// The narrowest a chip that holds a symbol and its name can be.
+    public static let chipMinimum: CGFloat = 96
 }
 
 /// Tony's artwork, in its own colours. It is decorative, so VoiceOver skips it.

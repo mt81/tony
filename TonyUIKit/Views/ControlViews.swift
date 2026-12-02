@@ -49,7 +49,10 @@ public struct ToggleView: View {
     }
 
     public var body: some View {
-        Toggle(model.title, isOn: Binding(get: { model.isOn }, set: { model.onChange.execute($0) }))
+        Toggle(isOn: Binding(get: { model.isOn }, set: { model.onChange.execute($0) })) {
+            FormRowLabel(title: model.title, value: model.value)
+        }
+        .accessibilityIdentifier(ifPresent: model.accessibilityIdentifier)
     }
 }
 
@@ -61,7 +64,9 @@ public struct StepperView: View {
     }
 
     public var body: some View {
-        Stepper(model.title, value: Binding(get: { model.value }, set: { model.onChange.execute($0) }), in: model.range, step: model.step)
+        Stepper(value: Binding(get: { model.value }, set: { model.onChange.execute($0) }), in: model.range, step: model.step) {
+            FormRowLabel(title: model.title, value: model.valueText)
+        }
     }
 }
 
@@ -82,14 +87,27 @@ public struct PickerView: View {
 }
 
 public struct DatePickerView: View {
-    private let model: DatePickerDataModel
+    public enum Layout {
+        /// A row with the date, which opens its calendar when tapped.
+        case row
+        /// The month, always open.
+        case calendar
+    }
 
-    public init(_ model: DatePickerDataModel) {
+    private let model: DatePickerDataModel
+    private let layout: Layout
+
+    public init(_ model: DatePickerDataModel, layout: Layout = .row) {
         self.model = model
+        self.layout = layout
     }
 
     public var body: some View {
-        DatePicker(model.title, selection: Binding(get: { model.date }, set: { model.onChange.execute($0) }), displayedComponents: .date)
+        let picker = DatePicker(model.title, selection: Binding(get: { model.date }, set: { model.onChange.execute($0) }), displayedComponents: .date)
+        switch layout {
+        case .row: picker
+        case .calendar: picker.datePickerStyle(.graphical)
+        }
     }
 }
 
@@ -179,8 +197,6 @@ extension View {
                     onSelect: Action(id: "preview") { _ in }
                 )
             )
-            ToggleView(ToggleDataModel(id: "evening", title: "Evening", isOn: true, onChange: Action(id: "preview") { _ in }))
-            StepperView(StepperDataModel(title: "Every 5 days", value: 5, range: 1...365, onChange: Action(id: "preview") { _ in }))
             DatePickerView(DatePickerDataModel(title: "Date", date: .now, onChange: Action(id: "preview") { _ in }))
             TimePickerView(TimePickerDataModel(title: "Starts", time: .now, onChange: Action(id: "preview") { _ in }))
         }

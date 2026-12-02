@@ -131,21 +131,37 @@ struct TasksScreen {
         tapAdd()
         compose("UITest plants every 5 days")
 
-        app.buttons["repeats"].tap()
+        let repeats = app.buttons["repeats"]
+        repeats.tap()
         app.buttons["Every week"].tap()
-        XCTAssertTrue(app.buttons["repeats"].staticTexts["Every week"].waitForExistence(timeout: 5))
+        expectLabel(of: repeats, toContain: "Every week")
 
         XCTAssertFalse(app.datePickers.firstMatch.exists)
-        app.switches["deadline"].tap()
+        // The row is a switch that holds the switch itself, at its trailing end.
+        app.switches["deadline"].switches.firstMatch.tap()
         XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout: 5))
 
-        XCTAssertFalse(app.buttons["Fixed schedule"].exists)
-        app.buttons["more"].tap()
-        XCTAssertTrue(app.buttons["countedFrom"].waitForExistence(timeout: 5))
+        let more = app.descendants(matching: .any)["more"].firstMatch
+        scrollTo(more)
+        more.tap()
+        let countedFrom = app.buttons["countedFrom"]
+        scrollTo(countedFrom)
+        XCTAssertTrue(countedFrom.isHittable)
 
-        XCTAssertEqual(app.navigationBars.count, 1)
+        XCTAssertTrue(app.navigationBars["New task"].exists)
         app.buttons["Cancel"].tap()
         XCTAssertFalse(row("UITest plants").exists)
+    }
+
+    private func expectLabel(of element: XCUIElement, toContain text: String) {
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", text), object: element)
+        XCTAssertEqual(XCTWaiter().wait(for: [expectation], timeout: 5), .completed)
+    }
+
+    private func scrollTo(_ element: XCUIElement) {
+        for _ in 0..<10 where !(element.exists && element.isHittable) {
+            app.swipeUp()
+        }
     }
 
     /// Types the task in the composer and sends it, then waits for the form.

@@ -61,7 +61,7 @@ public enum TaskEditor {
             sentence = ""
             hasDeadline = task.mustHappenBy != nil
             deadline = task.mustHappenBy ?? today
-            picksWeather = false
+            picksWeather = !task.requirements.neededWeather.isEmpty
             isMoreExpanded = false
             initialSteps = task.steps
             suggestedSteps = nil
@@ -277,8 +277,13 @@ public enum TaskEditor {
             } else if isOn {
                 state.task.requirements.windows = []
             }
-        case .weatherSwitched, .moreExpandedChanged:
-            break
+        case .weatherSwitched(let isOn):
+            state.picksWeather = isOn
+            if !isOn {
+                state.task.requirements.neededWeather = []
+            }
+        case .moreExpandedChanged(let isExpanded):
+            state.isMoreExpanded = isExpanded
         case .weatherToggled(let condition, let isOn):
             state.task.requirements.neededWeather.set(condition, isOn)
         case .stepNameChanged(let id, let name):
@@ -353,6 +358,7 @@ public enum TaskEditor {
         }
         state.task.icon = draft.icon ?? state.task.icon
         state.task.requirements = draft.requirements
+        state.picksWeather = !draft.requirements.neededWeather.isEmpty
         state.readEffort = draft.effort
         state.applyReadEffort()
         if let deadline = draft.deadline {

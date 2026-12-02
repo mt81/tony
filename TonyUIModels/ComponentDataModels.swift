@@ -156,16 +156,6 @@ extension TaskRowDataModel: Equatable {
     }
 }
 
-/// A form row that opens a page: an icon, what it sets, and its value.
-@MemberwiseInit(.public)
-public struct DetailRowDataModel: Hashable, Sendable {
-    /// An SF Symbol.
-    public var systemImage: String
-    public var title: String
-    public var value: String
-    public var accessibilityIdentifier: String? = nil
-}
-
 /// A box to type a sentence in, with a button that sends it.
 @MemberwiseInit(.public)
 public struct ComposerDataModel: Equatable {

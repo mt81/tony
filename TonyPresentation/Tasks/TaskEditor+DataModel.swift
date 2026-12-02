@@ -8,7 +8,7 @@ extension TaskEditor {
     static func dataModel(
         for state: State,
         context: PresentationContext,
-        edit: @escaping @MainActor (Action) -> Void,
+        edit: @escaping Edit,
         cancel: any Executable<Void>,
         save: any Executable<Void>,
         delete: any Executable<Void>
@@ -31,7 +31,7 @@ extension TaskEditor {
         )
     }
 
-    private static func composer(_ state: State, locale: Locale, edit: @escaping @MainActor (Action) -> Void) -> TaskComposerDataModel {
+    private static func composer(_ state: State, locale: Locale, edit: @escaping Edit) -> TaskComposerDataModel {
         let isReading = state.stage == .reading
         return TaskComposerDataModel(
             prompt: localized("Describe your task", locale),
@@ -59,7 +59,7 @@ extension TaskEditor {
     private static func form(
         _ state: State,
         context: PresentationContext,
-        edit: @escaping @MainActor (Action) -> Void,
+        edit: @escaping Edit,
         delete: any Executable<Void>
     ) -> TaskFormDataModel {
         let locale = context.locale
@@ -78,35 +78,18 @@ extension TaskEditor {
                 accessibilityIdentifier: "taskName",
                 onChange: TonyUIModels.Action(id: "nameChanged") { edit(.nameChanged($0)) }
             ),
-            scheduleHeader: "",
-            repeats: RepeatsDataModel(menu: placeholderMenu),
-            deadline: DeadlineDataModel(toggle: placeholderToggle),
-            whenItFitsHeader: "",
-            location: placeholderMenu,
-            timeOfDay: MultiMenuRowDataModel(title: "", value: "", none: placeholderToggle, items: []),
-            weather: WeatherDataModel(toggle: placeholderToggle, conditions: []),
+            scheduleHeader: localized("Schedule", locale),
+            repeats: repeats(state, context: context, edit: edit),
+            deadline: deadline(state, locale: locale, edit: edit),
+            whenItFitsHeader: localized("When it fits", locale),
+            location: location(task.requirements, locale: locale, edit: edit),
+            timeOfDay: timeOfDay(task.requirements, locale: locale, edit: edit),
+            weather: weather(state, locale: locale, edit: edit),
             subtasks: subtasks(state, locale: locale, edit: edit),
-            more: MoreDataModel(disclosure: DisclosureDataModel(title: "", value: "", isExpanded: false, toggle: placeholderAction)),
+            more: more(state, locale: locale, edit: edit),
             delete: state.isNew
                 ? nil
                 : ButtonDataModel(title: localized("Delete task", locale), role: .destructive, accessibilityIdentifier: "deleteTask", action: delete)
-        )
-    }
-
-    // The inline controls are not built yet: these stand in for them.
-    private static var placeholderAction: TonyUIModels.Action<NoParameters, Bool> {
-        TonyUIModels.Action(id: "placeholder") { _ in }
-    }
-
-    private static var placeholderToggle: ToggleDataModel {
-        ToggleDataModel(id: "", title: "", isOn: false, onChange: placeholderAction)
-    }
-
-    private static var placeholderMenu: MenuRowDataModel {
-        MenuRowDataModel(
-            title: "",
-            value: "",
-            choices: PickerDataModel(title: "", options: [], selectedID: "", onSelect: TonyUIModels.Action<NoParameters, String>(id: "placeholder") { _ in })
         )
     }
 
@@ -114,7 +97,7 @@ extension TaskEditor {
 
     static let durationChoices = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 360, 480]
 
-    private static func subtasks(_ state: State, locale: Locale, edit: @escaping @MainActor (Action) -> Void) -> SubtasksSectionDataModel {
+    private static func subtasks(_ state: State, locale: Locale, edit: @escaping Edit) -> SubtasksSectionDataModel {
         let steps = state.task.steps
         let namePrompt = state.trimmedName.isEmpty ? localized("Sub task", locale) : state.trimmedName
 
@@ -154,7 +137,7 @@ extension TaskEditor {
     private static func waitPicker(_ wait: TimeInterval, locale: Locale, onSelect: any Executable<String>) -> PickerDataModel {
         var picker = durationPicker(wait, locale: locale, onSelect: onSelect)
         picker.title = localized("then wait", locale)
-        picker.options = [.init(id: "0", title: localized("No wait", locale))] + picker.options.filter { $0.id != "0" }
+        picker.options = [.init(id: "0", title: localized("No wait", locale), isNone: true)] + picker.options.filter { $0.id != "0" }
         return picker
     }
 

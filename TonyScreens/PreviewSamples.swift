@@ -60,8 +60,8 @@ enum PreviewSamples {
 
     static let noAction = Action(id: "preview") { (_: Void) in }
 
-    static func menuRow(_ title: String, _ value: String) -> MenuRowDataModel {
-        MenuRowDataModel(title: title, value: value, choices: picker(title, [value], selected: value))
+    static func menuRow(_ title: String, _ options: [String], selected: String) -> MenuRowDataModel {
+        MenuRowDataModel(picker(title, options, selected: selected))
     }
 
     static func picker(_ title: String, _ options: [String], selected: String) -> PickerDataModel {
@@ -108,12 +108,28 @@ enum PreviewSamples {
                 icon: TextFieldDataModel(title: "Icon", text: "🧺", onChange: Action(id: "preview") { _ in }),
                 name: TextFieldDataModel(title: "Name", text: "Dark clothes laundry", onChange: Action(id: "preview") { _ in }),
                 scheduleHeader: "Schedule",
-                repeats: RepeatsDataModel(menu: menuRow("Repeats", "Every 2 weeks")),
-                deadline: DeadlineDataModel(toggle: ToggleDataModel(id: "deadline", title: "Deadline", isOn: false, onChange: Action(id: "preview") { _ in })),
+                repeats: RepeatsDataModel(menu: menuRow("Repeats", ["Never", "Every day", "Weekdays", "Every week", "Every 2 weeks", "Every month", "Every year", "Times a week", "Custom"], selected: "Every 2 weeks")),
+                deadline: DeadlineDataModel(
+                    toggle: ToggleDataModel(id: "deadline", title: "Deadline", value: "Dec 18", isOn: true, onChange: Action(id: "preview") { _ in }),
+                    date: DatePickerDataModel(title: "Date", date: .now, onChange: Action(id: "preview") { _ in })
+                ),
                 whenItFitsHeader: "When it fits",
-                location: menuRow("Where", "At home"),
-                timeOfDay: MultiMenuRowDataModel(title: "Time of day", value: "Any time", none: ToggleDataModel(id: "any", title: "Any time", isOn: true, onChange: Action(id: "preview") { _ in }), items: []),
-                weather: WeatherDataModel(toggle: ToggleDataModel(id: "weather", title: "Weather", isOn: false, onChange: Action(id: "preview") { _ in }), conditions: []),
+                location: menuRow("Where", ["Anywhere", "At home", "At the office"], selected: "At home"),
+                timeOfDay: MultiMenuRowDataModel(
+                    title: "Time of day",
+                    value: "Morning",
+                    none: ToggleDataModel(id: "any", title: "Any time", isOn: false, onChange: Action(id: "preview") { _ in }),
+                    items: [("Morning", true), ("Work hours", false), ("Evening", false)].map { title, isOn in
+                        ToggleDataModel(id: title, title: title, isOn: isOn, onChange: Action(id: "preview") { _ in })
+                    }
+                ),
+                weather: WeatherDataModel(
+                    toggle: ToggleDataModel(id: "weather", title: "Weather", value: "Clear or fair", isOn: true, onChange: Action(id: "preview") { _ in }),
+                    conditions: [("sun.max", "Clear", true), ("sun.haze", "Fair", true), ("cloud.sun", "Partly cloudy", false), ("cloud", "Cloudy", false), ("cloud.fog", "Fog", false), ("cloud.rain", "Rain", false), ("cloud.sleet", "Sleet", false), ("cloud.snow", "Snow", false), ("cloud.bolt", "Thunder", false)].map { systemImage, title, isOn in
+                        IconToggleDataModel(id: title, systemImage: systemImage, title: title, isOn: isOn, onChange: Action(id: "preview") { _ in })
+                    },
+                    footer: "Tony plans it only on days with this weather. When there’s no forecast, any day works."
+                ),
                 subtasks: SubtasksSectionDataModel(
                     header: "Sub tasks",
                     subtasks: [
@@ -126,7 +142,16 @@ enum PreviewSamples {
                     move: Action(id: "preview") { _ in },
                     delete: Action(id: "preview") { _ in }
                 ),
-                more: MoreDataModel(disclosure: DisclosureDataModel(title: "More", value: "Light · Tedious", isExpanded: false, toggle: Action(id: "preview") { _ in }))
+                more: MoreDataModel(
+                    disclosure: DisclosureDataModel(title: "More", value: "Light · Tedious", isExpanded: true, toggle: Action(id: "preview") { _ in }),
+                    details: MoreDetailsDataModel(
+                        countedFrom: CountedFromDataModel(menu: menuRow("Counted from", ["Last time done", "Fixed schedule"], selected: "Last time done")),
+                        physical: menuRow("Physical effort", ["None", "Light", "Moderate", "Hard"], selected: "Light"),
+                        mental: menuRow("Mental effort", ["None", "Light", "Focused", "Demanding"], selected: "None"),
+                        feeling: menuRow("Feeling", ["Neutral", "Tedious", "Stressful", "Enjoyable"], selected: "Tedious"),
+                        footer: "Tony read these from what you wrote. Change them if they’re off."
+                    )
+                )
             ),
             cancel: ButtonDataModel(title: "Cancel", systemImage: "xmark", role: .cancel, action: noAction),
             save: ButtonDataModel(title: "Save", systemImage: "checkmark", action: noAction)

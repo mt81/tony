@@ -33,6 +33,38 @@
         }
       }
     },
+    "%lld a week" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld a week"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld par semaine"
+          }
+        }
+      }
+    },
+    "More" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus"
+          }
+        }
+      }
+    },
     "%@ moves to %@ to save your energy." : {
       "localizations" : {
         "en" : {
@@ -468,23 +500,6 @@
         }
       }
     },
-    "Advanced" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Advanced"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avancé"
-          }
-        }
-      }
-    },
     "Allow calendar access" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -774,22 +789,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’accès au calendrier est désactivé. Active-le dans Réglages pour que Tony planifie autour de tes réunions."
-          }
-        }
-      }
-    },
-    "Can happen in" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Can happen in"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Possible par ce temps"
           }
         }
       }
@@ -2322,23 +2321,6 @@
         }
       }
     },
-    "Must happen by a date" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Must happen by a date"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "À faire avant une date"
-          }
-        }
-      }
-    },
     "Name" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3119,6 +3101,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sous-tâches"
+          }
+        }
+      }
+    },
+    "Target" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Target"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objectif"
           }
         }
       }
