@@ -227,7 +227,7 @@ private func time(_ hour: Int, _ minute: Int = 0) throws -> Date {
     let viewModel = try await you.open()
     let before = viewModel.calendar
     let allowing = Task { await you.store.allowCalendar() }
-    await you.permissions.untilAsking()
+    try await you.permissions.untilAsking()
     await you.permissions.grant()
     await allowing.value
     let after = viewModel.calendar
@@ -263,7 +263,7 @@ private func time(_ hour: Int, _ minute: Int = 0) throws -> Date {
 
     let viewModel = try await you.open()
     let allowing = Task { await you.store.allowHealth() }
-    await you.permissions.untilAsking()
+    try await you.permissions.untilAsking()
     await you.permissions.grant()
     await allowing.value
     let after = viewModel.health

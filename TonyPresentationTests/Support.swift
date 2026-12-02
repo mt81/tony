@@ -230,12 +230,13 @@ extension PermissionStore {
         return PermissionStore(providers: given + granted) {}
     }
 
-    /// Waits until the permission sheet shows, at most 2 seconds, so a sheet that never shows fails a test instead of hanging it.
-    func untilAsking() async {
+    /// Waits until the permission sheet shows, at most 2 seconds, so a sheet that never shows ends a test instead of hanging it.
+    func untilAsking() async throws {
         let deadline = ContinuousClock.now + .seconds(2)
         while !state.isAsking, ContinuousClock.now < deadline {
             try? await Task.sleep(for: .milliseconds(10))
         }
+        try #require(state.isAsking)
     }
 }
 
@@ -285,11 +286,12 @@ actor FakeNotificationScheduler: NotificationScheduler {
         replacements.append(notifications)
     }
 
-    /// Waits until the notifications have been replaced `count` times, at most 2 seconds, so a missing replacement fails a test instead of hanging it.
-    func untilReplaced(_ count: Int) async {
+    /// Waits until the notifications have been replaced `count` times, at most 2 seconds, so a missing replacement ends a test instead of hanging it.
+    func untilReplaced(_ count: Int) async throws {
         let deadline = ContinuousClock.now + .seconds(2)
         while replacements.count < count, ContinuousClock.now < deadline {
             try? await Task.sleep(for: .milliseconds(10))
         }
+        try #require(replacements.count >= count)
     }
 }

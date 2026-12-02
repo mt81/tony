@@ -48,10 +48,10 @@ func notificationsAreWordedInTheLanguageOfTheLocale(language: String, morning: S
     let feed = NotificationFeed(coordinator: coordinator, scheduler: scheduler, calendar: Sample.calendar, locale: locale)
 
     let following = Task { await feed.follow() }
-    await scheduler.untilReplaced(1)
+    try await scheduler.untilReplaced(1)
     let item = try #require(planned.plan.items.first)
     try await coordinator.record(.done, on: item)
-    await scheduler.untilReplaced(2)
+    try await scheduler.untilReplaced(2)
     following.cancel()
 
     let replacements = await scheduler.replacements

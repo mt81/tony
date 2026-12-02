@@ -449,7 +449,7 @@ private func morningMeetings() throws -> [CalendarEvent] {
 
     #expect(viewModel.calendar != nil)
     let asking = Task { await day.store.planAroundEvents() }
-    await day.permissions.untilAsking()
+    try await day.permissions.untilAsking()
     let asked = await calendar.requestCount
     await day.permissions.grant()
     await asking.value
@@ -466,7 +466,7 @@ private func morningMeetings() throws -> [CalendarEvent] {
     let viewModel = await day.open()
 
     let asking = Task { await day.store.planAroundEvents() }
-    await day.permissions.untilAsking()
+    try await day.permissions.untilAsking()
     day.permissions.notNow()
     await asking.value
 
@@ -522,7 +522,7 @@ private func morningMeetings() throws -> [CalendarEvent] {
 
     #expect(viewModel.health != nil)
     let asking = Task { await day.store.planWithSleep() }
-    await day.permissions.untilAsking()
+    try await day.permissions.untilAsking()
     let asked = await health.requestCount
     let sheetPermission = day.permissions.state.permission
     await day.permissions.grant()
@@ -541,7 +541,7 @@ private func morningMeetings() throws -> [CalendarEvent] {
     let viewModel = await day.open()
 
     let asking = Task { await day.store.planWithSleep() }
-    await day.permissions.untilAsking()
+    try await day.permissions.untilAsking()
     day.permissions.notNow()
     await asking.value
 
@@ -621,15 +621,15 @@ private func morningMeetings() throws -> [CalendarEvent] {
     let following = Task { await feed.follow() }
     let viewModel = await day.open()
     await day.coordinator.start()
-    await scheduler.untilReplaced(1)
+    try await scheduler.untilReplaced(1)
     let beforeGrant = await scheduler.replacements.count
 
     #expect(viewModel.notifications != nil)
     let asking = Task { await day.store.turnOnNotifications() }
-    await day.permissions.untilAsking()
+    try await day.permissions.untilAsking()
     await day.permissions.grant()
     await asking.value
-    await scheduler.untilReplaced(beforeGrant + 1)
+    try await scheduler.untilReplaced(beforeGrant + 1)
     following.cancel()
 
     #expect(await notifications.requestCount == 1)

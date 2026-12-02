@@ -9,10 +9,11 @@ private func planned(
     todayRests: [DayPlan.Rest] = [],
     tomorrow: [DayPlan.Item] = [],
     afterTomorrow: [DayPlan.Item] = [],
+    emptyWeek: Bool = false,
     completions: [Completion] = [],
     unchecked: [TonyTask] = []
 ) throws -> PlannedDay {
-    let week = WeekPlan(days: [
+    let week = emptyWeek ? WeekPlan(days: []) : WeekPlan(days: [
         WeekPlan.Day(date: try Fixtures.november(10), plan: DayPlan(items: today, rests: todayRests)),
         WeekPlan.Day(date: try Fixtures.november(11), plan: DayPlan(items: tomorrow)),
         WeekPlan.Day(date: try Fixtures.november(12), plan: DayPlan(items: afterTomorrow)),
@@ -21,7 +22,7 @@ private func planned(
         plannedAt: now,
         context: try Fixtures.dayContext(day: 10),
         routine: Fixtures.routine(),
-        plan: week.days[0].plan,
+        plan: week.days.first?.plan ?? DayPlan(items: []),
         week: week,
         tasks: [],
         completions: completions,
@@ -134,6 +135,16 @@ func eachStepStillToStartGetsANotificationAtItsStart(nowHour: Int, nowMinute: In
     let notifications = schedule(day)
 
     #expect(notifications.map(\.kind) == [.morningSummary, .morningSummary])
+}
+
+/// The coordinator publishes no week while yesterday's tasks wait.
+@Test func theMorningSummariesComeEvenWhenThePlanHasNoWeek() throws {
+    let day = try planned(now: try Fixtures.november(10, hour: 5), emptyWeek: true, unchecked: [try Fixtures.task(1, "Dishes")])
+
+    let notifications = schedule(day)
+
+    #expect(notifications.map(\.kind) == [.morningSummary, .morningSummary])
+    #expect(notifications.map(\.date) == [try Fixtures.november(10, hour: 7), try Fixtures.november(11, hour: 7)])
 }
 
 @Test func identifiersAreStableForTheSamePlanAndDistinctPerStepAndPerDay() throws {

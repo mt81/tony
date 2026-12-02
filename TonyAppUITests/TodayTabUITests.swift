@@ -60,6 +60,7 @@ final class TodayTabUITests: XCTestCase {
     }
 
     /// Without notifications, Today offers to turn them on. The permission sheet opens from it and its close button closes it.
+    /// UI tests cannot reset notification access, so no test may answer its system prompt: the sheet closes before it.
     @MainActor
     func testTurnOnNotificationsOpensThePermissionSheet() {
         continueAfterFailure = false

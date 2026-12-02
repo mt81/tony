@@ -15,7 +15,7 @@ private func viewModel(_ store: PermissionStore, language: String = "en") throws
     let store = PermissionStore.fake(calendar)
 
     let asking = Task { await store.request(.calendar) }
-    await store.untilAsking()
+    try await store.untilAsking()
     let sheet = try viewModel(store)
     let shown = (sheet.isPresented, sheet.title, sheet.grant.title, sheet.close.title, sheet.illustration)
     let promptsBeforeTapping = await calendar.requestCount
@@ -36,7 +36,7 @@ private func viewModel(_ store: PermissionStore, language: String = "en") throws
     let store = PermissionStore.fake(calendar)
 
     let asking = Task { await store.request(.calendar) }
-    await store.untilAsking()
+    try await store.untilAsking()
     try viewModel(store).dismiss.execute()
 
     #expect(await asking.value == .notDetermined)
@@ -61,7 +61,7 @@ private func viewModel(_ store: PermissionStore, language: String = "en") throws
     let store = PermissionStore(providers: [calendar]) { settingsOpened += 1 }
 
     let asking = Task { await store.request(.calendar) }
-    await store.untilAsking()
+    try await store.untilAsking()
     let sheet = try viewModel(store)
     let french = try viewModel(store, language: "fr")
     let titles = (sheet.grant.title, french.grant.title)
@@ -80,7 +80,7 @@ private func viewModel(_ store: PermissionStore, language: String = "en") throws
     let store = PermissionStore.fake(FakePermissionProvider(status: .notDetermined))
 
     let asking = Task { await store.request(.calendar) }
-    await store.untilAsking()
+    try await store.untilAsking()
     let sheet = try viewModel(store, language: "fr")
     let words = (sheet.title, sheet.grant.title, sheet.close.title)
     store.notNow()
@@ -95,7 +95,7 @@ private func viewModel(_ store: PermissionStore, language: String = "en") throws
     let store = PermissionStore.fake(FakePermissionProvider(status: .granted), health)
 
     let asking = Task { await store.request(.health) }
-    await store.untilAsking()
+    try await store.untilAsking()
     let sheet = try viewModel(store)
     let french = try viewModel(store, language: "fr")
     let shown = (sheet.title, sheet.explanation, sheet.grant.title, sheet.illustration)

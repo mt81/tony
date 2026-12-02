@@ -4,9 +4,9 @@ import UserNotifications
 
 struct UserNotificationsScheduler: NotificationScheduler {
     func replace(with notifications: [LocalNotification]) async {
-        guard await UserNotificationsPermission.currentStatus == .granted else { return }
         let center = UNUserNotificationCenter.current()
         center.removeAllPendingNotificationRequests()
+        guard await UserNotificationsPermission.currentStatus == .granted else { return }
         for notification in notifications {
             let content = UNMutableNotificationContent()
             content.body = notification.body
