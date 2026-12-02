@@ -1191,15 +1191,23 @@ extension AgendaItemDataModel {
 }
 
 @MainActor
-@Test func noNextDaysWhileYesterdaysListWaits() async throws {
-    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")])
+@Test func whileYesterdaysListWaitsTheNextSixDaysShowWithoutActions() async throws {
+    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants", cadence: .every(1, .day))])
     _ = await day.open()
     day.clock.set(try Sample.november(11, hour: 8))
 
     let viewModel = await day.open()
+    let tasks = viewModel.nextDays.flatMap(\.entries).compactMap { entry -> AgendaItemDataModel.TaskItem? in
+        guard case let .task(task) = entry.item else { return nil }
+        return task
+    }
 
     #expect(viewModel.yesterday != nil)
-    #expect(viewModel.nextDays.isEmpty)
+    #expect(viewModel.timeline.isEmpty)
+    #expect(viewModel.nextDays.count == 6)
+    #expect(!tasks.isEmpty)
+    #expect(tasks.allSatisfy { $0.actions.isEmpty && $0.moveEarlier == nil && $0.moveLater == nil })
+    #expect(viewModel.nextDays.flatMap(\.entries).allSatisfy { !$0.isMovable })
 }
 
 // MARK: Charge

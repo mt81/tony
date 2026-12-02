@@ -34,7 +34,7 @@ extension PlannedNotification {
                 date: DayContext.time(planned.routine.wakeTime, on: interval, calendar: calendar),
                 kind: .morningSummary
             )
-            // The week is empty while yesterday's tasks wait for an answer.
+            // While yesterday's tasks wait for an answer, the week is only a draft.
             let items = waitsForYesterday || !planned.week.days.indices.contains(offset) ? [] : planned.week.days[offset].plan.items
             let steps = items
                 .filter { offset > 0 || !stepsDoneToday.contains($0.stepID) }
