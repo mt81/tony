@@ -27,6 +27,12 @@ final class TasksTabUITests: XCTestCase {
     }
 
     @MainActor
+    func testAGoalIsCreatedFromTheForm() {
+        continueAfterFailure = false
+        TasksScreen().runCreateGoal()
+    }
+
+    @MainActor
     func testTheTaskFormChangesItsValuesInPlace() {
         continueAfterFailure = false
         TasksScreen().runInlineControls()
@@ -123,6 +129,28 @@ struct TasksScreen {
 
         app.buttons["Cancel"].tap()
         XCTAssertFalse(row("UITest plants").exists)
+    }
+
+    func runCreateGoal() {
+        app.launch()
+        openTasks()
+        tapAdd()
+        compose("UITest gym")
+
+        XCTAssertTrue(app.buttons["repeats"].exists)
+        let type = app.buttons["type"]
+        type.tap()
+        app.buttons["Goal"].tap()
+        expectLabel(of: type, toContain: "Goal")
+        XCTAssertFalse(app.buttons["repeats"].exists)
+        XCTAssertFalse(app.switches["deadline"].exists)
+        XCTAssertTrue(app.buttons["goalFrequency"].exists)
+
+        app.buttons["saveTask"].tap()
+        let goal = app.buttons.matching(NSPredicate(format: "identifier == 'task-UITest gym' AND label CONTAINS '0 /'")).firstMatch
+        XCTAssertTrue(goal.waitForExistence(timeout: 5))
+
+        delete("UITest gym")
     }
 
     func runInlineControls() {
