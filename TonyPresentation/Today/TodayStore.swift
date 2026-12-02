@@ -203,6 +203,12 @@ public final class TodayStore {
         await show(await coordinator.current)
     }
 
+    /// Not that day: the task goes to its next good day.
+    func notThatDay(_ item: DayPlan.Item) async {
+        await coordinator.notThatDay(item)
+        await show(await coordinator.current)
+    }
+
     func moveEarlier(_ item: DayPlan.Item) async {
         await coordinator.moveEarlier(item)
         await show(await coordinator.current)

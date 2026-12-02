@@ -1035,7 +1035,7 @@ extension AgendaItemDataModel {
     /// A row as "title · detail".
     fileprivate var summary: String? {
         switch self {
-        case .task(let task): "\(task.title) · \(task.reason ?? "")"
+        case .task(let task): ([task.title] + [task.time, task.reason].compactMap(\.self).filter { !$0.isEmpty }).joined(separator: " · ")
         case .event(let event): "\(event.title) · \(event.time)"
         case .nothingPlanned(let title, let detail): "\(title) · \(detail)"
         default: nil
@@ -1054,7 +1054,7 @@ extension AgendaItemDataModel {
 }
 
 @MainActor
-@Test func nextDaysListTheSixDaysAfterTodayEachTaskWithItsCadence() async throws {
+@Test func nextDaysListTheSixDaysAfterTodayEachTaskWithItsTimeOnly() async throws {
     let (day, _, _) = try await dayWithGymOnSaturday()
     let viewModel = await day.open()
 
@@ -1064,8 +1064,8 @@ extension AgendaItemDataModel {
         ["Nothing planned · Rest day"],
         ["Nothing planned · Rest day"],
         ["Nothing planned · Rest day"],
-        ["Gym · Every 5 days after last time"],
-        ["Plants · Every 5 days after last time"],
+        ["Gym · 7:00"],
+        ["Plants · 7:00"],
         ["Nothing planned · Rest day"],
     ])
 }
@@ -1079,11 +1079,11 @@ extension AgendaItemDataModel {
 
     #expect(french.nextDays.first?.date.weekday == "MER.")
     #expect(french.nextDays.first?.items.compactMap(\.summary) == ["Rien de prévu · Jour de repos"])
-    #expect(french.nextDays.dropFirst(3).first?.items.compactMap(\.summary) == ["Gym · Tous les 5 jours après la dernière fois"])
+    #expect(french.nextDays.dropFirst(3).first?.items.compactMap(\.summary) == ["Gym · 7:00"])
 }
 
 @MainActor
-@Test func aDayWithSeveralTasksListsEachOnce() async throws {
+@Test func aDayWithSeveralTasksListsEachOnceWithItsTimeAndNoCheck() async throws {
     let plants = try Sample.task(1, "Plants")
     let gym = try Sample.task(2, "Gym")
     let day = try Day(hour: 8, tasks: [plants, gym])
@@ -1093,8 +1093,8 @@ extension AgendaItemDataModel {
     let viewModel = await day.open()
     let saturday = try #require(viewModel.nextDays.first { $0.date.weekday == "SAT" })
 
-    #expect(saturday.items.compactMap(\.summary) == ["Plants · Every 5 days after last time", "Gym · Every 5 days after last time"])
-    #expect(saturday.items.allSatisfy { if case .task(let task) = $0 { task.check == nil && task.time == nil } else { false } })
+    #expect(saturday.items.compactMap(\.summary) == ["Plants · 7:00", "Gym · 7:30"])
+    #expect(saturday.items.allSatisfy { if case .task(let task) = $0 { task.check == nil && task.time != nil } else { false } })
 }
 
 @MainActor
@@ -1109,7 +1109,7 @@ extension AgendaItemDataModel {
     let viewModel = await day.open()
     let saturday = try #require(viewModel.nextDays.first { $0.date.weekday == "SAT" })
 
-    #expect(saturday.items.compactMap(\.summary) == ["Early call · 7:00 – 7:30", "Plants · Every 5 days after last time", "Late call · 21:00 – 21:30"])
+    #expect(saturday.items.compactMap(\.summary) == ["Early call · 7:00 – 7:30", "Plants · 7:30", "Late call · 21:00 – 21:30"])
     let colours = saturday.items.map { item -> CalendarColour? in
         if case .event(let event) = item { event.colour } else { nil }
     }
@@ -1514,4 +1514,115 @@ private func tiredDayOff(language: String = "en_GB") async throws -> Day {
     #expect(viewModel.taskItems.first?.state == .neglected)
     #expect(viewModel.taskItems.first?.time == "8:30")
     #expect(before == .now)
+}
+
+// MARK: Planning ahead
+
+extension TodayViewModel {
+    fileprivate func nextDay(_ weekday: String) throws -> NextDay {
+        try #require(nextDays.first { $0.date.weekday == weekday })
+    }
+
+    fileprivate func laterTask(_ title: String, on weekday: String) throws -> AgendaItemDataModel.TaskItem {
+        let tasks = try nextDay(weekday).items.compactMap { item in
+            if case .task(let task) = item { task } else { nil }
+        }
+        return try #require(tasks.first { $0.title == title })
+    }
+
+    /// A day's entries in order: a task by its title, a meeting by its title, now as "now".
+    fileprivate static func outline(_ entries: [TimelineEntry]) -> [String] {
+        entries.compactMap { entry in
+            switch entry.item {
+            case .task(let item): item.title
+            case .event(let event): event.title
+            case .now: "now"
+            case .nothingPlanned(let title, _): title
+            default: nil
+            }
+        }
+    }
+
+    fileprivate func outline(of weekday: String) throws -> [String] {
+        Self.outline(try nextDay(weekday).entries)
+    }
+
+    fileprivate var todayOutline: [String] {
+        Self.outline(timeline)
+    }
+
+}
+
+private func time(_ date: Date, language: String = "en_GB") -> String {
+    date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: Locale(identifier: language), timeZone: Sample.calendar.timeZone))
+}
+
+@MainActor
+@Test func eachTaskOnALaterDayShowsItsPlannedTimeInBothLanguages() async throws {
+    let (day, _, gym) = try await dayWithGymOnSaturday()
+    let english = await day.open()
+    let french = day.viewModel(language: "fr_FR")
+    let saturday = try #require(day.store.state.planned).week.days[4]
+    let start = try #require(saturday.plan.items.first { $0.taskID == gym.id }).interval.start
+
+    #expect(try english.laterTask("Gym", on: "SAT").time == time(start))
+    #expect(try french.laterTask("Gym", on: "SAM.").time == time(start, language: "fr_FR"))
+}
+
+@MainActor
+@Test func aLaterDayTaskOffersNotThatDayInBothLanguages() async throws {
+    let (day, _, _) = try await dayWithGymOnSaturday()
+    let english = await day.open()
+    let french = day.viewModel(language: "fr_FR")
+
+    #expect(try english.laterTask("Gym", on: "SAT").actions.map(\.title) == ["Not that day"])
+    #expect(try french.laterTask("Gym", on: "SAM.").actions.map(\.title) == ["Pas ce jour-là"])
+}
+
+@MainActor
+@Test func aLaterDayTaskWithADeadlineOffersNoNotThatDay() async throws {
+    let passport = try Sample.task(1, "Passport", kind: .oneTime, cadence: nil, mustHappenBy: try Sample.november(14))
+    let day = try Day(hour: 8, tasks: [passport])
+    let viewModel = await day.open()
+    let item = try #require(try day.items().first { $0.taskID == passport.id })
+    await day.store.move(item, to: try Sample.november(12, hour: 18))
+
+    #expect(try viewModel.laterTask("Passport", on: "THU").actions.isEmpty)
+}
+
+@MainActor
+@Test func notThatDayMovesTheTaskToItsNextGoodDay() async throws {
+    let (day, _, _) = try await dayWithGymOnSaturday()
+    let viewModel = await day.open()
+
+    try #require(try viewModel.laterTask("Gym", on: "SAT").actions.first).action.execute()
+    await day.store.settle()
+
+    #expect(try !viewModel.outline(of: "SAT").contains("Gym"))
+    #expect(try viewModel.outline(of: "SUN").contains("Gym"))
+}
+
+@MainActor
+@Test func aLaterDayTaskCanBeMovedEarlierOrLaterInBothLanguages() async throws {
+    let (day, _, _) = try await dayWithGymOnSaturday()
+    let english = await day.open()
+    let french = day.viewModel(language: "fr_FR")
+
+    #expect(try english.laterTask("Gym", on: "SAT").moveEarlier?.title == "Move earlier")
+    #expect(try english.laterTask("Gym", on: "SAT").moveLater?.title == "Move later")
+    #expect(try french.laterTask("Gym", on: "SAM.").moveEarlier?.title == "Déplacer plus tôt")
+    #expect(try french.laterTask("Gym", on: "SAM.").moveLater?.title == "Déplacer plus tard")
+}
+
+@MainActor
+@Test func moveLaterOnALaterDayMovesTheTaskToTheNextFreeSlotThatDay() async throws {
+    let (day, _, _) = try await dayWithGymOnSaturday()
+    let viewModel = await day.open()
+    let before = try #require(try viewModel.laterTask("Gym", on: "SAT").time)
+
+    try #require(try viewModel.laterTask("Gym", on: "SAT").moveLater).action.execute()
+    await day.store.settle()
+
+    #expect(try viewModel.laterTask("Gym", on: "SAT").time != before)
+    #expect(try viewModel.laterTask("Gym", on: "SAT").time == "7:30")
 }

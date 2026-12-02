@@ -1129,3 +1129,272 @@ private func isAsleep(atHour hour: Int, in setup: Setup) async throws -> Bool {
     #expect(lines.contains("Night to Saturday 7: sleep tracker 23:10–6:50, 1 awakening, heart rate 54."))
     #expect(lines.contains("Night to Friday 6: routine 23:00–7:00."))
 }
+
+// MARK: Planning ahead
+
+/// Sheets, every 5 days, done on Friday 6 November: due again on Wednesday 11, the fifth day of the week planned.
+private func sheetsDoneYesterday(_ setup: Setup) async throws -> TonyTask {
+    let sheets = try Fixtures.task(8, "Sheets", rank: 2)
+    await setup.repository.save(sheets)
+    await setup.repository.save(Completion(id: try Fixtures.identifier(800), taskID: sheets.id, date: try Fixtures.november(6, hour: 18), outcome: .done))
+    return sheets
+}
+
+/// The day of the week planned from Saturday 7 November: 0 is today, 4 is Wednesday 11.
+private let wednesday = 4
+
+private func items(of taskID: UUID, onDay index: Int, in setup: Setup) async throws -> [DayPlan.Item] {
+    try await setup.current().week.days[index].plan.items.filter { $0.taskID == taskID }
+}
+
+private func item(of taskID: UUID, onDay index: Int, in setup: Setup) async throws -> DayPlan.Item {
+    try #require(try await items(of: taskID, onDay: index, in: setup).first)
+}
+
+@Test func aStepMovedOnALaterDayStartsWhereTheUserPutsIt() async throws {
+    let setup = try Setup()
+    let sheets = try await sheetsDoneYesterday(setup)
+    await setup.coordinator.start()
+    let six = try Fixtures.november(11, hour: 18)
+
+    await setup.coordinator.move(try await item(of: sheets.id, onDay: wednesday, in: setup), to: six)
+
+    #expect(try await item(of: sheets.id, onDay: wednesday, in: setup).interval.start == six)
+}
+
+@Test func aStepMovedOnALaterDayStaysThereWhenTheWeekIsPlannedAgain() async throws {
+    let setup = try Setup()
+    let sheets = try await sheetsDoneYesterday(setup)
+    await setup.coordinator.start()
+    let six = try Fixtures.november(11, hour: 18)
+    await setup.coordinator.move(try await item(of: sheets.id, onDay: wednesday, in: setup), to: six)
+
+    await setup.coordinator.refresh()
+    await setup.coordinator.tasksChanged()
+    await setup.coordinator.calendarChanged()
+
+    #expect(try await item(of: sheets.id, onDay: wednesday, in: setup).interval.start == six)
+}
+
+@Test func aLaterDaysMovesAreKeptAfterARelaunch() async throws {
+    let setup = try Setup()
+    let sheets = try await sheetsDoneYesterday(setup)
+    await setup.coordinator.start()
+    let six = try Fixtures.november(11, hour: 18)
+    await setup.coordinator.move(try await item(of: sheets.id, onDay: wednesday, in: setup), to: six)
+
+    let relaunched = PlanCoordinator(
+        repository: setup.repository,
+        calendarSource: setup.calendarSource,
+        weatherSource: setup.weatherSource,
+        healthSource: setup.healthSource,
+        calendar: Fixtures.calendar,
+        configuration: try Fixtures.configuration()
+    ) { setup.clock.now }
+    await relaunched.start()
+
+    let planned = try #require(await relaunched.current)
+    #expect(planned.week.days[wednesday].plan.items.first { $0.taskID == sheets.id }?.interval.start == six)
+}
+
+@Test func aStepMovedOnALaterDayStaysThereWhenThatDayBecomesToday() async throws {
+    let setup = try Setup()
+    let sheets = try await sheetsDoneYesterday(setup)
+    await setup.coordinator.start()
+    let six = try Fixtures.november(11, hour: 18)
+    await setup.coordinator.move(try await item(of: sheets.id, onDay: wednesday, in: setup), to: six)
+
+    setup.clock.set(try Fixtures.november(11, hour: 8))
+    await setup.coordinator.refresh()
+    if try await !setup.current().unchecked.isEmpty {
+        try await setup.coordinator.answerYesterday(done: [])
+    }
+
+    #expect(try await item(of: sheets.id, onDay: 0, in: setup).interval.start == six)
+}
+
+@Test func aTaskMovedToAnotherLaterDayStartsThereAndLeavesTheDayItWasOn() async throws {
+    let setup = try Setup()
+    let sheets = try await sheetsDoneYesterday(setup)
+    await setup.coordinator.start()
+    let friday = try Fixtures.november(13, hour: 18)
+
+    await setup.coordinator.move(try await item(of: sheets.id, onDay: wednesday, in: setup), to: friday)
+    await setup.coordinator.refresh()
+
+    #expect(try await items(of: sheets.id, onDay: wednesday, in: setup).isEmpty)
+    #expect(try await items(of: sheets.id, onDay: wednesday + 1, in: setup).isEmpty)
+    #expect(try await item(of: sheets.id, onDay: wednesday + 2, in: setup).interval.start == friday)
+}
+
+@Test func aTodayTaskMovedToALaterDayLeavesTodayAndStartsThere() async throws {
+    let setup = try Setup()
+    await setup.coordinator.start()
+    let vacuum = setup.tasks[1]
+    let monday = try Fixtures.november(9, hour: 18)
+
+    await setup.coordinator.move(try await item(of: vacuum.id, onDay: 0, in: setup), to: monday)
+    await setup.coordinator.refresh()
+
+    #expect(try await items(of: vacuum.id, onDay: 0, in: setup).isEmpty)
+    #expect(try await item(of: vacuum.id, onDay: 2, in: setup).interval.start == monday)
+}
+
+@Test func aLaterDayTaskMovedToTodayStartsThereAndLeavesItsDay() async throws {
+    let setup = try Setup()
+    let sheets = try await sheetsDoneYesterday(setup)
+    await setup.coordinator.start()
+    let three = try Fixtures.november(7, hour: 15)
+
+    await setup.coordinator.move(try await item(of: sheets.id, onDay: wednesday, in: setup), to: three)
+    await setup.coordinator.refresh()
+
+    #expect(try await item(of: sheets.id, onDay: 0, in: setup).interval.start == three)
+    #expect(try await items(of: sheets.id, onDay: wednesday, in: setup).isEmpty)
+}
+
+@Test func aStepMovedOnALaterDayOntoAMeetingStartsWhenTheMeetingEnds() async throws {
+    let setup = try Setup()
+    let dentist = DateInterval(start: try Fixtures.november(11, hour: 18), end: try Fixtures.november(11, hour: 19))
+    setup.calendarSource.replaceEvents([CalendarEvent(interval: dentist, title: "Dentist")])
+    let sheets = try await sheetsDoneYesterday(setup)
+    await setup.coordinator.start()
+
+    await setup.coordinator.move(try await item(of: sheets.id, onDay: wednesday, in: setup), to: try Fixtures.november(11, hour: 18, minute: 30))
+
+    #expect(try await item(of: sheets.id, onDay: wednesday, in: setup).interval.start == dentist.end)
+}
+
+@Test func aMeetingAddedOnAStepMovedOnALaterDayPlacesItAgainThatDay() async throws {
+    let setup = try Setup()
+    let sheets = try await sheetsDoneYesterday(setup)
+    await setup.coordinator.start()
+    await setup.coordinator.move(try await item(of: sheets.id, onDay: wednesday, in: setup), to: try Fixtures.november(11, hour: 18))
+
+    let dentist = DateInterval(start: try Fixtures.november(11, hour: 18), end: try Fixtures.november(11, hour: 19))
+    setup.calendarSource.replaceEvents([CalendarEvent(interval: dentist, title: "Dentist")])
+    await setup.coordinator.calendarChanged()
+
+    let moved = try await item(of: sheets.id, onDay: wednesday, in: setup)
+    #expect(!moved.interval.overlaps(dentist))
+}
+
+@Test func theLaterStepsOfATaskMovedOnALaterDayShiftWithItKeepingTheirOrderAndGaps() async throws {
+    let setup = try Setup()
+    let sheets = try bedSheets()
+    await setup.repository.save(sheets)
+    await setup.repository.save(Completion(id: try Fixtures.identifier(800), taskID: sheets.id, date: try Fixtures.november(6, hour: 18), outcome: .done))
+    await setup.coordinator.start()
+    let before = try await items(of: sheets.id, onDay: wednesday, in: setup)
+    #expect(before.count == 2)
+    let six = try Fixtures.november(11, hour: 18)
+
+    await setup.coordinator.move(before[0], to: six)
+    let after = try await items(of: sheets.id, onDay: wednesday, in: setup)
+
+    let shift = six.timeIntervalSince(before[0].interval.start)
+    #expect(after.map(\.stepID) == before.map(\.stepID))
+    #expect(after.map(\.interval) == before.map { DateInterval(start: $0.interval.start.addingTimeInterval(shift), duration: $0.interval.duration) })
+}
+
+@Test(.tags(.toVerify)) func moveEarlierOnALaterDayTakesTheNearestFreeSlotThatEndsBeforeTheStep() async throws {
+    let setup = try Setup()
+    let sheets = try await sheetsDoneYesterday(setup)
+    await setup.coordinator.start()
+    await setup.coordinator.move(try await item(of: sheets.id, onDay: wednesday, in: setup), to: try Fixtures.november(11, hour: 18))
+
+    await setup.coordinator.moveEarlier(try await item(of: sheets.id, onDay: wednesday, in: setup))
+
+    #expect(try await item(of: sheets.id, onDay: wednesday, in: setup).interval.start == (try Fixtures.november(11, hour: 17, minute: 30)))
+}
+
+@Test(.tags(.toVerify)) func moveLaterOnALaterDayTakesTheNearestFreeSlotThatStartsAfterTheStep() async throws {
+    let setup = try Setup()
+    let call = DateInterval(start: try Fixtures.november(11, hour: 18, minute: 30), end: try Fixtures.november(11, hour: 19, minute: 30))
+    setup.calendarSource.replaceEvents([CalendarEvent(interval: call, title: "Call")])
+    let sheets = try await sheetsDoneYesterday(setup)
+    await setup.coordinator.start()
+    await setup.coordinator.move(try await item(of: sheets.id, onDay: wednesday, in: setup), to: try Fixtures.november(11, hour: 18))
+
+    await setup.coordinator.moveLater(try await item(of: sheets.id, onDay: wednesday, in: setup))
+
+    #expect(try await item(of: sheets.id, onDay: wednesday, in: setup).interval.start == call.end)
+}
+
+@Test func notThatDayMovesTheTaskToItsNextGoodDay() async throws {
+    let setup = try Setup()
+    let sheets = try await sheetsDoneYesterday(setup)
+    await setup.coordinator.start()
+
+    await setup.coordinator.notThatDay(try await item(of: sheets.id, onDay: wednesday, in: setup))
+
+    #expect(try await items(of: sheets.id, onDay: wednesday, in: setup).isEmpty)
+    #expect(try await !items(of: sheets.id, onDay: wednesday + 1, in: setup).isEmpty)
+}
+
+@Test func notThatDayHoldsWhenTheWeekIsPlannedAgain() async throws {
+    let setup = try Setup()
+    let sheets = try await sheetsDoneYesterday(setup)
+    await setup.coordinator.start()
+    await setup.coordinator.notThatDay(try await item(of: sheets.id, onDay: wednesday, in: setup))
+
+    await setup.coordinator.refresh()
+    await setup.coordinator.tasksChanged()
+
+    #expect(try await items(of: sheets.id, onDay: wednesday, in: setup).isEmpty)
+}
+
+@Test func notThatDayLeavesATaskWithADeadlineWhereItIs() async throws {
+    let setup = try Setup()
+    var passport = try Fixtures.task(10, "Passport", rank: 2, cadence: nil, mustHappenBy: try Fixtures.november(12))
+    passport.kind = .oneTime
+    await setup.repository.save(passport)
+    await setup.coordinator.start()
+    let monday = try Fixtures.november(9, hour: 18)
+    await setup.coordinator.move(try await item(of: passport.id, onDay: 0, in: setup), to: monday)
+
+    await setup.coordinator.notThatDay(try await item(of: passport.id, onDay: 2, in: setup))
+
+    #expect(try await item(of: passport.id, onDay: 2, in: setup).interval.start == monday)
+}
+
+@Test(.tags(.toVerify)) func aTaskDoneTodayLeavesTheLaterDayItWasMovedTo() async throws {
+    let setup = try Setup()
+    let sheets = try await sheetsDoneYesterday(setup)
+    await setup.coordinator.start()
+    await setup.coordinator.move(try await item(of: sheets.id, onDay: wednesday, in: setup), to: try Fixtures.november(11, hour: 18))
+
+    try await setup.coordinator.markDone(sheets.id)
+
+    #expect(try await items(of: sheets.id, onDay: wednesday, in: setup).isEmpty)
+}
+
+@Test func finishingOneStepOfATaskMovedOnALaterDayKeepsItsOtherStepsThere() async throws {
+    let setup = try Setup()
+    let sheets = try bedSheets()
+    await setup.repository.save(sheets)
+    await setup.repository.save(Completion(id: try Fixtures.identifier(800), taskID: sheets.id, date: try Fixtures.november(6, hour: 18), outcome: .done))
+    await setup.coordinator.start()
+    let before = try await items(of: sheets.id, onDay: wednesday, in: setup)
+    let six = try Fixtures.november(11, hour: 18)
+    await setup.coordinator.move(before[0], to: six)
+    let moved = try await items(of: sheets.id, onDay: wednesday, in: setup)
+
+    try await setup.coordinator.record(.done, on: moved[0])
+
+    let after = try await items(of: sheets.id, onDay: wednesday, in: setup)
+    #expect(after.map(\.stepID).contains(moved[1].stepID))
+    #expect(after.first { $0.stepID == moved[1].stepID }?.interval == moved[1].interval)
+}
+
+@Test func aTaskMovedToAnEarlierLaterDayStartsThereAndLeavesTheDayItWasOn() async throws {
+    let setup = try Setup()
+    let sheets = try await sheetsDoneYesterday(setup)
+    await setup.coordinator.start()
+    let monday = try Fixtures.november(9, hour: 7)
+
+    await setup.coordinator.move(try await item(of: sheets.id, onDay: wednesday, in: setup), to: monday)
+
+    #expect(try await item(of: sheets.id, onDay: 2, in: setup).interval.start == monday)
+    #expect(try await items(of: sheets.id, onDay: wednesday, in: setup).isEmpty)
+}

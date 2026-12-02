@@ -142,13 +142,17 @@ private struct TodayTimeline: View {
     }
 }
 
+/// Each later day's card, a row per entry so its tasks show their actions on a swipe.
 private struct TodayNextDays: View {
     let viewModel: TodayViewModel
 
     var body: some View {
         ForEach(viewModel.nextDays) { day in
-            AgendaDay(day)
-                .plainRow(gapBelow: TonySpacing.small, margin: TonySpacing.small)
+            ForEach(day.entries) { entry in
+                AgendaItem(entry.item)
+                    .agendaCard(date: day.date, isToday: false, isFirst: entry.id == day.entries.first?.id, isLast: entry.id == day.entries.last?.id)
+                    .plainRow(gapBelow: entry.id == day.entries.last?.id ? TonySpacing.small : 0, margin: TonySpacing.small)
+            }
         }
     }
 }

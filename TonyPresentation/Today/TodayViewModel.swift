@@ -19,6 +19,15 @@ public struct TodayViewModel {
         public var isMovable: Bool { step != nil }
     }
 
+    /// A later day of the agenda: its date and its entries.
+    public struct NextDay: Identifiable, Equatable {
+        public var id: String
+        public var date: AgendaDateDataModel
+        public var entries: [TimelineEntry]
+
+        public var items: [AgendaItemDataModel] { entries.map(\.item) }
+    }
+
     private let store: TodayStore
     private let context: PresentationContext
 
@@ -68,7 +77,7 @@ public struct TodayViewModel {
         }
     }
     /// The 6 days after today, each with its tasks; empty while yesterday's list waits.
-    public var nextDays: [AgendaDayDataModel] { Self.nextDays(store.state, context: context) }
+    public var nextDays: [NextDay] { Self.nextDays(store.state, context: context, store: store) }
     public var areasTitle: String { localized("How things are", context.locale) }
     /// The task form, while a task is being added.
     public var editor: TaskEditorDataModel? { Self.editor(store.state, context: context, store: store) }
@@ -342,14 +351,14 @@ public struct TodayViewModel {
             let isWaiting = items.contains { other in
                 other.taskID == task.id && (task.steps.firstIndex { $0.id == other.stepID } ?? stepIndex) < stepIndex
             }
-            let state: AgendaItemDataModel.TaskItem.State =
+            let mood: AgendaItemDataModel.TaskItem.State =
                 if item.id == nowItemID { .now } else if isWaiting { .waiting } else if wording.isNeglected(task) { .neglected } else { .planned }
             let taskItem = AgendaItemDataModel.TaskItem(
                 title: title,
                 time: hasPassed ? nil : time,
                 reason: wording.caption(for: task),
                 colour: colour(of: task, among: planned.tasks),
-                state: state,
+                state: mood,
                 check: ButtonDataModel(
                     title: localized("Mark \(title) as done", locale),
                     accessibilityIdentifier: "today-check-\(title)",
@@ -390,39 +399,67 @@ public struct TodayViewModel {
         }
 
         // Ties keep the order added in: the waiting tasks stay in their planned order.
-        return entries.enumerated()
+        let timeline = entries.enumerated()
             .sorted { ($0.element.start, $0.element.order, $0.offset) < ($1.element.start, $1.element.order, $1.offset) }
             .map(\.element.entry)
+        return timeline
     }
 
-    /// Each later day of the week: its meetings and its tasks, each task once with its cadence, in time order.
-    static func nextDays(_ state: TodayState, context: PresentationContext) -> [AgendaDayDataModel] {
+    /// Each later day of the week: its meetings and its tasks, each task once at its time, in time order. Its tasks move
+    /// like today's, and go to their next good day with Not that day, unless they have a deadline.
+    static func nextDays(_ state: TodayState, context: PresentationContext, store: TodayStore) -> [NextDay] {
         guard let planned = state.planned, planned.unchecked.isEmpty else { return [] }
         let locale = context.locale
         let wording = wording(state, context: context)
-        return planned.week.days.dropFirst().map { day in
-            var rows: [(start: Date, item: AgendaItemDataModel)] = []
-            for event in planned.events where context.calendar.isDate(event.interval.start, inSameDayAs: day.date) {
+        return zip(planned.week.days, planned.contexts).dropFirst().map { day, dayContext in
+            let id = "day-\(day.date.timeIntervalSinceReferenceDate)"
+            var entries: [(start: Date, entry: TimelineEntry)] = []
+            for (index, event) in planned.events.enumerated() where context.calendar.isDate(event.interval.start, inSameDayAs: day.date) {
+                let title = wording.eventTitle(event)
                 let item = AgendaItemDataModel.event(
-                    .init(title: wording.eventTitle(event), time: times(of: event, context: context), colour: event.calendarColour.map(CalendarColour.init))
+                    .init(title: title, time: times(of: event, context: context), colour: event.calendarColour.map(CalendarColour.init))
                 )
-                rows.append((event.interval.start, item))
+                let entry = TimelineEntry(id: "\(id)-event-\(index)", item: item, startAfter: event.interval.end)
+                entries.append((event.interval.start, entry))
             }
             var seen: Set<UUID> = []
             for item in day.plan.items where seen.insert(item.taskID).inserted {
                 guard let task = planned.tasks.first(where: { $0.id == item.taskID }) else { continue }
+                let end = day.plan.items.filter { $0.taskID == task.id }.map(\.interval.end).max() ?? item.interval.end
                 let row = AgendaItemDataModel.TaskItem(
                     title: task.name,
-                    reason: TaskSummary.cadenceText(for: task, context: context),
-                    colour: colour(of: task, among: planned.tasks)
+                    time: item.interval.start.formatted(context.timeStyle),
+                    colour: colour(of: task, among: planned.tasks),
+                    actions: task.mustHappenBy == nil
+                        ? [
+                            ButtonDataModel(
+                                title: localized("Not that day", locale),
+                                accessibilityIdentifier: "later-notThatDay",
+                                action: Action(id: "not_that_day", parameters: item) { item, _ in store.perform { await $0.notThatDay(item) } }
+                            )
+                        ]
+                        : [],
+                    accessibilityIdentifier: "later-item-\(task.name)",
+                    moveEarlier: ButtonDataModel(
+                        title: localized("Move earlier", locale),
+                        action: Action(id: "move_earlier", parameters: item) { item, _ in store.perform { await $0.moveEarlier(item) } }
+                    ),
+                    moveLater: ButtonDataModel(
+                        title: localized("Move later", locale),
+                        action: Action(id: "move_later", parameters: item) { item, _ in store.perform { await $0.moveLater(item) } }
+                    )
                 )
-                rows.append((item.interval.start, .task(row)))
+                entries.append((item.interval.start, TimelineEntry(id: "\(id)-\(item.stepID.uuidString)", item: .task(row), step: item, startAfter: end)))
             }
-            let items = rows.enumerated().sorted { ($0.element.start, $0.offset) < ($1.element.start, $1.offset) }.map(\.element.item)
-            return AgendaDayDataModel(
-                id: "day-\(day.date.timeIntervalSinceReferenceDate)",
+            var sorted = entries.enumerated().sorted { ($0.element.start, $0.offset) < ($1.element.start, $1.offset) }.map(\.element.entry)
+            if sorted.isEmpty {
+                let nothing = AgendaItemDataModel.nothingPlanned(title: localized("Nothing planned", locale), detail: localized("Rest day", locale))
+                sorted = [TimelineEntry(id: "\(id)-nothing", item: nothing)]
+            }
+            return NextDay(
+                id: id,
                 date: agendaDate(day.date, context: context),
-                items: items.isEmpty ? [.nothingPlanned(title: localized("Nothing planned", locale), detail: localized("Rest day", locale))] : items
+                entries: sorted
             )
         }
     }

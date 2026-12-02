@@ -1,6 +1,6 @@
 import Foundation
 
-/// The user moving a step of today's plan.
+/// The user moving a step of a day's plan.
 extension Planner {
     /// Puts the step where the user put it, or at the first free minute after that is not past, on a meeting or on a step of
     /// another task. Its windows are not checked. The later steps of its task shift by as much, keeping their order and gaps.

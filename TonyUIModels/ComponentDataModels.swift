@@ -68,9 +68,9 @@ public enum AgendaItemDataModel: Equatable {
         }
 
         public var title: String
-        /// Its time, with its forecast charge in debug builds; nil for a task whose time has passed and on a later day.
+        /// Its time, with its forecast charge in debug builds; nil for a task whose time has passed.
         public var time: String? = nil
-        /// Its caption after the time: why an overdue task is suggested, or the cadence on a later day; nil for none.
+        /// Its caption after the time: why an overdue task is suggested; nil for none.
         public var reason: String? = nil
         /// The colour of its ring.
         public var colour: AreaColour
@@ -125,14 +125,6 @@ public struct AgendaDateDataModel: Hashable, Sendable {
     public var weekday: String
     public var day: String
     public var accessibilityLabel: String
-}
-
-/// A later day of the agenda.
-@MemberwiseInit(.public)
-public struct AgendaDayDataModel: Identifiable, Equatable {
-    public var id: String
-    public var date: AgendaDateDataModel
-    public var items: [AgendaItemDataModel]
 }
 
 @MemberwiseInit(.public)

@@ -2456,6 +2456,22 @@
         }
       }
     },
+    "Not that day" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not that day"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas ce jour-là"
+          }
+        }
+      }
+    },
     "Not today" : {
       "extractionState" : "stale",
       "localizations" : {
