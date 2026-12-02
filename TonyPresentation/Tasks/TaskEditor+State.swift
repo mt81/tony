@@ -82,6 +82,11 @@ extension TaskEditor {
             task.kind == .goal ? .goal : .task
         }
 
+        /// The most a goal asks for in a period: once a day, or a session on each allowed day in a week.
+        public func maximumTarget(for period: Goal.Period) -> Int {
+            period == .day ? 1 : allowedDayCount
+        }
+
         /// The days the task allows, seven when it has no limit.
         public var allowedDayCount: Int {
             task.requirements.weekdays.isEmpty ? 7 : task.requirements.weekdays.count
@@ -123,8 +128,7 @@ extension TaskEditor {
         /// The choice the cadence matches; custom when it matches none.
         var preset: Repeats {
             switch task.schedule {
-            case .once, .rest: .never
-            case .goal: .never
+            case .once, .rest, .goal: .never
             case .repeating(let cadence):
                 switch (cadence.interval.count, cadence.interval.unit) {
                 case (1, .day): task.requirements.weekdays == TaskEditor.workweek ? .weekdays : .everyDay
@@ -171,8 +175,7 @@ extension TaskEditor.State {
 
     mutating func setTarget(_ target: Int) {
         guard case .goal(let goal) = task.schedule else { return }
-        let maximum = goal.period == .day ? 1 : allowedDayCount
-        let target = min(max(target, 1), maximum)
+        let target = min(max(target, 1), maximumTarget(for: goal.period))
         task.schedule = .goal(Goal(target: target, period: goal.period))
         if goal.period == .week {
             weeklyTarget = target
@@ -195,7 +198,7 @@ extension TaskEditor.State {
         } else {
             days.remove(day)
         }
-        task.requirements.weekdays = days.count == 7 || days.isEmpty ? [] : days
+        task.requirements.weekdays = days.count == 7 ? [] : days
         fitGoalsToDays()
     }
 

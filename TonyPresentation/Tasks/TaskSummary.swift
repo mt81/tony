@@ -22,13 +22,13 @@ struct TaskSummary: Equatable {
         let locale = context.locale
         let weekdays = task.requirements.weekdays
         let days = context.calendar.orderedWeekdays(locale: locale).filter { weekdays.contains($0.weekday) }
-        let namedDays = days.map(\.shortName).joined(separator: ", ")
 
         if case .repeating(let cadence) = task.schedule, !days.isEmpty, cadence.interval == Cadence.Interval(count: 1, unit: .day) {
             return localized("Every \(days.map(\.name).formatted(.list(type: .and).locale(locale)))", locale)
         }
         let schedule = scheduleText(for: task, locale: locale)
-        return days.isEmpty ? schedule : "\(schedule) · \(namedDays)"
+        guard !days.isEmpty else { return schedule }
+        return "\(schedule) · \(days.map(\.shortName).joined(separator: ", "))"
     }
 
     private static func scheduleText(for task: TonyTask, locale: Locale) -> String {

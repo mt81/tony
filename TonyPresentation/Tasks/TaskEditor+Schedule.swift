@@ -57,7 +57,7 @@ extension TaskEditor {
                 title: localized("Target", locale),
                 valueText: goal.target.formatted(.number.locale(locale)),
                 value: goal.target,
-                range: 1...(goal.period == .day ? 1 : state.allowedDayCount),
+                range: 1...state.maximumTarget(for: goal.period),
                 onChange: TonyUIModels.Action(id: "targetChanged") { edit(.targetChanged($0)) }
             ),
             frequency: MenuRowDataModel(

@@ -109,7 +109,7 @@ enum PreviewSamples {
                 name: TextFieldDataModel(title: "Name", text: "Dark clothes laundry", onChange: Action(id: "preview") { _ in }),
                 scheduleHeader: "Schedule",
                 type: menuRow("Type", ["Task", "Goal"], selected: "Task"),
-                repeats: RepeatsDataModel(menu: menuRow("Repeats", ["Never", "Every day", "Weekdays", "Every week", "Every 2 weeks", "Every month", "Every year", "Custom"], selected: "Every 2 weeks")),
+                repeats: RepeatsDataModel(menu: menuRow("Repeats", ["Never", "Every day", "Weekdays", "Every week", "Every 2 weeks", "Every month", "Every year", "Custom"], selected: "Never")),
                 goal: nil,
                 deadline: DeadlineDataModel(
                     toggle: ToggleDataModel(id: "deadline", title: "Deadline", value: "Dec 18", isOn: true, onChange: Action(id: "preview") { _ in }),

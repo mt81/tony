@@ -173,36 +173,48 @@ public struct DisclosureRowView<Content: View>: View {
     }
 }
 
-/// Toggles drawn as round chips with a short label, such as the initials of the weekdays.
+/// A row titled at its leading end with round chips at its trailing end, such as the weekdays by their initials.
+/// The chips share the width of the row, up to the touch target; at the accessibility sizes the title goes above them.
 public struct LabelToggleChips: View {
+    private let title: String
     private let items: [LabelToggleDataModel]
-    private let title: String?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    public init(_ items: [LabelToggleDataModel], title: String? = nil) {
-        self.items = items
+    public init(_ items: [LabelToggleDataModel], title: String) {
         self.title = title
+        self.items = items
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: TonySpacing.small) {
-            if let title {
-                FormRowLabel(title: title)
-            }
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: TonySpacing.small))
+            : AnyLayout(HStackLayout(spacing: TonySpacing.small))
+        layout {
+            Text(title)
+                .tonyText(.bodyLarge)
+                .foregroundStyle(TonyColor.ink)
             chips
+                .frame(maxWidth: .infinity, alignment: .trailing)
         }
     }
 
     private var chips: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: TonySize.touchTarget), spacing: TonySpacing.hairline)], spacing: TonySpacing.hairline) {
+        HStack(spacing: TonySpacing.hairline) {
             ForEach(items) { item in
                 Button {
                     item.onChange.execute(!item.isOn)
                 } label: {
-                    Text(item.label)
-                        .tonyText(.label)
-                        .foregroundStyle(item.isOn ? TonyColor.onAccent : TonyColor.ink)
-                        .frame(width: TonySize.touchTarget, height: TonySize.touchTarget)
-                        .background(item.isOn ? TonyColor.accent : TonyColor.glass, in: .circle)
+                    Circle()
+                        .fill(item.isOn ? TonyColor.accent : TonyColor.glass)
+                        .overlay {
+                            Text(item.label)
+                                .tonyText(.label)
+                                .foregroundStyle(item.isOn ? TonyColor.onAccent : TonyColor.ink)
+                                .fixedSize()
+                        }
+                        .frame(maxWidth: TonySize.touchTarget)
+                        .frame(height: TonySize.touchTarget)
+                        .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(item.title)
@@ -277,7 +289,7 @@ public struct IconToggleChips: View {
             StepperView(StepperDataModel(title: "Target", valueText: "3 a week", value: 3, range: 1...7, onChange: Action(id: "preview") { _ in }))
             LabelToggleChips(["M", "T", "W", "T", "F", "S", "S"].enumerated().map { index, label in
                 LabelToggleDataModel(id: String(index), label: label, title: label, isOn: index == 1, onChange: toggle)
-            })
+            }, title: "Days")
         }
         .glassRow()
     }

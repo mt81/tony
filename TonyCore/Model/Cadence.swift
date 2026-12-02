@@ -94,3 +94,25 @@ extension Goal.Period {
         }
     }
 }
+
+extension Cadence {
+    /// A count its unit offers.
+    var isSensible: Bool {
+        (1...interval.unit.maximumCount).contains(interval.count)
+    }
+}
+
+extension Goal {
+    /// Once a day, or 1 to 7 times a week.
+    var isSensible: Bool {
+        switch period {
+        case .day: target == 1
+        case .week: (1...7).contains(target)
+        }
+    }
+
+    /// The target is at most the days the goal allows; none means any day.
+    public func lowered(toFit weekdays: Set<Locale.Weekday>) -> Goal {
+        weekdays.isEmpty ? self : Goal(target: min(target, weekdays.count), period: period)
+    }
+}
