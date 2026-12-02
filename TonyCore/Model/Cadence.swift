@@ -85,3 +85,12 @@ public enum Schedule: Codable, Sendable, Hashable {
     /// A nap Tony proposed and the user added: done, it counts as sleep.
     case rest
 }
+
+extension Goal.Period {
+    var component: Calendar.Component {
+        switch self {
+        case .day: .day
+        case .week: .weekOfYear
+        }
+    }
+}

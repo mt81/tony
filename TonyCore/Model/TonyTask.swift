@@ -70,13 +70,16 @@ extension TonyTask {
     /// A step saved as running in the background reads as a wait after the step before it.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        let (schedule, weekdays) = try Self.schedule(from: decoder, container: container)
+        var requirements = try container.decode(Requirements.self, forKey: .requirements)
+        requirements.weekdays.formUnion(weekdays)
         self.init(
             id: try container.decode(UUID.self, forKey: .id),
             name: try container.decode(String.self, forKey: .name),
             icon: try container.decode(String.self, forKey: .icon),
-            schedule: try Self.schedule(from: decoder, container: container),
+            schedule: schedule,
             rank: try container.decode(Int.self, forKey: .rank),
-            requirements: try container.decode(Requirements.self, forKey: .requirements),
+            requirements: requirements,
             steps: Self.waits(
                 folding: try container.decode([Step].self, forKey: .steps),
                 runningInTheBackground: try container.decode([SavedMode].self, forKey: .steps).map { $0.mode == "background" }
@@ -86,19 +89,28 @@ extension TonyTask {
         )
     }
 
-    private static func schedule(from decoder: any Decoder, container: KeyedDecodingContainer<CodingKeys>) throws -> Schedule {
+    /// A task saved before `schedule` existed: weekdays become every day on those days, times a week a weekly goal,
+    /// and only a one-time task keeps its deadline.
+    private static func schedule(
+        from decoder: any Decoder,
+        container: KeyedDecodingContainer<CodingKeys>
+    ) throws -> (schedule: Schedule, weekdays: Set<Locale.Weekday>) {
         if let schedule = try container.decodeIfPresent(Schedule.self, forKey: .schedule) {
-            return schedule
+            return (schedule, [])
         }
         let saved = try decoder.container(keyedBy: SavedKeys.self)
         if try saved.decode(Kind.self, forKey: .kind) == .rest {
-            return .rest
+            return (.rest, [])
         }
         switch try saved.decodeIfPresent(SavedCadence.self, forKey: .cadence) {
         case .interval(let interval, let anchor):
-            return .repeating(Cadence(interval: interval, countedFrom: anchor))
-        case .weekdays, .timesPerWeek, nil:
-            return .once(deadline: try saved.decodeIfPresent(Date.self, forKey: .mustHappenBy))
+            return (.repeating(Cadence(interval: interval, countedFrom: anchor)), [])
+        case .weekdays(let weekdays):
+            return (.repeating(.every(1, .day)), weekdays)
+        case .timesPerWeek(let target):
+            return (.goal(Goal(target: target, period: .week)), [])
+        case nil:
+            return (.once(deadline: try saved.decodeIfPresent(Date.self, forKey: .mustHappenBy)), [])
         }
     }
 
