@@ -108,6 +108,7 @@ enum PreviewSamples {
                 icon: TextFieldDataModel(title: "Icon", text: "🧺", onChange: Action(id: "preview") { _ in }),
                 name: TextFieldDataModel(title: "Name", text: "Dark clothes laundry", onChange: Action(id: "preview") { _ in }),
                 scheduleHeader: "Schedule",
+                type: menuRow("Type", ["Task", "Goal"], selected: "Task"),
                 repeats: RepeatsDataModel(menu: menuRow("Repeats", ["Never", "Every day", "Weekdays", "Every week", "Every 2 weeks", "Every month", "Every year", "Times a week", "Custom"], selected: "Every 2 weeks")),
                 deadline: DeadlineDataModel(
                     toggle: ToggleDataModel(id: "deadline", title: "Deadline", value: "Dec 18", isOn: true, onChange: Action(id: "preview") { _ in }),
@@ -115,6 +116,7 @@ enum PreviewSamples {
                 ),
                 whenItFitsHeader: "When it fits",
                 location: menuRow("Where", ["Anywhere", "At home", "At the office"], selected: "At home"),
+                days: DaysDataModel(title: "Days", chips: []),
                 timeOfDay: MultiMenuRowDataModel(
                     title: "Time of day",
                     value: "Morning",

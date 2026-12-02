@@ -29,9 +29,11 @@ struct TaskFormView: View {
             .glassRow()
             Section {
                 repeatsRows
-                ToggleView(model.deadline.toggle)
-                if let date = model.deadline.date {
-                    DatePickerView(date, layout: .calendar)
+                if let deadline = model.deadline {
+                    ToggleView(deadline.toggle)
+                    if let date = deadline.date {
+                        DatePickerView(date, layout: .calendar)
+                    }
                 }
             } header: {
                 FormSectionHeader(model.scheduleHeader)
@@ -56,7 +58,7 @@ struct TaskFormView: View {
 
     @ViewBuilder
     private var repeatsRows: some View {
-        let repeats = model.repeats
+        if let repeats = model.repeats {
         MenuRowView(repeats.menu)
         if let target = repeats.target {
             StepperView(target)
@@ -69,6 +71,7 @@ struct TaskFormView: View {
             if !custom.weekdays.isEmpty {
                 LabelToggleChips(custom.weekdays)
             }
+        }
         }
     }
 

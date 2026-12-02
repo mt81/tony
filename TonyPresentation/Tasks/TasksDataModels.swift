@@ -45,16 +45,36 @@ public struct TaskFormDataModel: Equatable {
     public var icon: TextFieldDataModel
     public var name: TextFieldDataModel
     public var scheduleHeader: String
-    public var repeats: RepeatsDataModel
-    public var deadline: DeadlineDataModel
+    public var type: MenuRowDataModel
+    /// Nil for a goal.
+    public var repeats: RepeatsDataModel?
+    /// Nil unless the task is a goal.
+    public var goal: GoalDataModel? = nil
+    /// Nil unless the task is a task that repeats never.
+    public var deadline: DeadlineDataModel?
     public var whenItFitsHeader: String
     public var location: MenuRowDataModel
+    public var days: DaysDataModel
     public var timeOfDay: MultiMenuRowDataModel
     public var weather: WeatherDataModel
     public var subtasks: SubtasksSectionDataModel
     public var more: MoreDataModel
     /// Nil for a task that is not saved yet.
     public var delete: ButtonDataModel? = nil
+}
+
+/// The Target stepper and the Frequency menu of a goal.
+@MemberwiseInit(.public)
+public struct GoalDataModel: Equatable {
+    public var target: StepperDataModel
+    public var frequency: MenuRowDataModel
+}
+
+/// The seven weekday circles of "When it fits".
+@MemberwiseInit(.public)
+public struct DaysDataModel: Equatable {
+    public var title: String
+    public var chips: [LabelToggleDataModel]
 }
 
 /// The Repeats menu, and what opens under it for some of its choices.

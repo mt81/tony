@@ -26,6 +26,12 @@ public enum TaskEditor {
         case custom
     }
 
+    /// The two kinds of the Type row.
+    public enum TaskType: String, Sendable, CaseIterable {
+        case task
+        case goal
+    }
+
     public struct State: Sendable, Equatable {
         public var task: TonyTask
         public var isNew: Bool
@@ -173,6 +179,10 @@ public enum TaskEditor {
         case iconChanged(String)
         case repeatsChanged(Repeats)
         case timesPerWeekChanged(Int)
+        case typeChanged(TaskType)
+        case targetChanged(Int)
+        case periodChanged(Goal.Period)
+        case dayToggled(Locale.Weekday, isOn: Bool)
         case customUnitChanged(Cadence.Interval.Unit)
         case intervalCountChanged(Int)
         case weekdayToggled(Locale.Weekday, isOn: Bool)
@@ -238,6 +248,8 @@ public enum TaskEditor {
         case .timesPerWeekChanged(let times):
             state.timesPerWeek = times
             state.task.schedule = .goal(Goal(target: times, period: .week))
+        case .typeChanged, .targetChanged, .periodChanged, .dayToggled:
+            break
         case .customUnitChanged(let unit):
             let count = state.task.cadence?.interval.count ?? 1
             state.setInterval(Cadence.Interval(count: min(count, unit.maximumCount), unit: unit))

@@ -79,10 +79,12 @@ extension TaskEditor {
                 onChange: TonyUIModels.Action(id: "nameChanged") { edit(.nameChanged($0)) }
             ),
             scheduleHeader: localized("Schedule", locale),
+            type: MenuRowDataModel(PickerDataModel(title: "", options: [], selectedID: "", onSelect: TonyUIModels.Action(id: "typeChanged") { _ in })),
             repeats: repeats(state, context: context, edit: edit),
             deadline: deadline(state, locale: locale, edit: edit),
             whenItFitsHeader: localized("When it fits", locale),
             location: location(task.requirements, locale: locale, edit: edit),
+            days: DaysDataModel(title: "", chips: []),
             timeOfDay: timeOfDay(task.requirements, locale: locale, edit: edit),
             weather: weather(state, locale: locale, edit: edit),
             subtasks: subtasks(state, locale: locale, edit: edit),
