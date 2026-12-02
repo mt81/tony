@@ -4,6 +4,7 @@ import Foundation
 public struct PlannedDay: Sendable, Hashable {
     public var plannedAt: Date
     public var context: DayContext
+    public var routine: Routine
     /// Each planned day's context, today first.
     public var contexts: [DayContext] = []
     /// Today's plan, the first day of the week's; empty while yesterday's tasks wait for an answer.
@@ -418,6 +419,7 @@ public actor PlanCoordinator {
         let planned = PlannedDay(
             plannedAt: now,
             context: days[0],
+            routine: routine,
             contexts: days,
             plan: week.days.first?.plan ?? DayPlan(items: []),
             week: week,

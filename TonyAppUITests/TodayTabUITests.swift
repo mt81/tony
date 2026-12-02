@@ -59,6 +59,24 @@ final class TodayTabUITests: XCTestCase {
         XCTAssertTrue(planWithSleep.waitForNonExistence(timeout: 5))
     }
 
+    /// Without notifications, Today offers to turn them on. The permission sheet opens from it and its close button closes it.
+    /// UI tests cannot reset notification access, so no test may answer its system prompt: the sheet closes before it.
+    @MainActor
+    func testTurnOnNotificationsOpensThePermissionSheet() {
+        continueAfterFailure = false
+        let app = XCUIApplication.tony()
+        app.launch()
+
+        let turnOn = app.buttons["turnOnNotifications"]
+        let grant = app.buttons["grantPermission"]
+        XCTAssertTrue(turnOn.waitForExistence(timeout: 5))
+        turnOn.tap()
+        XCTAssertTrue(grant.waitForExistence(timeout: 5))
+        app.buttons["permissionClose"].tap()
+        XCTAssertTrue(grant.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(turnOn.exists)
+    }
+
     /// Today's + opens a menu; Add an existing task opens the sheet, picking a task closes it with the task in today, and Done to Already done? takes it off.
     @MainActor
     func testAddAnExistingTaskFromThePlusMenu() {

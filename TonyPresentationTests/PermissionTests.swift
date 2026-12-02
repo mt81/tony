@@ -15,7 +15,7 @@ private func viewModel(_ store: PermissionStore, language: String = "en") throws
     let store = PermissionStore.fake(calendar)
 
     let asking = Task { await store.request(.calendar) }
-    await store.untilAsking()
+    try await store.untilAsking()
     let sheet = try viewModel(store)
     let shown = (sheet.isPresented, sheet.title, sheet.grant.title, sheet.close.title, sheet.illustration)
     let promptsBeforeTapping = await calendar.requestCount
@@ -36,7 +36,7 @@ private func viewModel(_ store: PermissionStore, language: String = "en") throws
     let store = PermissionStore.fake(calendar)
 
     let asking = Task { await store.request(.calendar) }
-    await store.untilAsking()
+    try await store.untilAsking()
     try viewModel(store).dismiss.execute()
 
     #expect(await asking.value == .notDetermined)
@@ -61,7 +61,7 @@ private func viewModel(_ store: PermissionStore, language: String = "en") throws
     let store = PermissionStore(providers: [calendar]) { settingsOpened += 1 }
 
     let asking = Task { await store.request(.calendar) }
-    await store.untilAsking()
+    try await store.untilAsking()
     let sheet = try viewModel(store)
     let french = try viewModel(store, language: "fr")
     let titles = (sheet.grant.title, french.grant.title)
@@ -80,7 +80,7 @@ private func viewModel(_ store: PermissionStore, language: String = "en") throws
     let store = PermissionStore.fake(FakePermissionProvider(status: .notDetermined))
 
     let asking = Task { await store.request(.calendar) }
-    await store.untilAsking()
+    try await store.untilAsking()
     let sheet = try viewModel(store, language: "fr")
     let words = (sheet.title, sheet.grant.title, sheet.close.title)
     store.notNow()
@@ -95,7 +95,7 @@ private func viewModel(_ store: PermissionStore, language: String = "en") throws
     let store = PermissionStore.fake(FakePermissionProvider(status: .granted), health)
 
     let asking = Task { await store.request(.health) }
-    await store.untilAsking()
+    try await store.untilAsking()
     let sheet = try viewModel(store)
     let french = try viewModel(store, language: "fr")
     let shown = (sheet.title, sheet.explanation, sheet.grant.title, sheet.illustration)
@@ -115,4 +115,38 @@ private func viewModel(_ store: PermissionStore, language: String = "en") throws
     ))
     #expect(await asking.value == .granted)
     #expect(await health.requestCount == 1)
+}
+
+@MainActor
+@Test func theNotificationsSheetIsWordedInBothLanguagesAndSendsARefusalToSettings() async throws {
+    let undecided = PermissionStore.fake(FakePermissionProvider(.notifications, status: .notDetermined))
+    let asking = Task { await undecided.request(.notifications) }
+    try await undecided.untilAsking()
+    let sheet = try viewModel(undecided)
+    let french = try viewModel(undecided, language: "fr")
+    let shown = (sheet.title, sheet.explanation, sheet.grant.title)
+    let frenchWords = (french.title, french.explanation, french.grant.title)
+    undecided.notNow()
+    _ = await asking.value
+
+    let refused = PermissionStore.fake(FakePermissionProvider(.notifications, status: .denied))
+    let refusing = Task { await refused.request(.notifications) }
+    try await refused.untilAsking()
+    let refusedShown = (try viewModel(refused).explanation, try viewModel(refused).grant.title)
+    let refusedFrench = (try viewModel(refused, language: "fr").explanation, try viewModel(refused, language: "fr").grant.title)
+    refused.notNow()
+    _ = await refusing.value
+
+    #expect(shown == (
+        "Get reminders",
+        "Tony reminds you when a task is due and sums up your plan each morning. Nothing leaves your iPhone.",
+        "Continue"
+    ))
+    #expect(frenchWords == (
+        "Recevoir des rappels",
+        "Tony te rappelle quand une tâche est à faire et résume ton plan chaque matin. Rien ne quitte ton iPhone.",
+        "Continuer"
+    ))
+    #expect(refusedShown == ("Notifications are off. Turn them on in Settings and Tony will remind you when a task is due.", "Open Settings"))
+    #expect(refusedFrench == ("Les notifications sont désactivées. Active-les dans Réglages et Tony te rappellera quand une tâche est à faire.", "Ouvrir Réglages"))
 }

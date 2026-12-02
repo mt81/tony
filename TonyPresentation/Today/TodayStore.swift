@@ -63,6 +63,8 @@ public final class TodayStore {
         state.calendarAccess = await permissions.status(of: .calendar)
         state.isHealthCardClosed = preferences.contains { $0.key == Preference.healthCardClosedKey }
         state.healthAccess = await permissions.status(of: .health)
+        state.notificationsQuestionDismissed = preferences.first { $0.key == Preference.notificationsQuestionDismissedKey }?.date
+        state.notificationsAccess = await permissions.status(of: .notifications)
         await show(await coordinator.current)
     }
 
@@ -114,6 +116,20 @@ public final class TodayStore {
     func dismissCalendarQuestion(at date: Date) async {
         state.calendarQuestionDismissed = date
         try? await repository.save(Preference(key: Preference.calendarQuestionDismissedKey, value: "", sourceSentence: "", date: date))
+    }
+
+    func turnOnNotifications() async {
+        let access = await permissions.request(.notifications)
+        state.notificationsAccess = access
+        if access == .granted {
+            await coordinator.refresh()
+        }
+    }
+
+    /// Hides the notifications question until the day after `date`, across launches.
+    func dismissNotificationsQuestion(at date: Date) async {
+        state.notificationsQuestionDismissed = date
+        try? await repository.save(Preference(key: Preference.notificationsQuestionDismissedKey, value: "", sourceSentence: "", date: date))
     }
 
     func tickYesterday(_ taskID: UUID, isDone: Bool) {

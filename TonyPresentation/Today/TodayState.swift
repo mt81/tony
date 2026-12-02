@@ -29,6 +29,9 @@ final class TodayState {
     var healthAccess: PermissionStatus?
     /// The health card was closed with its ✕, for good.
     var isHealthCardClosed = false
+    var notificationsAccess: PermissionStatus?
+    /// When the notifications question was last dismissed; nil when it never was.
+    var notificationsQuestionDismissed: Date?
     var editor: TaskEditor.State?
     var failure: Failure?
     /// Yesterday's tasks ticked as done in the list, before today is planned.

@@ -56,6 +56,10 @@ struct RootView: View {
             guard let stores else { return }
             await stores.today.followPlans()
         }
+        .task {
+            guard let stores else { return }
+            await stores.notifications.follow()
+        }
         .sheet(isPresented: Binding(get: { permission?.isPresented ?? false }, set: { if !$0 { permission?.dismiss.execute() } })) {
             if let stores {
                 StoreView(now: stores.now, dataModel: { PermissionViewModel(store: stores.permissions, context: $0) }, content: PermissionScreen.init)

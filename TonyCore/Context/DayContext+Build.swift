@@ -75,7 +75,7 @@ extension DayContext {
             }
     }
 
-    private static func time(_ components: DateComponents, on dayInterval: DateInterval, calendar: Calendar) -> Date {
+    static func time(_ components: DateComponents, on dayInterval: DateInterval, calendar: Calendar) -> Date {
         let hour = components.hour ?? 0
         let minute = components.minute ?? 0
         let date = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: dayInterval.start)

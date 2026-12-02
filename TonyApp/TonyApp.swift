@@ -1,6 +1,7 @@
 import HealthKit
 import SwiftUI
 import UIKit
+import UserNotifications
 import TonyCore
 import TonyUIKit
 import TonyPresentation
@@ -37,6 +38,8 @@ struct AppStores {
     let coordinator: PlanCoordinator
     let permissions: PermissionStore
     let today: TodayStore
+    let notifications: NotificationFeed
+    private let notificationPresenter = NotificationPresenter()
     let tasks: Store<TasksFeature>
     let you: YouStore
     #if DEBUG
@@ -63,7 +66,7 @@ struct AppStores {
             calendar: .current,
             now: now
         )
-        let permissions = PermissionStore(providers: [EventKitCalendarPermission(), HealthKitPermission(store: healthStore)]) {
+        let permissions = PermissionStore(providers: [EventKitCalendarPermission(), HealthKitPermission(store: healthStore), UserNotificationsPermission()]) {
             guard let settings = URL(string: UIApplication.openSettingsURLString) else { return }
             UIApplication.shared.open(settings)
         }
@@ -78,6 +81,8 @@ struct AppStores {
             calendar: .current,
             locale: .current
         )
+        UNUserNotificationCenter.current().delegate = notificationPresenter
+        notifications = NotificationFeed(coordinator: coordinator, scheduler: UserNotificationsScheduler(), calendar: .current, locale: .current)
         tasks = Store(
             state: TasksFeature.State(),
             environment: TasksFeature.Environment(repository: repository, catalog: catalog, languageService: languageService, locale: .current, calendar: .current, coordinator: coordinator)

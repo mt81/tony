@@ -30,6 +30,11 @@ struct DebugTab: View {
                         Text(verbatim: "Plan check")
                     }
                     NavigationLink {
+                        NotificationCheckView(coordinator: stores.coordinator)
+                    } label: {
+                        Text(verbatim: "Notification check")
+                    }
+                    NavigationLink {
                         StoreView(now: stores.now, dataModel: { TodayViewModel(store: stores.today, context: $0) }) { viewModel in
                             ReasonsView(title: "Today, and why", lines: viewModel.whyToday)
                         }
