@@ -13,5 +13,13 @@ public struct NotificationResponder: Sendable {
         self.reloadWidgets = reloadWidgets
     }
 
-    public func respond(to action: NotificationAction, stepID: UUID) async {}
+    public func respond(to action: NotificationAction, stepID: UUID) async {
+        // A launch from the notification starts with a coordinator that has no plan yet.
+        await coordinator.start()
+        if let item = await coordinator.current?.plan.items.first(where: { $0.stepID == stepID }) {
+            try? await coordinator.record(action.planAction, on: item)
+        }
+        await feed.reschedule()
+        reloadWidgets()
+    }
 }

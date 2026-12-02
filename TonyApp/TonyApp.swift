@@ -2,6 +2,7 @@ import HealthKit
 import SwiftUI
 import UIKit
 import UserNotifications
+import WidgetKit
 import TonyCore
 import TonyUIKit
 import TonyPresentation
@@ -39,7 +40,7 @@ struct AppStores {
     let permissions: PermissionStore
     let today: TodayStore
     let notifications: NotificationFeed
-    private let notificationPresenter = NotificationPresenter()
+    private let notificationPresenter: NotificationPresenter
     let tasks: Store<TasksFeature>
     let you: YouStore
     #if DEBUG
@@ -81,8 +82,13 @@ struct AppStores {
             calendar: .current,
             locale: .current
         )
-        UNUserNotificationCenter.current().delegate = notificationPresenter
         notifications = NotificationFeed(coordinator: coordinator, scheduler: UserNotificationsScheduler(), calendar: .current, locale: .current)
+        // Set while the app launches, so a notification action that launches it in the background is delivered.
+        notificationPresenter = NotificationPresenter(
+            responder: NotificationResponder(coordinator: coordinator, feed: notifications) { WidgetCenter.shared.reloadAllTimelines() }
+        )
+        UNUserNotificationCenter.current().delegate = notificationPresenter
+        UserNotificationsScheduler.registerTaskActions()
         tasks = Store(
             state: TasksFeature.State(),
             environment: TasksFeature.Environment(repository: repository, catalog: catalog, languageService: languageService, locale: .current, calendar: .current, coordinator: coordinator)

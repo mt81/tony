@@ -16,8 +16,8 @@ private struct Setup {
     let reloads = ReloadCounter()
     let responder: NotificationResponder
 
-    init(tasks: [TonyTask]) throws {
-        let clock = try Sample.november(10, hour: 6)
+    init(tasks: [TonyTask], after: TimeInterval = 0) throws {
+        let clock = try Sample.november(10, hour: 6).addingTimeInterval(after)
         coordinator = PlanCoordinator(
             repository: FakeRepository(tasks: tasks),
             calendarSource: FakeCalendarSource(events: []),
@@ -55,8 +55,9 @@ private func tasks() throws -> [TonyTask] {
     #expect(try await !setup.items().contains { $0.stepID == item.stepID })
 }
 
+/// The notification arrives as its step, planned for 7:00, starts.
 @Test func remindMeLaterMovesTheStepLater() async throws {
-    let setup = try Setup(tasks: try tasks())
+    let setup = try Setup(tasks: try tasks(), after: 3600 + 5 * 60)
     let item = try await setup.firstItem()
 
     await setup.responder.respond(to: .remindMeLater, stepID: item.stepID)

@@ -1163,6 +1163,23 @@
         }
       }
     },
+    "Doing it now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Doing it now"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "J’y vais"
+          }
+        }
+      }
+    },
     "Done" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2523,7 +2540,7 @@
       }
     },
     "Not today" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2534,7 +2551,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pas aujourd'hui"
+            "value" : "Pas aujourd’hui"
           }
         }
       }
@@ -2818,6 +2835,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Récurrentes"
+          }
+        }
+      }
+    },
+    "Remind me later" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remind me later"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus tard"
           }
         }
       }

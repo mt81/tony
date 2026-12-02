@@ -18,26 +18,36 @@ public struct NotificationFeed: Sendable {
     /// Schedules the notifications of each new plan for as long as the caller waits.
     public func follow() async {
         for await planned in await coordinator.plans() {
-            await scheduler.replace(with: Self.notifications(for: planned, calendar: calendar, locale: locale))
+            await schedule(planned)
         }
     }
 
     /// Schedules the notifications of the current plan, for a launch that follows no plans.
-    public func reschedule() async {}
+    public func reschedule() async {
+        guard let planned = await coordinator.current else { return }
+        await schedule(planned)
+    }
+
+    private func schedule(_ planned: PlannedDay) async {
+        await scheduler.replace(with: Self.notifications(for: planned, calendar: calendar, locale: locale))
+    }
 
     static func notifications(for planned: PlannedDay, calendar: Calendar, locale: Locale) -> [LocalNotification] {
         let tasks = Dictionary(planned.tasks.map { ($0.id, $0) }) { first, _ in first }
+        let items = planned.week.days.prefix(2).flatMap(\.plan.items)
         return PlannedNotification.schedule(for: planned, calendar: calendar).compactMap { notification in
             let body: String
+            var step: DayPlan.Item?
             switch notification.kind {
             case .morningSummary:
                 body = localized("Check your plan today", locale)
             case let .step(taskID, stepID):
-                guard let task = tasks[taskID], let step = task.steps.first(where: { $0.id == stepID }) else { return nil }
-                let name = task.steps.count > 1 ? step.name : task.name
+                guard let task = tasks[taskID], let taskStep = task.steps.first(where: { $0.id == stepID }) else { return nil }
+                step = items.first { $0.stepID == stepID && $0.interval.start == notification.date }
+                let name = task.steps.count > 1 ? taskStep.name : task.name
                 body = localized("Hey, it’s time to \(name)", locale)
             }
-            return LocalNotification(id: notification.id, date: notification.date, body: body)
+            return LocalNotification(id: notification.id, date: notification.date, body: body, step: step)
         }
     }
 }

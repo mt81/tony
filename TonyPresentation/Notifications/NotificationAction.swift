@@ -15,5 +15,11 @@ public enum NotificationAction: String, CaseIterable, Sendable {
         }
     }
 
-    public func title(locale: Locale) -> String { "" }
+    public func title(locale: Locale) -> String {
+        switch self {
+        case .doingItNow: localized("Doing it now", locale)
+        case .remindMeLater: localized("Remind me later", locale)
+        case .notToday: localized("Not today", locale)
+        }
+    }
 }
