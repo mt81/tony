@@ -74,7 +74,7 @@ func aRepeatingTasksDueDayMovesToTheNextAllowedDay(cadenceCase: CadenceCase) thr
 
 private func neglectCases() -> [CadenceCase] {
     [
-        // The created day, Sunday 1, is allowed by no one: due on Monday 2 at the earliest. Overdue days count from the moved day.
+        // Created on an allowed day, Monday 2, so first due that day.
         CadenceCase("neglect, days longer than the interval", .every(1, .day), days: mondays, created: 2, on: 9, isDue: true, neglect: expm1(7.0 / 7)),
         CadenceCase("neglect, interval longer than the days", .every(5, .day), days: mondayAndThursday, created: 2, on: 7, isDue: true, neglect: expm1(5.0 / 5)),
         CadenceCase("neglect, three days a week, interval of a day", .every(1, .day), days: [.monday, .wednesday, .friday], created: 2, on: 4, isDue: true, neglect: expm1(2.0 / (7.0 / 3))),
@@ -146,7 +146,6 @@ func aOneTimeTaskWithNoAllowedDayLeftBeforeItsDeadlineMayBePlannedAnyDay(deadlin
 
     #expect(task.isDue(completions: completions, on: try Fixtures.november(deadlineCase.on, hour: 8), calendar: Fixtures.calendar) == deadlineCase.isDue)
 }
-
 
 // MARK: A one-time task without a deadline
 

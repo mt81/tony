@@ -83,13 +83,13 @@ func completionRoundTrips(outcome: Completion.Outcome) throws {
     try expectRoundTrip(preference)
 }
 
-/// Also saved with the budget flag, which is no longer read.
 @Test func requirementsSavedBeforeDaysExistedReadAsAnyDay() throws {
     let saved = Data(#"{"windows":["morning"],"neededWeather":[]}"#.utf8)
 
     #expect(try JSONDecoder().decode(Requirements.self, from: saved) == Requirements(windows: [.morning]))
 }
 
+/// Also saved with the budget flag, which is no longer read.
 @Test func requirementsSavedBeforeNeededWeatherReadAsAnyWeather() throws {
     let saved = Data(#"{"windows":["morning"],"avoidedWeather":["rain"],"costsMoney":false}"#.utf8)
 

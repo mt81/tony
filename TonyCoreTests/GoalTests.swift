@@ -93,8 +93,6 @@ private let periodCases: [GoalCase] = [
     GoalCase("weekly, Sunday first, Sunday starts the week", Goal(target: 1, period: .week), done: [1], calendar: Fixtures.sundayFirstCalendar, on: 2, isDue: false),
     GoalCase("weekly, Sunday first, Saturday is the week's last day", Goal(target: 1, period: .week), done: [7], calendar: Fixtures.sundayFirstCalendar, on: 8, isDue: true),
     GoalCase("weekly, Monday first, Saturday and Sunday are in the same week", Goal(target: 1, period: .week), done: [7], on: 8, isDue: false),
-
-
 ]
 
 @Test(arguments: periodCases)
@@ -141,8 +139,6 @@ private let daysCases: [GoalCase] = [
     GoalCase("weekly, a new week, a missed day opens its own days", Goal(target: 1, period: .week), days: mondayAndThursday, on: 10, isDue: true),
     GoalCase("weekly, Sunday first, a missed Sunday opens the days", weekly, days: [.sunday, .wednesday], calendar: Fixtures.sundayFirstCalendar, on: 3, isDue: true),
     GoalCase("weekly, Monday first, the Sunday before is another week", weekly, days: [.sunday, .wednesday], on: 3, isDue: false),
-
-
 ]
 
 @Test(arguments: daysCases)
@@ -197,8 +193,6 @@ private let progressCases: [ProgressCase] = [
     ProgressCase("weekly, allowed days, today not allowed", Goal(target: 2, period: .week), days: mondayWednesdayFriday, on: 3, 0, of: 2, allowedDaysLeft: 2),
     ProgressCase("weekly, allowed days, none left", Goal(target: 2, period: .week), days: mondayWednesdayFriday, on: 7, 0, of: 2, allowedDaysLeft: 0),
     ProgressCase("weekly, allowed days, the first day", Goal(target: 2, period: .week), days: mondayWednesdayFriday, on: 2, 0, of: 2, allowedDaysLeft: 3),
-
-
 ]
 
 @Test(arguments: progressCases)
@@ -224,6 +218,7 @@ func goalProgressIsNilForATaskThatIsNotAGoal(schedule: Schedule) throws {
 
 // MARK: Never neglected
 
+@Test(arguments: [daily, weekly])
 func aGoalIsNeverNeglected(goal: Goal) throws {
     let task = try GoalCase("neglect", goal, on: 30, isDue: true).task()
 
