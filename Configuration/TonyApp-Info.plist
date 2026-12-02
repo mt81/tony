@@ -28,6 +28,8 @@
 	<true/>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Tony reads when you are busy, never what your events are about, to suggest tasks at moments that fit.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Tony reads how long you slept, your workouts, your heart rate at night and your steps. He keeps only daily totals, and nothing leaves your iPhone.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

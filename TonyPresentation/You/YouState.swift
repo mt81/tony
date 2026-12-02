@@ -63,6 +63,8 @@ final class YouState {
     var routine = Routine.standard
     /// Nil until it has been read.
     var calendarAccess: PermissionStatus?
+    /// Nil until it has been read.
+    var healthAccess: PermissionStatus?
     var editor: Editor?
     var hasFailed = false
 }

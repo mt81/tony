@@ -18,7 +18,8 @@ public struct YouViewModel {
     public var initial: String? { Self.initial(store.state, context: context) }
     public var name: String { Self.name(store.state, context: context) }
     public var routine: RoutineCardDataModel { Self.routine(store.state, context: context, store: store) }
-    public var calendar: CalendarCardDataModel { Self.calendar(store.state, context: context, store: store) }
+    public var calendar: AccessCardDataModel { Self.calendar(store.state, context: context, store: store) }
+    public var health: AccessCardDataModel { Self.health(store.state, context: context, store: store) }
     public var isEditing: Bool { Self.isEditing(store.state) }
     public var editor: RoutineEditorDataModel? { Self.editor(store.state, context: context, store: store) }
     public var alert: AlertDataModel? { Self.alert(store.state, context: context, store: store) }
@@ -75,7 +76,7 @@ public struct YouViewModel {
         )
     }
 
-    static func calendar(_ state: YouState, context: PresentationContext, store: YouStore) -> CalendarCardDataModel {
+    static func calendar(_ state: YouState, context: PresentationContext, store: YouStore) -> AccessCardDataModel {
         let locale = context.locale
         let text =
             switch state.calendarAccess {
@@ -84,7 +85,7 @@ public struct YouViewModel {
             case .notDetermined, nil:
                 localized("Let Tony plan around your meetings. He reads when you are busy, never what the events are about.", locale)
             }
-        return CalendarCardDataModel(
+        return AccessCardDataModel(
             title: localized("Calendar", locale),
             text: text,
             textAccessibilityIdentifier: "calendarAccess",
@@ -95,6 +96,39 @@ public struct YouViewModel {
                     action: Action(id: "allow_calendar") { _ in Task { await store.allowCalendar() } }
                 )
                 : nil
+        )
+    }
+
+    static func health(_ state: YouState, context: PresentationContext, store: YouStore) -> AccessCardDataModel {
+        let locale = context.locale
+        let text =
+            switch state.healthAccess {
+            case .granted: localized("Tony reads the Health data you allowed. You can change it in Settings › Privacy & Security › Health.", locale)
+            case .denied: localized("Health access is off. Turn it on in Settings so Tony can read your sleep and workouts.", locale)
+            case .notDetermined, nil:
+                localized("Tony reads how long you slept, your workouts, your heart rate at night and your steps. He keeps only daily totals, and nothing leaves your iPhone.", locale)
+            }
+        let allow: ButtonDataModel? =
+            switch state.healthAccess {
+            case .granted: nil
+            case .denied:
+                ButtonDataModel(
+                    title: localized("Open Settings", locale),
+                    accessibilityIdentifier: "openHealthSettings",
+                    action: Action(id: "open_health_settings") { _ in store.openSettings() }
+                )
+            case .notDetermined, nil:
+                ButtonDataModel(
+                    title: localized("Allow Health access", locale),
+                    accessibilityIdentifier: "allowHealth",
+                    action: Action(id: "allow_health") { _ in Task { await store.allowHealth() } }
+                )
+            }
+        return AccessCardDataModel(
+            title: localized("Sleep and workouts", locale),
+            text: text,
+            textAccessibilityIdentifier: "healthAccess",
+            allow: allow
         )
     }
 

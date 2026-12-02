@@ -71,3 +71,8 @@ energy:
 
   restMinutes: 20                         # the nap the rest question proposes
   warmUpDays: 7                           # days of the routine simulated before today, from a full reservoir
+
+  # Health.
+  sleepGapMinutes: 60                     # asleep samples less than this apart are one stretch of sleep
+  moderateWorkoutMETs: 3                  # a workout's average METs: under 3 light, from 3 moderate, from 6 vigorous (WHO)
+  vigorousWorkoutMETs: 6

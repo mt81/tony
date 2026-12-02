@@ -35,6 +35,11 @@ actor PreviewRepository: Repository {
     }
     func savedPlan() -> SavedPlan? { storedPlan }
     func save(_ plan: SavedPlan) { storedPlan = plan }
+    func nights() -> [Night] { [] }
+    func save(_ night: Night) {}
+    func deleteNight(on day: Date) {}
+    func workoutDays() -> [WorkoutDay] { [] }
+    func save(_ workoutDay: WorkoutDay) {}
 }
 
 /// A calendar with fixed events, none by default. Previews only.
@@ -45,16 +50,21 @@ struct PreviewCalendarSource: CalendarSource {
     func changes() -> AsyncStream<Void> { AsyncStream { _ in } }
 }
 
+/// No Health data, as when reading is refused. Previews only.
+struct PreviewHealthSource: HealthSource {
+    func reading(in interval: DateInterval) -> HealthReading { .unavailable }
+}
+
 /// No forecast, as when the weather cannot be read. Previews only.
 struct PreviewWeatherSource: WeatherSource {
     func condition(on day: Date, at place: Place) -> WeatherCondition? { nil }
 }
 
-/// Calendar access that stays as it is, whatever is asked. Previews only.
+/// A permission that stays as it is, whatever is asked. Previews only.
 struct PreviewPermissionProvider: PermissionProvider {
+    var permission = Permission.calendar
     var fixedStatus: PermissionStatus
 
-    var permission: Permission { .calendar }
     func status() -> PermissionStatus { fixedStatus }
     func request() -> PermissionStatus { fixedStatus }
 }

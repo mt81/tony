@@ -116,6 +116,8 @@ extension Fixtures {
     /// The energy of the week starting on `day`, after the routine's nights and nothing else.
     static func energy(
         routine: Routine = routine(),
+        nights: [Night] = [],
+        workoutDays: [WorkoutDay] = [],
         busyIntervals: [DateInterval] = [],
         tasks: [TonyTask] = [],
         completions: [Completion] = [],
@@ -124,6 +126,8 @@ extension Fixtures {
     ) throws -> EnergyContext {
         Planner.energyContext(
             routine: routine,
+            nights: nights,
+            workoutDays: workoutDays,
             busyIntervals: busyIntervals,
             tasks: tasks,
             completions: completions,

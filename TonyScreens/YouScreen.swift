@@ -17,6 +17,7 @@ public struct YouScreen: View {
                 YouHeader(viewModel: viewModel)
                 RoutineCard(viewModel: viewModel)
                 CalendarSection(viewModel: viewModel)
+                HealthSection(viewModel: viewModel)
             }
             .padding(.horizontal, TonySpacing.page)
             .padding(.top, TonySpacing.small)
@@ -96,7 +97,15 @@ private struct CalendarSection: View {
     let viewModel: YouViewModel
 
     var body: some View {
-        CalendarCard(viewModel.calendar)
+        AccessCard(viewModel.calendar)
+    }
+}
+
+private struct HealthSection: View {
+    let viewModel: YouViewModel
+
+    var body: some View {
+        AccessCard(viewModel.health)
     }
 }
 
@@ -156,8 +165,8 @@ private struct YouCardText: View {
         .tonyPreview(padding: 0)
 }
 
-#Preview("You, no name, calendar allowed") {
-    YouScreen(.preview(name: "", canAllowCalendar: false))
+#Preview("You, no name, calendar and Health allowed") {
+    YouScreen(.preview(name: "", canAllowCalendar: false, canAllowHealth: false))
         .tonyPreview(padding: 0)
 }
 

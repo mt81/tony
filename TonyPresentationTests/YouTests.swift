@@ -10,10 +10,15 @@ private struct You {
     let store: YouStore
     let permissions: PermissionStore
 
-    init(calendar: FakePermissionProvider = FakePermissionProvider(status: .granted), languageService: (any LanguageService)? = nil, language: String = "en") throws {
+    init(
+        calendar: FakePermissionProvider = FakePermissionProvider(status: .granted),
+        health: FakePermissionProvider = FakePermissionProvider(.health, status: .granted),
+        languageService: (any LanguageService)? = nil,
+        language: String = "en"
+    ) throws {
         let now = try Sample.november(10)
-        let coordinator = PlanCoordinator(repository: repository, calendarSource: FakeCalendarSource(), weatherSource: FakeWeatherSource(), calendar: Sample.calendar) { now }
-        permissions = .fake(calendar)
+        let coordinator = PlanCoordinator(repository: repository, calendarSource: FakeCalendarSource(), weatherSource: FakeWeatherSource(), healthSource: FakeHealthSource(), calendar: Sample.calendar) { now }
+        permissions = .fake(calendar, health)
         store = YouStore(
             repository: repository,
             permissions: permissions,
@@ -231,6 +236,60 @@ private func time(_ hour: Int, _ minute: Int = 0) throws -> Date {
     #expect(before.text.hasPrefix("Let Tony plan around your meetings."))
     #expect(after.allow == nil)
     #expect(after.text.hasPrefix("Tony plans around your meetings."))
+}
+
+// MARK: Health
+
+@MainActor
+@Test func beforeHealthIsAskedYouOffersToAllowItInBothLanguages() async throws {
+    let you = try You(health: FakePermissionProvider(.health))
+
+    let card = try await you.open().health
+    let french = try you.viewModel(language: "fr").health
+
+    #expect(card.title == "Sleep and workouts")
+    #expect(card.text == "Tony reads how long you slept, your workouts, your heart rate at night and your steps. He keeps only daily totals, and nothing leaves your iPhone.")
+    #expect(card.allow?.title == "Allow Health access")
+    #expect(card.close == nil)
+    #expect(french.title == "Sommeil et entraînements")
+    #expect(french.text == "Tony lit combien de temps tu as dormi, tes entraînements, ton rythme cardiaque la nuit et tes pas. Il ne garde que des totaux par jour, et rien ne quitte ton iPhone.")
+    #expect(french.allow?.title == "Autoriser l’accès à Santé")
+}
+
+@MainActor
+@Test func onceHealthIsAskedYouSaysWhereToChangeItWithoutAButton() async throws {
+    let health = FakePermissionProvider(.health)
+    let you = try You(health: health)
+
+    let viewModel = try await you.open()
+    let allowing = Task { await you.store.allowHealth() }
+    await you.permissions.untilAsking()
+    await you.permissions.grant()
+    await allowing.value
+    let after = viewModel.health
+    let french = try you.viewModel(language: "fr").health
+
+    #expect(await health.requestCount == 1)
+    #expect(after.text == "Tony reads the Health data you allowed. You can change it in Settings › Privacy & Security › Health.")
+    #expect(after.allow == nil)
+    #expect(french.text == "Tony lit les données Santé que tu as autorisées. Tu peux changer ça dans Réglages › Confidentialité et sécurité › Santé.")
+}
+
+@MainActor
+@Test func whenHealthIsOffYouSaysSoAndOpensSettingsWithoutTheSheet() async throws {
+    let health = FakePermissionProvider(.health, status: .denied)
+    let you = try You(health: health)
+
+    let card = try await you.open().health
+    let french = try you.viewModel(language: "fr").health
+    try await card.allow?.action.execute()
+
+    #expect(card.text == "Health access is off. Turn it on in Settings so Tony can read your sleep and workouts.")
+    #expect(card.allow?.title == "Open Settings")
+    #expect(french.text == "L’accès à Santé est désactivé. Active-le dans Réglages pour que Tony lise ton sommeil et tes entraînements.")
+    #expect(french.allow?.title == "Ouvrir Réglages")
+    #expect(await health.requestCount == 0)
+    #expect(you.permissions.state.isAsking == false)
 }
 
 // MARK: Equality

@@ -13,10 +13,13 @@ public struct EnergyContext: Sendable, Hashable {
 /// The energy side of planning: the week's starting charge and fixed load, what a step drains, and the rest proposal.
 extension Planner {
 
-    /// The energy context of `dayCount` days from the start of `day`. The first morning's charge comes from the routine's nights
-    /// over the warm-up days, from a full reservoir, with the work, meetings and steps done on those days.
+    /// The energy context of `dayCount` days from the start of `day`. The first morning's charge comes from the nights
+    /// over the warm-up days, from a full reservoir, with the work, meetings, workouts and steps done on those days.
+    /// A night kept from Health takes the place of the routine's night that ends the same day.
     public static func energyContext(
         routine: Routine,
+        nights: [Night],
+        workoutDays: [WorkoutDay],
         busyIntervals: [DateInterval],
         tasks: [TonyTask],
         completions: [Completion],
@@ -29,8 +32,14 @@ extension Planner {
         let warmUpStart = calendar.date(byAdding: .day, value: -configuration.warmUpDays, to: start) ?? start
         let end = calendar.date(byAdding: .day, value: dayCount, to: start) ?? start
         let span = DateInterval(start: warmUpStart, end: end)
-        let sleep = routine.sleepPeriods(in: span, calendar: calendar)
+        let sleep = routine.sleepPeriods(in: span, calendar: calendar).map { period in
+            nights.first { calendar.isDate($0.day, inSameDayAs: period.interval.end) }?.sleepPeriod ?? period
+        }
+        let workouts = workoutDays.flatMap(\.workouts)
+            .filter { $0.interval.end > span.start && $0.interval.start < span.end }
+            .map { EnergyActivity(kind: .workout($0.intensity), interval: $0.interval) }
         let activities = fixedLoad(routine: routine, busyIntervals: busyIntervals, in: span, calendar: calendar)
+            + workouts
             + doneSteps(tasks: tasks, completions: completions)
         let warmUp = EnergyModel.forecast(
             from: .rested(configuration),

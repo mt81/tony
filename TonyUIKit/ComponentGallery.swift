@@ -44,8 +44,8 @@ public struct ComponentGallery: View {
 
                 AreaRow(AreaRowDataModel(name: "Home", progress: 0.6, status: "Good"))
 
-                CalendarCard(
-                    CalendarCardDataModel(
+                AccessCard(
+                    AccessCardDataModel(
                         title: "Calendar",
                         text: "Tony doesn't see your calendar yet, so he can't plan around your meetings.",
                         allow: ButtonDataModel(title: "Plan around my events", action: Action(id: "preview") { _ in })

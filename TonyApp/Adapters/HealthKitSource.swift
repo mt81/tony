@@ -1,0 +1,53 @@
+import HealthKit
+import TonyCore
+
+/// Health's sleep, workouts, heart rate and steps, read only. Access is asked by `HealthKitPermission`.
+struct HealthKitSource: HealthSource {
+    let store: HKHealthStore
+
+    func reading(in interval: DateInterval) async throws -> HealthReading {
+        guard HKHealthStore.isHealthDataAvailable(),
+            try await store.statusForAuthorizationRequest(toShare: [], read: HealthKitPermission.readTypes) == .unnecessary
+        else {
+            return .unavailable
+        }
+        // Each query gets its own predicate: an NSPredicate is not Sendable.
+        func touching() -> NSPredicate {
+            HKQuery.predicateForSamples(withStart: interval.start, end: interval.end)
+        }
+        async let sleep = HKSampleQueryDescriptor(predicates: [.categorySample(type: HKCategoryType(.sleepAnalysis), predicate: touching())], sortDescriptors: [])
+            .result(for: store)
+        async let workouts = HKSampleQueryDescriptor(predicates: [.workout(touching())], sortDescriptors: []).result(for: store)
+        async let heartRates = HKSampleQueryDescriptor(predicates: [.quantitySample(type: HKQuantityType(.heartRate), predicate: touching())], sortDescriptors: [])
+            .result(for: store)
+        async let steps = HKSampleQueryDescriptor(predicates: [.quantitySample(type: HKQuantityType(.stepCount), predicate: touching())], sortDescriptors: [])
+            .result(for: store)
+
+        let beatsPerMinute = HKUnit.count().unitDivided(by: .minute())
+        let mets = HKUnit(from: "kcal/(kg*hr)")
+        return .samples(HealthSamples(
+            sleep: try await sleep.compactMap { sample in
+                Self.stage(of: sample.value).map { SleepSample(interval: DateInterval(start: sample.startDate, end: sample.endDate), stage: $0) }
+            },
+            workouts: try await workouts.map { workout in
+                WorkoutSample(
+                    interval: DateInterval(start: workout.startDate, end: workout.endDate),
+                    averageMETs: (workout.metadata?[HKMetadataKeyAverageMETs] as? HKQuantity)?.doubleValue(for: mets)
+                )
+            },
+            heartRates: try await heartRates.map { HeartRateSample(date: $0.startDate, beatsPerMinute: $0.quantity.doubleValue(for: beatsPerMinute)) },
+            steps: try await steps.map { StepSample(interval: DateInterval(start: $0.startDate, end: $0.endDate), count: $0.quantity.doubleValue(for: .count())) }
+        ))
+    }
+
+    private static func stage(of value: Int) -> SleepSample.Stage? {
+        guard let analysis = HKCategoryValueSleepAnalysis(rawValue: value) else { return nil }
+        if analysis == .inBed {
+            return .inBed
+        }
+        if analysis == .awake {
+            return .awake
+        }
+        return HKCategoryValueSleepAnalysis.allAsleepValues.contains(analysis) ? .asleep : nil
+    }
+}

@@ -91,6 +91,10 @@ private struct PermissionClose: View {
     PermissionScreen(.preview(isRefused: true))
 }
 
+#Preview("Permission, Health") {
+    PermissionScreen(.preview(.health))
+}
+
 #Preview("Permission, largest text") {
     PermissionScreen(.preview())
         .dynamicTypeSize(.accessibility5)

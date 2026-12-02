@@ -114,4 +114,9 @@ public struct EnergyConfiguration: Codable, Sendable, Hashable {
     public var restMinutes: Double
     /// Days of the routine simulated before the first day, from a full reservoir.
     public var warmUpDays: Int
+    /// Asleep samples less than this apart make one stretch of sleep.
+    public var sleepGapMinutes: Double
+    /// A workout's average METs from which it is moderate, and from which it is vigorous; under the first, light.
+    public var moderateWorkoutMETs: Double
+    public var vigorousWorkoutMETs: Double
 }

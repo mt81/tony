@@ -39,6 +39,26 @@ final class TodayTabUITests: XCTestCase {
         XCTAssertTrue(planAroundEvents.exists)
     }
 
+    /// Before Health is answered, Today's health card opens the Health sheet; closing the sheet keeps the card, its ✕ removes it.
+    @MainActor
+    func testPlanWithYourSleepOpensTheHealthSheetAndTheCardsCloseRemovesIt() {
+        continueAfterFailure = false
+        let app = XCUIApplication.tony(tasks: [])
+        app.resetAuthorizationStatus(for: .health)
+        app.launch()
+
+        let planWithSleep = app.buttons["planWithSleep"]
+        let grant = app.buttons["grantPermission"]
+        XCTAssertTrue(planWithSleep.waitForExistence(timeout: 5))
+        planWithSleep.tap()
+        XCTAssertTrue(app.staticTexts["Plan around your energy"].waitForExistence(timeout: 5))
+        app.buttons["permissionClose"].tap()
+        XCTAssertTrue(grant.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(planWithSleep.exists)
+        app.buttons["closeHealthCard"].tap()
+        XCTAssertTrue(planWithSleep.waitForNonExistence(timeout: 5))
+    }
+
     /// Today's + opens a menu; Add an existing task opens the sheet, picking a task closes it with the task in today, and Done to Already done? takes it off.
     @MainActor
     func testAddAnExistingTaskFromThePlusMenu() {

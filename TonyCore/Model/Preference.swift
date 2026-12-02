@@ -15,4 +15,6 @@ extension Preference {
     public static let userNameKey = "user.name"
     /// When Today's calendar question was last dismissed; it asks again the next day.
     public static let calendarQuestionDismissedKey = "today.calendarQuestion.dismissed"
+    /// Today's health card was closed with its ✕: it does not show again.
+    public static let healthCardClosedKey = "today.healthCard.closed"
 }

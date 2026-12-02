@@ -19,6 +19,7 @@ public struct TodayScreen: View {
                 TodayBriefing(viewModel: viewModel)
                 TodayModeLine(viewModel: viewModel)
                 TodayCalendar(viewModel: viewModel)
+                TodayHealth(viewModel: viewModel)
                 TodayYesterday(viewModel: viewModel)
             }
             .plainRow(gapBelow: TonySpacing.page)
@@ -104,6 +105,16 @@ private struct TodayCalendar: View {
     }
 }
 
+private struct TodayHealth: View {
+    let viewModel: TodayViewModel
+
+    var body: some View {
+        if let health = viewModel.health {
+            AccessCard(health)
+        }
+    }
+}
+
 private struct TodayYesterday: View {
     let viewModel: TodayViewModel
 
@@ -150,6 +161,11 @@ private struct TodayNextDays: View {
 
 #Preview("Today, calendar not connected") {
     TodayScreen(.preview(canAllowCalendar: true))
+        .tonyPreview(padding: 0)
+}
+
+#Preview("Today, Health not asked") {
+    TodayScreen(.preview(canAllowHealth: true))
         .tonyPreview(padding: 0)
 }
 

@@ -179,3 +179,54 @@ private func repository(with names: [String]) async throws -> (SwiftDataReposito
 
     #expect(try await repository.savedPlan() == plan)
 }
+
+// MARK: Health
+
+@Test func aNightComesBackAsSavedAndTheSameDayReplacesIt() async throws {
+    let repository = try SwiftDataRepository.inMemory()
+    let day = referenceDate
+    let night = Night(
+        day: day,
+        interval: DateInterval(start: day.addingTimeInterval(-3600), duration: 8 * 3600),
+        minutesAsleep: 450,
+        awakenings: 2,
+        source: .sleepTracker,
+        averageHeartRate: 55
+    )
+    var shorter = night
+    shorter.minutesAsleep = 300
+    let nextNight = Night(day: day.addingTimeInterval(86_400), interval: night.interval, minutesAsleep: 420, awakenings: 0, source: .sleepSchedule)
+
+    try await repository.save(night)
+    try await repository.save(nextNight)
+    try await repository.save(shorter)
+
+    #expect(try await repository.nights() == [shorter, nextNight])
+}
+
+@Test func deletingANightRemovesOnlyThatDay() async throws {
+    let repository = try SwiftDataRepository.inMemory()
+    let first = Night(day: referenceDate, interval: DateInterval(start: referenceDate, duration: 3600), minutesAsleep: 60, awakenings: 0, source: .sleepTracker)
+    var second = first
+    second.day = referenceDate.addingTimeInterval(86_400)
+    try await repository.save(first)
+    try await repository.save(second)
+
+    try await repository.deleteNight(on: first.day)
+    try await repository.deleteNight(on: first.day.addingTimeInterval(7 * 86_400))
+
+    #expect(try await repository.nights() == [second])
+}
+
+@Test func aDayOfWorkoutsComesBackAsSavedAndTheSameDayReplacesIt() async throws {
+    let repository = try SwiftDataRepository.inMemory()
+    let run = Workout(interval: DateInterval(start: referenceDate.addingTimeInterval(7 * 3600), duration: 3600), intensity: .vigorous)
+    let walk = Workout(interval: DateInterval(start: referenceDate.addingTimeInterval(18 * 3600), duration: 1800), intensity: .light)
+    let nextDay = WorkoutDay(day: referenceDate.addingTimeInterval(86_400), workouts: [])
+
+    try await repository.save(WorkoutDay(day: referenceDate, workouts: [run]))
+    try await repository.save(nextDay)
+    try await repository.save(WorkoutDay(day: referenceDate, workouts: [run, walk]))
+
+    #expect(try await repository.workoutDays() == [WorkoutDay(day: referenceDate, workouts: [run, walk]), nextDay])
+}

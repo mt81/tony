@@ -41,6 +41,7 @@ public actor PlanCoordinator {
     private let repository: any Repository
     private let calendarSource: any CalendarSource
     private let weatherSource: any WeatherSource
+    private let healthSource: any HealthSource
     private let calendar: Calendar
     private let now: @Sendable () -> Date
     /// Nil when the shipped values cannot be read: then nothing is planned.
@@ -66,6 +67,7 @@ public actor PlanCoordinator {
         repository: any Repository,
         calendarSource: any CalendarSource,
         weatherSource: any WeatherSource,
+        healthSource: any HealthSource,
         calendar: Calendar,
         configuration: PlannerConfiguration? = try? .bundled(),
         now: @escaping @Sendable () -> Date
@@ -73,6 +75,7 @@ public actor PlanCoordinator {
         self.repository = repository
         self.calendarSource = calendarSource
         self.weatherSource = weatherSource
+        self.healthSource = healthSource
         self.calendar = calendar
         self.configuration = configuration
         self.now = now
@@ -278,6 +281,9 @@ public actor PlanCoordinator {
         let horizonEnd = calendar.date(byAdding: .day, value: Self.dayCount, to: today) ?? today
         let events = (try? await calendarSource.events(in: DateInterval(start: warmUpStart, end: horizonEnd))) ?? []
         let busyIntervals = events.busyIntervals(in: DateInterval(start: warmUpStart, end: horizonEnd))
+        await keepHealth(from: warmUpStart, to: now, configuration: configuration.energy)
+        let nights = (try? await repository.nights()) ?? []
+        let workoutDays = (try? await repository.workoutDays()) ?? []
         let weather: WeatherCondition? =
             if let place = routine.place, tasks.contains(where: \.needsWeather) {
                 await weatherSource.condition(on: now, at: place)
@@ -297,6 +303,8 @@ public actor PlanCoordinator {
         }
         let energy = Planner.energyContext(
             routine: routine,
+            nights: nights,
+            workoutDays: workoutDays,
             busyIntervals: busyIntervals,
             tasks: tasks,
             completions: completions,
@@ -380,6 +388,28 @@ public actor PlanCoordinator {
         }
     }
 
+    /// Keeps the night and the workouts of each day from `start` to `end` that Health has, and drops the night of a day
+    /// it has none for. When Health cannot be read, as while the iPhone is locked, or is unavailable, the ones kept before stay.
+    private func keepHealth(from start: Date, to end: Date, configuration: EnergyConfiguration) async {
+        // A night that ends on the first day starts the evening before.
+        guard
+            let readStart = calendar.date(byAdding: .day, value: -1, to: start),
+            case .samples(let samples)? = try? await healthSource.reading(in: DateInterval(start: readStart, end: max(end, readStart)))
+        else {
+            return
+        }
+        var day = start
+        while day <= end, let nextDay = calendar.date(byAdding: .day, value: 1, to: day) {
+            if let night = Night.ending(on: day, from: samples, calendar: calendar, configuration: configuration) {
+                try? await repository.save(night)
+            } else {
+                try? await repository.deleteNight(on: day)
+            }
+            try? await repository.save(WorkoutDay.on(day, from: samples, calendar: calendar, configuration: configuration))
+            day = nextDay
+        }
+    }
+
     private func removeSubscriber(_ id: UUID) {
         subscribers[id] = nil
     }
@@ -414,7 +444,20 @@ extension PlanCoordinator {
         let days = (0..<Self.dayCount).map { offset in
             DayContext(routine: routine, busyIntervals: busyIntervals, conditions: DayConditions(), day: calendar.date(byAdding: .day, value: offset, to: today) ?? today, calendar: calendar)
         }
-        let energy = Planner.energyContext(routine: routine, busyIntervals: busyIntervals, tasks: tasks, completions: completions, from: today, dayCount: Self.dayCount, calendar: calendar, configuration: configuration.energy)
+        let nights = (try? await repository.nights()) ?? []
+        let workoutDays = (try? await repository.workoutDays()) ?? []
+        let energy = Planner.energyContext(
+            routine: routine,
+            nights: nights,
+            workoutDays: workoutDays,
+            busyIntervals: busyIntervals,
+            tasks: tasks,
+            completions: completions,
+            from: today,
+            dayCount: Self.dayCount,
+            calendar: calendar,
+            configuration: configuration.energy
+        )
         let week = current?.week.days ?? []
         let floor = configuration.energy.minimumChargePercent
         let bedtimeMinimum = configuration.energy.minimumBedtimeChargePercent
@@ -430,6 +473,20 @@ extension PlanCoordinator {
             "Now \(now.formatted(weekday)) \(now.formatted(time)). Minimum charge \(Int(floor))%, at bedtime \(Int(bedtimeMinimum))%.",
             "Routine: work \(routine.workStart.hour ?? 0)–\(routine.workEnd.hour ?? 0), up \(routine.wakeTime.hour ?? 0), bed \(routine.bedtime.hour ?? 0). Morning charge \(percent(100 * energy.morning.reservoir / energy.morning.capacity)) of reservoir.",
         ]
+        lines.append("")
+        for period in routine.sleepPeriods(in: DateInterval(start: warmUpStart, end: today.addingTimeInterval(1)), calendar: calendar)
+        where period.interval.end >= warmUpStart {
+            let ending = "Night to \(period.interval.end.formatted(weekday))"
+            guard let night = nights.first(where: { calendar.isDate($0.day, inSameDayAs: period.interval.end) }) else {
+                lines.append("\(ending): routine \(period.interval.start.formatted(time))–\(period.interval.end.formatted(time)).")
+                continue
+            }
+            let source = night.source == .sleepTracker ? "sleep tracker" : "sleep schedule"
+            let awakenings = night.awakenings == 1 ? "1 awakening" : "\(night.awakenings) awakenings"
+            let heartRate = night.averageHeartRate.map { ", heart rate \(Int($0.rounded()))" } ?? ""
+            lines.append("\(ending): \(source) \(night.interval.start.formatted(time))–\(night.interval.end.formatted(time)), \(awakenings)\(heartRate).")
+        }
+
         var start = energy.morning
         for (index, context) in days.enumerated() {
             let day = context.interval

@@ -9,7 +9,7 @@ public final class PermissionStore {
     let state = PermissionState()
 
     private let providers: [Permission: any PermissionProvider]
-    private let openSettings: @MainActor () -> Void
+    let openSettings: @MainActor () -> Void
     private var answer: CheckedContinuation<PermissionStatus, Never>?
 
     /// `openSettings` opens Tony's page in the Settings app, where a refused permission can be turned on.

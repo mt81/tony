@@ -1,3 +1,4 @@
+import HealthKit
 import SwiftUI
 import UIKit
 import TonyCore
@@ -51,16 +52,18 @@ struct AppStores {
             .flatMap { try? TableTaskCatalog(json: $0) }
         let calendarSource = EventKitCalendarSource()
         let languageService = FoundationModelsLanguageService()
+        let healthStore = HKHealthStore()
 
         self.now = now
         coordinator = PlanCoordinator(
             repository: repository,
             calendarSource: calendarSource,
             weatherSource: MetNorwayWeatherSource(calendar: .current),
+            healthSource: HealthKitSource(store: healthStore),
             calendar: .current,
             now: now
         )
-        let permissions = PermissionStore(providers: [EventKitCalendarPermission()]) {
+        let permissions = PermissionStore(providers: [EventKitCalendarPermission(), HealthKitPermission(store: healthStore)]) {
             guard let settings = URL(string: UIApplication.openSettingsURLString) else { return }
             UIApplication.shared.open(settings)
         }

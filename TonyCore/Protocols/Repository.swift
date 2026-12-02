@@ -26,4 +26,16 @@ public protocol Repository: Sendable {
     func savedPlan() async throws -> SavedPlan?
     /// Replaces the saved plan.
     func save(_ plan: SavedPlan) async throws
+
+    /// Every night kept from Health, oldest first.
+    func nights() async throws -> [Night]
+    /// Replaces the night of the same day, or adds it.
+    func save(_ night: Night) async throws
+    /// Removes the night of the day, if any.
+    func deleteNight(on day: Date) async throws
+
+    /// Every day of workouts kept from Health, oldest first.
+    func workoutDays() async throws -> [WorkoutDay]
+    /// Replaces the workouts of the same day, or adds them.
+    func save(_ workoutDay: WorkoutDay) async throws
 }

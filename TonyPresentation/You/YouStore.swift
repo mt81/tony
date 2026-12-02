@@ -38,9 +38,11 @@ public final class YouStore {
             let name = try await repository.preferences().first { $0.key == Preference.userNameKey }?.value ?? ""
             let routine = try await repository.routine() ?? .standard
             let calendarAccess = await permissions.status(of: .calendar)
+            let healthAccess = await permissions.status(of: .health)
             state.name = name
             state.routine = routine
             state.calendarAccess = calendarAccess
+            state.healthAccess = healthAccess
         } catch {
             state.hasFailed = true
         }
@@ -128,6 +130,16 @@ public final class YouStore {
         _ = await permissions.request(.calendar)
         await coordinator.calendarChanged()
         await load()
+    }
+
+    func allowHealth() async {
+        _ = await permissions.request(.health)
+        await coordinator.refresh()
+        await load()
+    }
+
+    func openSettings() {
+        permissions.openSettings()
     }
 
     func dismissAlert() {

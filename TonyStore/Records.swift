@@ -59,3 +59,25 @@ final class PreferenceRecord {
         self.json = json
     }
 }
+
+@Model
+final class NightRecord {
+    @Attribute(.unique) var day: Date
+    var json: Data
+
+    init(day: Date, json: Data) {
+        self.day = day
+        self.json = json
+    }
+}
+
+@Model
+final class WorkoutDayRecord {
+    @Attribute(.unique) var day: Date
+    var json: Data
+
+    init(day: Date, json: Data) {
+        self.day = day
+        self.json = json
+    }
+}

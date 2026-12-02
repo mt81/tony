@@ -3738,6 +3738,150 @@
           }
         }
       }
+    },
+    "Your energy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your energy"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton énergie"
+          }
+        }
+      }
+    },
+    "Tony can plan around how you slept and how your days go. He reads sleep, workouts, heart rate at night and steps." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tony can plan around how you slept and how your days go. He reads sleep, workouts, heart rate at night and steps."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tony peut planifier selon ton sommeil et le rythme de tes journées. Il lit ton sommeil, tes entraînements, ton rythme cardiaque la nuit et tes pas."
+          }
+        }
+      }
+    },
+    "Plan with your sleep" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan with your sleep"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planifier avec ton sommeil"
+          }
+        }
+      }
+    },
+    "Plan around your energy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan around your energy"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planifier autour de ton énergie"
+          }
+        }
+      }
+    },
+    "Tony reads how long you slept, your workouts, your heart rate at night and your steps. He keeps only daily totals, and nothing leaves your iPhone." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tony reads how long you slept, your workouts, your heart rate at night and your steps. He keeps only daily totals, and nothing leaves your iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tony lit combien de temps tu as dormi, tes entraînements, ton rythme cardiaque la nuit et tes pas. Il ne garde que des totaux par jour, et rien ne quitte ton iPhone."
+          }
+        }
+      }
+    },
+    "Sleep and workouts" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep and workouts"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sommeil et entraînements"
+          }
+        }
+      }
+    },
+    "Allow Health access" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow Health access"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser l’accès à Santé"
+          }
+        }
+      }
+    },
+    "Tony reads the Health data you allowed. You can change it in Settings › Privacy & Security › Health." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tony reads the Health data you allowed. You can change it in Settings › Privacy & Security › Health."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tony lit les données Santé que tu as autorisées. Tu peux changer ça dans Réglages › Confidentialité et sécurité › Santé."
+          }
+        }
+      }
+    },
+    "Health access is off. Turn it on in Settings so Tony can read your sleep and workouts." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health access is off. Turn it on in Settings so Tony can read your sleep and workouts."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’accès à Santé est désactivé. Active-le dans Réglages pour que Tony lise ton sommeil et tes entraînements."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
