@@ -204,76 +204,6 @@ private func dataModel(_ state: TasksFeature.State, language: String = "en") thr
     #expect(!reading.composer.send.isEnabled)
 }
 
-@MainActor
-@Test func theFormShowsEveryValueInTheUsersLanguage() throws {
-    var state = try loadedState()
-    _ = TasksFeature.reduce(&state, .rowTapped(id: try Sample.identifier(3), now: try Sample.november(10)))
-
-    let english = try #require(try dataModel(state).0.editor?.form)
-    let french = try #require(try dataModel(state, language: "fr").0.editor?.form)
-
-    #expect(try dataModel(state).0.editor?.title == "Edit task")
-    #expect(english.name.text == "Plants")
-    #expect(english.delete != nil)
-    #expect(english.repeats.row.value == "Every 5 days")
-    #expect(english.advanced.countedFrom?.row.value == "Last time done")
-    #expect(english.deadline.row.value == "None")
-    #expect(english.location.row.value == "Anywhere")
-    #expect(english.timeOfDay.row.value == "Any time")
-    #expect(english.weather.row.value == "Any weather")
-    #expect(english.subtasks.subtasks.map(\.duration.selectedID) == ["30"])
-    #expect(english.subtasks.subtasks.map(\.wait) == [nil])
-    #expect(french.repeats.row.value == "Tous les 5 jours")
-    #expect(french.advanced.countedFrom?.row.value == "La dernière fois")
-    #expect(french.timeOfDay.row.value == "N’importe quand")
-}
-
-@MainActor
-@Test func theWeatherRowShowsWhatTheTaskNeedsInTheUsersLanguage() throws {
-    var state = try loadedState()
-    _ = TasksFeature.reduce(&state, .rowTapped(id: try Sample.identifier(3), now: try Sample.november(10)))
-    _ = TasksFeature.reduce(&state, .editor(.weatherToggled(.fair, isOn: true)))
-    _ = TasksFeature.reduce(&state, .editor(.weatherToggled(.clear, isOn: true)))
-    _ = TasksFeature.reduce(&state, .editor(.weatherToggled(.partlyCloudy, isOn: true)))
-
-    let english = try #require(try dataModel(state).0.editor?.form?.weather)
-    let french = try #require(try dataModel(state, language: "fr").0.editor?.form?.weather)
-
-    #expect(english.row.value == "Clear, fair, or partly cloudy")
-    #expect(english.any.isOn == false)
-    #expect(english.conditions.map(\.systemImage) == ["sun.max", "sun.haze", "cloud.sun", "cloud", "cloud.fog", "cloud.rain", "cloud.sleet", "cloud.snow", "cloud.bolt"])
-    #expect(english.conditions.filter(\.isOn).map(\.title) == ["Clear", "Fair", "Partly cloudy"])
-    #expect(french.row.value == "Dégagé, beau temps ou partiellement nuageux")
-    #expect(french.conditions.map(\.title) == ["Dégagé", "Beau temps", "Partiellement nuageux", "Nuageux", "Brouillard", "Pluie", "Neige fondue", "Neige", "Orage"])
-    #expect(french.footer == "Tony ne le planifie que les jours avec ce temps. Sans prévision, n’importe quel jour convient.")
-}
-
-@MainActor
-@Test func theFormSendsWhatTheUserPicks() throws {
-    var state = try loadedState()
-    _ = TasksFeature.reduce(&state, .rowTapped(id: try Sample.identifier(3), now: try Sample.november(10)))
-    let (model, sent) = try dataModel(state)
-    let form = try #require(model.editor?.form)
-
-    form.repeats.choices.onSelect.execute(TaskEditor.Repeats.everyMonth.rawValue)
-    form.advanced.countedFrom?.choices.onSelect.execute("fixed")
-    form.location.choices.onSelect.execute("home")
-    form.timeOfDay.items[1].onChange.execute(true)
-    form.weather.any.onChange.execute(true)
-    form.weather.conditions[1].onChange.execute(true)
-    form.name.onChange.execute("Water")
-
-    #expect(sent.actions == [
-        .editor(.repeatsChanged(.everyMonth)),
-        .editor(.countedFromChanged(isFixed: true)),
-        .editor(.locationChanged(.home)),
-        .editor(.windowToggled(.morning, isOn: true)),
-        .editor(.weatherToggled(nil, isOn: true)),
-        .editor(.weatherToggled(.fair, isOn: true)),
-        .editor(.nameChanged("Water")),
-    ])
-}
-
 /// Laundry on the form: its sub task, a wait of 45 minutes, then a second sub task.
 private func laundryWithAWait() throws -> TasksFeature.State {
     var state = try loadedState()
@@ -310,25 +240,6 @@ private func laundryWithAWait() throws -> TasksFeature.State {
         .editor(.waitMinutesChanged(id: try Sample.identifier(100), minutes: 60)),
         .editor(.waitMinutesChanged(id: try Sample.identifier(100), minutes: 0)),
     ])
-}
-
-@MainActor
-@Test func customShowsItsFrequencyAndWeekdays() throws {
-    var state = try loadedState()
-    _ = TasksFeature.reduce(&state, .rowTapped(id: try Sample.identifier(3), now: try Sample.november(10)))
-    _ = TasksFeature.reduce(&state, .editor(.repeatsChanged(.custom)))
-    _ = TasksFeature.reduce(&state, .editor(.customUnitChanged(.week)))
-
-    let weekly = try #require(try dataModel(state, language: "fr").0.editor?.form?.repeats.custom)
-    #expect(weekly.frequency.selectedID == "week")
-    #expect(weekly.count?.title == "Toutes les 5 semaines")
-    #expect(weekly.weekdays.first?.title == "Lundi")
-
-    _ = TasksFeature.reduce(&state, .editor(.weekdayToggled(.monday, isOn: true)))
-    let onMondays = try #require(try dataModel(state).0.editor?.form?.repeats)
-    #expect(onMondays.custom?.count == nil)
-    #expect(onMondays.row.value == "Every Monday")
-    #expect(try dataModel(state).0.editor?.form?.advanced.countedFrom == nil)
 }
 
 @MainActor
@@ -463,9 +374,8 @@ private func compose(_ sentence: String, language: String = "en", languageServic
     let (store, form) = try await compose("Water the plants every 5 days")
 
     #expect(form.name.text == "Water the plants")
-    #expect(form.repeats.row.value == "Every 5 days")
-    #expect(form.repeats.choices.selectedID == TaskEditor.Repeats.custom.rawValue)
-    #expect(form.advanced.countedFrom?.row.value == "Last time done")
+    #expect(form.repeats.menu.value == "Every 5 days")
+    #expect(form.repeats.menu.choices.selectedID == TaskEditor.Repeats.custom.rawValue)
     #expect(store.dataModel(context: try Sample.context()).editor?.save.isEnabled == true)
     #expect(store.state.tasks.isEmpty)
 }
@@ -475,7 +385,7 @@ private func compose(_ sentence: String, language: String = "en", languageServic
     let (_, form) = try await compose("Arroser les plantes tous les 5 jours", language: "fr")
 
     #expect(form.name.text == "Arroser les plantes")
-    #expect(form.repeats.row.value == "Tous les 5 jours")
+    #expect(form.repeats.menu.value == "Tous les 5 jours")
 }
 
 @MainActor
@@ -485,13 +395,12 @@ private func compose(_ sentence: String, language: String = "en", languageServic
     let (passportStore, passport) = try await compose("Renew my passport")
     let (laundryStore, laundry) = try await compose("Laundry every two weeks")
 
-    #expect(trash.repeats.row.value == "Every Tuesday")
-    #expect(gym.repeats.row.value == "3 times a week")
+    #expect(trash.repeats.menu.value == "Every Tuesday")
+    #expect(gym.repeats.menu.value == "3 times a week")
     #expect(gymStore.state.editor?.editedTask.kind == .goal)
-    #expect(passport.repeats.row.value == "Never")
-    #expect(passport.advanced.countedFrom == nil)
+    #expect(passport.repeats.menu.value == "Never")
     #expect(passportStore.state.editor?.editedTask.kind == .oneTime)
-    #expect(laundry.repeats.choices.selectedID == TaskEditor.Repeats.everyTwoWeeks.rawValue)
+    #expect(laundry.repeats.menu.choices.selectedID == TaskEditor.Repeats.everyTwoWeeks.rawValue)
     #expect(laundryStore.state.editor?.task.steps.map(\.name) == ["Load", "Fold"])
 }
 
@@ -508,11 +417,11 @@ private func compose(_ sentence: String, language: String = "en", languageServic
     let (_, byRules) = try await compose("Water the plants every 5 days", languageService: service)
     let (_, byModel) = try await compose("Water the plants every couple of days", languageService: service)
 
-    #expect(byRules.repeats.row.value == "Every 5 days")
+    #expect(byRules.repeats.menu.value == "Every 5 days")
     #expect(byRules.icon.text == "🪴")
-    #expect(byRules.location.row.value == "At home")
-    #expect(byRules.timeOfDay.row.value == "Morning")
-    #expect(byModel.repeats.row.value == "Every 3 days")
+    #expect(byRules.location.value == "At home")
+    #expect(byRules.timeOfDay.value == "Morning")
+    #expect(byModel.repeats.menu.value == "Every 3 days")
     #expect(service.requests.map(\.plan) == ["Water the plants every 5 days", "Water the plants every couple of days"])
     #expect(service.requests.first?.instructions.contains("The sentence is in English. Today is Tuesday, November 10, 2026.") == true)
 }

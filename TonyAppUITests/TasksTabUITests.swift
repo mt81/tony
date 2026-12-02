@@ -25,6 +25,12 @@ final class TasksTabUITests: XCTestCase {
         continueAfterFailure = false
         TasksScreen().runComposer()
     }
+
+    @MainActor
+    func testTheTaskFormChangesItsValuesInPlace() {
+        continueAfterFailure = false
+        TasksScreen().runInlineControls()
+    }
 }
 
 @MainActor
@@ -115,13 +121,47 @@ struct TasksScreen {
         icon.typeText("🪴")
         XCTAssertEqual(icon.value as? String, "🪴")
 
-        app.buttons["repeats"].tap()
-        app.buttons["Every week"].tap()
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.staticTexts["Every week"].waitForExistence(timeout: 5))
-
         app.buttons["Cancel"].tap()
         XCTAssertFalse(row("UITest plants").exists)
+    }
+
+    func runInlineControls() {
+        app.launch()
+        openTasks()
+        tapAdd()
+        compose("UITest plants every 5 days")
+
+        let repeats = app.buttons["repeats"]
+        repeats.tap()
+        app.buttons["Every week"].tap()
+        expectLabel(of: repeats, toContain: "Every week")
+
+        XCTAssertFalse(app.datePickers.firstMatch.exists)
+        // The row is a switch that holds the switch itself, at its trailing end.
+        app.switches["deadline"].switches.firstMatch.tap()
+        XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout: 5))
+
+        let more = app.descendants(matching: .any)["more"].firstMatch
+        scrollTo(more)
+        more.tap()
+        let countedFrom = app.buttons["countedFrom"]
+        scrollTo(countedFrom)
+        XCTAssertTrue(countedFrom.isHittable)
+
+        XCTAssertTrue(app.navigationBars["New task"].exists)
+        app.buttons["Cancel"].tap()
+        XCTAssertFalse(row("UITest plants").exists)
+    }
+
+    private func expectLabel(of element: XCUIElement, toContain text: String) {
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", text), object: element)
+        XCTAssertEqual(XCTWaiter().wait(for: [expectation], timeout: 5), .completed)
+    }
+
+    private func scrollTo(_ element: XCUIElement) {
+        for _ in 0..<10 where !(element.exists && element.isHittable) {
+            app.swipeUp()
+        }
     }
 
     /// Types the task in the composer and sends it, then waits for the form.

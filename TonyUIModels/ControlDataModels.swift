@@ -58,13 +58,33 @@ extension TextFieldDataModel: Equatable {
 public struct ToggleDataModel: Identifiable {
     public var id: String
     public var title: String
+    /// Beside the title when the toggle is a row of its own: the date a deadline falls on.
+    public var value: String? = nil
     public var isOn: Bool
+    public var accessibilityIdentifier: String? = nil
     public var onChange: any Executable<Bool>
 }
 
 extension ToggleDataModel: Equatable {
     public static func == (lhs: ToggleDataModel, rhs: ToggleDataModel) -> Bool {
-        lhs.id == rhs.id && lhs.title == rhs.title && lhs.isOn == rhs.isOn && lhs.onChange.isEqual(to: rhs.onChange)
+        lhs.id == rhs.id && lhs.title == rhs.title && lhs.value == rhs.value && lhs.isOn == rhs.isOn
+            && lhs.accessibilityIdentifier == rhs.accessibilityIdentifier && lhs.onChange.isEqual(to: rhs.onChange)
+    }
+}
+
+/// A toggle drawn as a round chip with a short label, such as a weekday's initial; the title is what VoiceOver reads.
+@MemberwiseInit(.public)
+public struct LabelToggleDataModel: Identifiable {
+    public var id: String
+    public var label: String
+    public var title: String
+    public var isOn: Bool
+    public var onChange: any Executable<Bool>
+}
+
+extension LabelToggleDataModel: Equatable {
+    public static func == (lhs: LabelToggleDataModel, rhs: LabelToggleDataModel) -> Bool {
+        lhs.id == rhs.id && lhs.label == rhs.label && lhs.title == rhs.title && lhs.isOn == rhs.isOn && lhs.onChange.isEqual(to: rhs.onChange)
     }
 }
 
@@ -90,6 +110,8 @@ extension IconToggleDataModel: Equatable {
 @MemberwiseInit(.public)
 public struct StepperDataModel {
     public var title: String
+    /// Beside the title, when the title does not say the value: "3 a week".
+    public var valueText: String? = nil
     public var value: Int
     public var range: ClosedRange<Int>
     public var step: Int = 1
@@ -100,6 +122,7 @@ extension StepperDataModel: Equatable {
     public static func == (lhs: StepperDataModel, rhs: StepperDataModel) -> Bool {
         lhs.title == rhs.title
             && lhs.value == rhs.value
+            && lhs.valueText == rhs.valueText
             && lhs.range == rhs.range
             && lhs.step == rhs.step
             && lhs.onChange.isEqual(to: rhs.onChange)
@@ -112,6 +135,8 @@ public struct PickerDataModel {
     public struct Option: Identifiable, Hashable, Sendable {
         public var id: String
         public var title: String
+        /// The choice that means "nothing": a menu draws a separator after it.
+        public var isNone: Bool = false
     }
 
     public var title: String
@@ -123,6 +148,56 @@ public struct PickerDataModel {
 extension PickerDataModel: Equatable {
     public static func == (lhs: PickerDataModel, rhs: PickerDataModel) -> Bool {
         lhs.title == rhs.title && lhs.options == rhs.options && lhs.selectedID == rhs.selectedID && lhs.onSelect.isEqual(to: rhs.onSelect)
+    }
+}
+
+/// A form row that shows its value and opens a menu to pick another, in place.
+@MemberwiseInit(.public)
+public struct MenuRowDataModel: Equatable {
+    public var title: String
+    public var value: String
+    public var accessibilityIdentifier: String? = nil
+    public var choices: PickerDataModel
+}
+
+extension MenuRowDataModel {
+    /// The row of a menu that picks one choice; it shows that choice unless told to show something else.
+    public init(_ choices: PickerDataModel, value: String? = nil, accessibilityIdentifier: String? = nil) {
+        self.init(
+            title: choices.title,
+            value: value ?? choices.options.first { $0.id == choices.selectedID }?.title ?? "",
+            accessibilityIdentifier: accessibilityIdentifier,
+            choices: choices
+        )
+    }
+}
+
+/// A form row whose menu ticks any number of values and stays open while the user ticks. Ticking none is its own item.
+@MemberwiseInit(.public)
+public struct MultiMenuRowDataModel: Equatable {
+    public var title: String
+    public var value: String
+    public var accessibilityIdentifier: String? = nil
+    /// The item that means "nothing": ticked while no other is, and a separator follows it.
+    public var none: ToggleDataModel
+    public var items: [ToggleDataModel]
+}
+
+/// A form row that shows or hides what belongs to it, in place.
+@MemberwiseInit(.public)
+public struct DisclosureDataModel {
+    public var title: String
+    /// What is inside, said in a few words, while it is collapsed.
+    public var value: String
+    public var isExpanded: Bool
+    public var accessibilityIdentifier: String? = nil
+    public var toggle: any Executable<Bool>
+}
+
+extension DisclosureDataModel: Equatable {
+    public static func == (lhs: DisclosureDataModel, rhs: DisclosureDataModel) -> Bool {
+        lhs.title == rhs.title && lhs.value == rhs.value && lhs.isExpanded == rhs.isExpanded
+            && lhs.accessibilityIdentifier == rhs.accessibilityIdentifier && lhs.toggle.isEqual(to: rhs.toggle)
     }
 }
 
