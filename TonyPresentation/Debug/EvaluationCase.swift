@@ -100,7 +100,7 @@ extension EvaluationCase {
                     problems.append("name has no \"\(nameKeyword)\"")
                 }
                 if (draft.cadence, draft.goal, draft.requirements.weekdays) != (expected.cadence, expected.goal, expected.requirements.weekdays) {
-                    problems.append("schedule is not \(Self.text(of: expected))")
+                    problems.append("cadence is not \(Self.text(of: expected))")
                 }
                 if let physical = effort.physical, draft.effort.physical != physical {
                     problems.append("physical effort is not \(physical)")

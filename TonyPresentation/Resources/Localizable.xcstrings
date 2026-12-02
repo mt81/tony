@@ -33,22 +33,6 @@
         }
       }
     },
-    "%lld a week" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld a week"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld par semaine"
-          }
-        }
-      }
-    },
     "More" : {
       "localizations" : {
         "en" : {
@@ -1727,23 +1711,6 @@
         }
       }
     },
-    "Flexible days" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flexible days"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jours flexibles"
-          }
-        }
-      }
-    },
     "Focused" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3116,7 +3083,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Objectif"
+            "value" : "Cible"
           }
         }
       }
@@ -3234,23 +3201,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Moment de la journée"
-          }
-        }
-      }
-    },
-    "Times a week" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Times a week"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plusieurs fois par semaine"
           }
         }
       }
@@ -4077,6 +4027,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’accès à Santé est désactivé. Active-le dans Réglages pour que Tony lise ton sommeil et tes entraînements."
+          }
+        }
+      }
+    },
+    "Type" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type"
+          }
+        }
+      }
+    },
+    "Task" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Task"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tâche"
+          }
+        }
+      }
+    },
+    "Goal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objectif"
+          }
+        }
+      }
+    },
+    "Days" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Days"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jours"
+          }
+        }
+      }
+    },
+    "Once a day" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Once a day"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une fois par jour"
           }
         }
       }

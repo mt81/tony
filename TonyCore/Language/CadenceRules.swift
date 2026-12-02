@@ -201,7 +201,7 @@ extension Goal {
     }
 
     /// The target is at most the days the goal allows; none means any day.
-    func lowered(toFit weekdays: Set<Locale.Weekday>) -> Goal {
+    public func lowered(toFit weekdays: Set<Locale.Weekday>) -> Goal {
         weekdays.isEmpty ? self : Goal(target: min(target, weekdays.count), period: period)
     }
 }

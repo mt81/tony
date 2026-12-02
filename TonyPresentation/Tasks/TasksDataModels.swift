@@ -48,9 +48,9 @@ public struct TaskFormDataModel: Equatable {
     public var type: MenuRowDataModel
     /// Nil for a goal.
     public var repeats: RepeatsDataModel?
-    /// Nil unless the task is a goal.
-    public var goal: GoalDataModel? = nil
-    /// Nil unless the task is a task that repeats never.
+    /// Nil for a task.
+    public var goal: GoalDataModel?
+    /// Nil unless the task repeats never.
     public var deadline: DeadlineDataModel?
     public var whenItFitsHeader: String
     public var location: MenuRowDataModel
@@ -77,12 +77,10 @@ public struct DaysDataModel: Equatable {
     public var chips: [LabelToggleDataModel]
 }
 
-/// The Repeats menu, and what opens under it for some of its choices.
+/// The Repeats menu, and what opens under it for Custom.
 @MemberwiseInit(.public)
 public struct RepeatsDataModel: Equatable {
     public var menu: MenuRowDataModel
-    /// The "Target" row; nil unless the task is a number of times a week.
-    public var target: StepperDataModel? = nil
     /// Nil unless Custom is picked.
     public var custom: CustomRepeatDataModel? = nil
 }
@@ -90,10 +88,7 @@ public struct RepeatsDataModel: Equatable {
 @MemberwiseInit(.public)
 public struct CustomRepeatDataModel: Equatable {
     public var frequency: MenuRowDataModel
-    /// Nil once weekdays are picked: they repeat every week.
     public var count: StepperDataModel?
-    /// One chip per weekday for a weekly frequency; empty otherwise.
-    public var weekdays: [LabelToggleDataModel]
 }
 
 /// The Counted from row, and the start of a fixed schedule under it.
@@ -112,7 +107,7 @@ public struct MoreDataModel: Equatable {
     public var details: MoreDetailsDataModel? = nil
 }
 
-/// What More holds: Counted from and the effort.
+/// What More holds: Counted from, for a task that repeats at an interval, and the effort.
 @MemberwiseInit(.public)
 public struct MoreDetailsDataModel: Equatable {
     /// Nil unless the task repeats at an interval.

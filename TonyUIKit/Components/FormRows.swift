@@ -176,12 +176,23 @@ public struct DisclosureRowView<Content: View>: View {
 /// Toggles drawn as round chips with a short label, such as the initials of the weekdays.
 public struct LabelToggleChips: View {
     private let items: [LabelToggleDataModel]
+    private let title: String?
 
-    public init(_ items: [LabelToggleDataModel]) {
+    public init(_ items: [LabelToggleDataModel], title: String? = nil) {
         self.items = items
+        self.title = title
     }
 
     public var body: some View {
+        VStack(alignment: .leading, spacing: TonySpacing.small) {
+            if let title {
+                FormRowLabel(title: title)
+            }
+            chips
+        }
+    }
+
+    private var chips: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: TonySize.touchTarget), spacing: TonySpacing.hairline)], spacing: TonySpacing.hairline) {
             ForEach(items) { item in
                 Button {

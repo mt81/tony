@@ -17,17 +17,23 @@ struct TaskSummary: Equatable {
         status = Self.statusText(for: task, completions: completions, isNeglected: isNeglected, context: context)
     }
 
+    /// What repeats or is due, then the days it is limited to: "3 times a week · Mon, Wed, Fri".
     static func cadenceText(for task: TonyTask, context: PresentationContext) -> String {
         let locale = context.locale
+        let weekdays = task.requirements.weekdays
+        let days = context.calendar.orderedWeekdays(locale: locale).filter { weekdays.contains($0.weekday) }
+        let namedDays = days.map(\.shortName).joined(separator: ", ")
+
+        if case .repeating(let cadence) = task.schedule, !days.isEmpty, cadence.interval == Cadence.Interval(count: 1, unit: .day) {
+            return localized("Every \(days.map(\.name).formatted(.list(type: .and).locale(locale)))", locale)
+        }
+        let schedule = scheduleText(for: task, locale: locale)
+        return days.isEmpty ? schedule : "\(schedule) · \(namedDays)"
+    }
+
+    private static func scheduleText(for task: TonyTask, locale: Locale) -> String {
         switch task.schedule {
         case .repeating(let cadence):
-            let weekdays = task.requirements.weekdays
-            if !weekdays.isEmpty, cadence.interval == Cadence.Interval(count: 1, unit: .day) {
-                let names = context.calendar.orderedWeekdays(locale: locale)
-                    .filter { weekdays.contains($0.weekday) }
-                    .map(\.name)
-                return localized("Every \(names.formatted(.list(type: .and).locale(locale)))", locale)
-            }
             guard case .lastCompletion = cadence.countedFrom else {
                 return cadence.interval.text(locale: locale)
             }
@@ -39,7 +45,7 @@ struct TaskSummary: Equatable {
             case .year: localized("Every \(count) years after last time", locale)
             }
         case .goal(let goal):
-            return localized("\(goal.target) times a week", locale)
+            return goal.period == .day ? localized("Once a day", locale) : localized("\(goal.target) times a week", locale)
         case .once, .rest:
             guard let deadline = task.mustHappenBy else {
                 return localized("No date", locale)

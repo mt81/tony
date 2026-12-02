@@ -109,14 +109,20 @@ enum PreviewSamples {
                 name: TextFieldDataModel(title: "Name", text: "Dark clothes laundry", onChange: Action(id: "preview") { _ in }),
                 scheduleHeader: "Schedule",
                 type: menuRow("Type", ["Task", "Goal"], selected: "Task"),
-                repeats: RepeatsDataModel(menu: menuRow("Repeats", ["Never", "Every day", "Weekdays", "Every week", "Every 2 weeks", "Every month", "Every year", "Times a week", "Custom"], selected: "Every 2 weeks")),
+                repeats: RepeatsDataModel(menu: menuRow("Repeats", ["Never", "Every day", "Weekdays", "Every week", "Every 2 weeks", "Every month", "Every year", "Custom"], selected: "Every 2 weeks")),
+                goal: nil,
                 deadline: DeadlineDataModel(
                     toggle: ToggleDataModel(id: "deadline", title: "Deadline", value: "Dec 18", isOn: true, onChange: Action(id: "preview") { _ in }),
                     date: DatePickerDataModel(title: "Date", date: .now, onChange: Action(id: "preview") { _ in })
                 ),
                 whenItFitsHeader: "When it fits",
                 location: menuRow("Where", ["Anywhere", "At home", "At the office"], selected: "At home"),
-                days: DaysDataModel(title: "Days", chips: []),
+                days: DaysDataModel(
+                    title: "Days",
+                    chips: ["M", "T", "W", "T", "F", "S", "S"].enumerated().map { index, label in
+                        LabelToggleDataModel(id: String(index), label: label, title: label, isOn: index < 5, onChange: Action(id: "preview") { _ in })
+                    }
+                ),
                 timeOfDay: MultiMenuRowDataModel(
                     title: "Time of day",
                     value: "Morning",

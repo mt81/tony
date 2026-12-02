@@ -28,7 +28,9 @@ struct TaskFormView: View {
             }
             .glassRow()
             Section {
+                MenuRowView(model.type)
                 repeatsRows
+                goalRows
                 if let deadline = model.deadline {
                     ToggleView(deadline.toggle)
                     if let date = deadline.date {
@@ -59,25 +61,28 @@ struct TaskFormView: View {
     @ViewBuilder
     private var repeatsRows: some View {
         if let repeats = model.repeats {
-        MenuRowView(repeats.menu)
-        if let target = repeats.target {
-            StepperView(target)
-        }
-        if let custom = repeats.custom {
-            MenuRowView(custom.frequency)
-            if let count = custom.count {
-                StepperView(count)
-            }
-            if !custom.weekdays.isEmpty {
-                LabelToggleChips(custom.weekdays)
+            MenuRowView(repeats.menu)
+            if let custom = repeats.custom {
+                MenuRowView(custom.frequency)
+                if let count = custom.count {
+                    StepperView(count)
+                }
             }
         }
+    }
+
+    @ViewBuilder
+    private var goalRows: some View {
+        if let goal = model.goal {
+            StepperView(goal.target)
+            MenuRowView(goal.frequency)
         }
     }
 
     private var whenItFitsSection: some View {
         Section {
             MenuRowView(model.location)
+            LabelToggleChips(model.days.chips, title: model.days.title)
             MultiMenuRowView(model.timeOfDay)
             ToggleView(model.weather.toggle)
             if !model.weather.conditions.isEmpty {
