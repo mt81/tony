@@ -15,20 +15,50 @@ public struct TonyTask: Codable, Sendable, Hashable, Identifiable {
     public var id: UUID
     public var name: String
     public var icon: String
-    public var kind: Kind
+    public var schedule: Schedule
     public var rank: Int
-    public var cadence: Cadence? = nil
     public var requirements: Requirements = Requirements()
     public var steps: [Step] = []
-    public var mustHappenBy: Date? = nil
     public var createdAt: Date
     /// How hard the task is; a step's own effort wins over it.
     public var effort: Effort = Effort()
 }
 
 extension TonyTask {
+    public var kind: Kind {
+        switch schedule {
+        case .once: .oneTime
+        case .repeating: .recurring
+        case .goal: .goal
+        case .rest: .rest
+        }
+    }
+
+    /// Only a one-time task has a deadline.
+    public var mustHappenBy: Date? {
+        if case .once(let deadline) = schedule { deadline } else { nil }
+    }
+
+    public var cadence: Cadence? {
+        if case .repeating(let cadence) = schedule { cadence } else { nil }
+    }
+}
+
+extension TonyTask {
     private enum CodingKeys: String, CodingKey {
-        case id, name, icon, kind, rank, cadence, requirements, steps, mustHappenBy, createdAt, effort
+        case id, name, icon, schedule, rank, requirements, steps, createdAt, effort
+    }
+
+    /// The keys of tasks saved before `schedule` existed.
+    private enum SavedKeys: String, CodingKey {
+        case kind, cadence, mustHappenBy
+    }
+
+    /// The cadence as saved before `schedule` existed.
+    private enum SavedCadence: Decodable {
+        case interval(Cadence.Interval, countedFrom: Cadence.Anchor)
+        case weekdays(Set<Locale.Weekday>)
+        case timesPerWeek(Int)
     }
 
     /// How a step was saved when it could run in the background.
@@ -44,18 +74,32 @@ extension TonyTask {
             id: try container.decode(UUID.self, forKey: .id),
             name: try container.decode(String.self, forKey: .name),
             icon: try container.decode(String.self, forKey: .icon),
-            kind: try container.decode(Kind.self, forKey: .kind),
+            schedule: try Self.schedule(from: decoder, container: container),
             rank: try container.decode(Int.self, forKey: .rank),
-            cadence: try container.decodeIfPresent(Cadence.self, forKey: .cadence),
             requirements: try container.decode(Requirements.self, forKey: .requirements),
             steps: Self.waits(
                 folding: try container.decode([Step].self, forKey: .steps),
                 runningInTheBackground: try container.decode([SavedMode].self, forKey: .steps).map { $0.mode == "background" }
             ),
-            mustHappenBy: try container.decodeIfPresent(Date.self, forKey: .mustHappenBy),
             createdAt: try container.decode(Date.self, forKey: .createdAt),
             effort: try container.decodeIfPresent(Effort.self, forKey: .effort) ?? Effort()
         )
+    }
+
+    private static func schedule(from decoder: any Decoder, container: KeyedDecodingContainer<CodingKeys>) throws -> Schedule {
+        if let schedule = try container.decodeIfPresent(Schedule.self, forKey: .schedule) {
+            return schedule
+        }
+        let saved = try decoder.container(keyedBy: SavedKeys.self)
+        if try saved.decode(Kind.self, forKey: .kind) == .rest {
+            return .rest
+        }
+        switch try saved.decodeIfPresent(SavedCadence.self, forKey: .cadence) {
+        case .interval(let interval, let anchor):
+            return .repeating(Cadence(interval: interval, countedFrom: anchor))
+        case .weekdays, .timesPerWeek, nil:
+            return .once(deadline: try saved.decodeIfPresent(Date.self, forKey: .mustHappenBy))
+        }
     }
 
     /// Each background step's run and gap added to the gap of the step before it; none first or last.

@@ -1,13 +1,11 @@
 import Foundation
 import MemberwiseInit
 
-public enum Cadence: Codable, Sendable, Hashable {
-    /// Every so many days, weeks, months or years.
-    case interval(Interval, countedFrom: Anchor)
-    /// On these weekdays, every week.
-    case weekdays(Set<Locale.Weekday>)
-    /// A weekly goal: this many sessions in any week.
-    case timesPerWeek(Int)
+/// How a repeating task comes due again.
+@MemberwiseInit(.public)
+public struct Cadence: Codable, Sendable, Hashable {
+    public var interval: Interval
+    public var countedFrom: Anchor
 
     @MemberwiseInit(.public)
     public struct Interval: Codable, Sendable, Hashable {
@@ -31,7 +29,7 @@ public enum Cadence: Codable, Sendable, Hashable {
 
     /// Every so many units, counted from the last time it was done.
     public static func every(_ count: Int, _ unit: Interval.Unit) -> Cadence {
-        .interval(Interval(count: count, unit: unit), countedFrom: .lastCompletion)
+        Cadence(interval: Interval(count: count, unit: unit), countedFrom: .lastCompletion)
     }
 }
 
@@ -64,4 +62,21 @@ extension Cadence.Interval.Unit {
         case .year: 10
         }
     }
+}
+
+/// A target number of sessions in each period, on the days the task allows.
+@MemberwiseInit(.public)
+public struct Goal: Codable, Sendable, Hashable {
+    public var target: Int
+    public var period: Cadence.Interval.Unit
+}
+
+/// How a task comes due. One value, so a goal cannot hold a deadline or a repeating task a deadline.
+public enum Schedule: Codable, Sendable, Hashable {
+    /// Due once, by the deadline when it has one.
+    case once(deadline: Date?)
+    case repeating(Cadence)
+    case goal(Goal)
+    /// A nap Tony proposed and the user added: done, it counts as sleep.
+    case rest
 }

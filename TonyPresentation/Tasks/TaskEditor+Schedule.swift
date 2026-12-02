@@ -26,7 +26,7 @@ extension TaskEditor {
         )
 
         return RepeatsDataModel(
-            menu: MenuRowDataModel(picker, value: repeatsValue(state.task.cadence, context: context), accessibilityIdentifier: "repeats"),
+            menu: MenuRowDataModel(picker, value: repeatsValue(state, context: context), accessibilityIdentifier: "repeats"),
             target: state.repeats == .timesAWeek
                 ? StepperDataModel(
                     title: localized("Target", locale),
@@ -49,8 +49,8 @@ extension TaskEditor {
             (.month, localized("Monthly", locale)),
             (.year, localized("Yearly", locale)),
         ]
-        let selectedWeekdays: Set<Locale.Weekday> = if case .weekdays(let days) = state.task.cadence { days } else { [] }
-        let unit = state.task.cadence?.interval?.unit ?? .week
+        let selectedWeekdays = state.task.requirements.weekdays
+        let unit = selectedWeekdays.isEmpty ? state.task.cadence?.interval.unit ?? .week : .week
         let weekdays: [LabelToggleDataModel] =
             unit == .week
             ? context.calendar.orderedWeekdays(locale: locale).map { day in
@@ -74,32 +74,33 @@ extension TaskEditor {
                     onSelect: TonyUIModels.Action(id: "customUnitChanged") { id in Cadence.Interval.Unit(rawValue: id).map { edit(.customUnitChanged($0)) } }
                 )
             ),
-            count: state.task.cadence?.interval.map { interval in
+            count: selectedWeekdays.isEmpty ? (state.task.cadence?.interval).map { interval in
                 StepperDataModel(
                     title: interval.text(locale: locale),
                     value: interval.count,
                     range: 1...interval.unit.maximumCount,
                     onChange: TonyUIModels.Action(id: "intervalCountChanged") { edit(.intervalCountChanged($0)) }
                 )
-            },
+            } : nil,
             weekdays: weekdays
         )
     }
 
-    private static func repeatsValue(_ cadence: Cadence?, context: PresentationContext) -> String {
+    private static func repeatsValue(_ state: State, context: PresentationContext) -> String {
         let locale = context.locale
-        switch cadence {
-        case nil:
+        let weekdays = state.task.requirements.weekdays
+        switch state.task.schedule {
+        case .once, .rest:
             return localized("Never", locale)
-        case .interval(let interval, _):
-            return interval.text(locale: locale)
-        case .weekdays(let weekdays) where weekdays == TaskEditor.workweek:
+        case .repeating where !weekdays.isEmpty && weekdays == TaskEditor.workweek:
             return localized("Weekdays", locale)
-        case .weekdays(let weekdays):
+        case .repeating where !weekdays.isEmpty:
             let names = context.calendar.orderedWeekdays(locale: locale).filter { weekdays.contains($0.weekday) }.map(\.name)
             return localized("Every \(names.formatted(.list(type: .and).locale(locale)))", locale)
-        case .timesPerWeek(let times):
-            return localized("\(times) times a week", locale)
+        case .repeating(let cadence):
+            return cadence.interval.text(locale: locale)
+        case .goal(let goal):
+            return localized("\(goal.target) times a week", locale)
         }
     }
 

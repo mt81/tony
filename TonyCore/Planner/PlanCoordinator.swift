@@ -175,7 +175,7 @@ public actor PlanCoordinator {
             id: UUID(),
             name: name,
             icon: "bed.double",
-            kind: .rest,
+            schedule: .rest,
             rank: 0,
             steps: [Step(id: UUID(), name: name, duration: rest.interval.duration)],
             createdAt: now()

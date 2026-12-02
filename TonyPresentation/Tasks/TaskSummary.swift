@@ -19,25 +19,28 @@ struct TaskSummary: Equatable {
 
     static func cadenceText(for task: TonyTask, context: PresentationContext) -> String {
         let locale = context.locale
-        switch task.cadence {
-        case .interval(let interval, .lastCompletion):
-            let count = interval.count
-            return switch interval.unit {
+        switch task.schedule {
+        case .repeating(let cadence):
+            let weekdays = task.requirements.weekdays
+            if !weekdays.isEmpty, cadence.interval == Cadence.Interval(count: 1, unit: .day) {
+                let names = context.calendar.orderedWeekdays(locale: locale)
+                    .filter { weekdays.contains($0.weekday) }
+                    .map(\.name)
+                return localized("Every \(names.formatted(.list(type: .and).locale(locale)))", locale)
+            }
+            guard case .lastCompletion = cadence.countedFrom else {
+                return cadence.interval.text(locale: locale)
+            }
+            let count = cadence.interval.count
+            return switch cadence.interval.unit {
             case .day: localized("Every \(count) days after last time", locale)
             case .week: localized("Every \(count) weeks after last time", locale)
             case .month: localized("Every \(count) months after last time", locale)
             case .year: localized("Every \(count) years after last time", locale)
             }
-        case .interval(let interval, .schedule):
-            return interval.text(locale: locale)
-        case .weekdays(let weekdays):
-            let names = context.calendar.orderedWeekdays(locale: locale)
-                .filter { weekdays.contains($0.weekday) }
-                .map(\.name)
-            return localized("Every \(names.formatted(.list(type: .and).locale(locale)))", locale)
-        case .timesPerWeek(let times):
-            return localized("\(times) times a week", locale)
-        case nil:
+        case .goal(let goal):
+            return localized("\(goal.target) times a week", locale)
+        case .once, .rest:
             guard let deadline = task.mustHappenBy else {
                 return localized("No date", locale)
             }
@@ -53,7 +56,7 @@ struct TaskSummary: Equatable {
         context: PresentationContext
     ) -> String {
         let (now, calendar, locale) = (context.now, context.calendar, context.locale)
-        if let progress = task.weeklyQuotaProgress(completions: completions, on: now, calendar: calendar) {
+        if let progress = task.goalProgress(completions: completions, on: now, calendar: calendar) {
             let done = progress.done.formatted(.number.locale(locale))
             let target = progress.target.formatted(.number.locale(locale))
             return "\(done) / \(target)"

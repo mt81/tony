@@ -163,7 +163,7 @@ struct AppStores {
                     var editor = TaskEditor.State.newTask(id: UUID(), stepID: UUID(), now: now)
                     editor.task.name = seed["name"] ?? ""
                     if let days = seed["everyDays"].flatMap(Int.init) {
-                        editor.task.cadence = .every(days, .day)
+                        editor.task.schedule = .repeating(.every(days, .day))
                     }
                     editor.hasDeadline = seed["dueToday"] == "YES"
                     return editor.editedTask

@@ -94,19 +94,21 @@ struct FoundationModelsLanguageService: LanguageService {
         let cadence: Cadence? =
             switch output.repeats {
             case "interval": .every(output.intervalCount, unit)
-            case "weekdays": .weekdays(Self.weekdays(output.weekdays))
-            case "timesPerWeek": .timesPerWeek(output.timesPerWeek)
+            case "weekdays": .every(1, .day)
             default: nil
             }
+        let goal = output.repeats == "timesPerWeek" ? Goal(target: output.timesPerWeek, period: .week) : nil
         let requirements = Requirements(
             location: Location(rawValue: output.place),
             windows: Set(output.timesOfDay.compactMap(Window.init(rawValue:))),
+            weekdays: output.repeats == "weekdays" ? Self.weekdays(output.weekdays) : [],
             neededWeather: Set(output.needsWeather.compactMap(WeatherCondition.init(rawValue:)))
         )
         return TaskReading(
             name: output.name,
             icon: output.icon,
             cadence: cadence,
+            goal: goal,
             scheduleStart: output.countedFrom == "fixedSchedule" ? Self.day(month: output.scheduleMonth, day: output.scheduleDay) ?? DateComponents() : nil,
             requirements: requirements,
             subtasks: output.subtasks.map {

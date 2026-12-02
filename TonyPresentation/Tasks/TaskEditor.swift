@@ -71,10 +71,10 @@ public enum TaskEditor {
             countedFrom = .lastCompletion
             timesPerWeek = 3
             isCustom = false
-            switch task.cadence {
-            case .interval(_, let anchor): countedFrom = anchor
-            case .timesPerWeek(let times): timesPerWeek = times
-            case .weekdays, nil: break
+            switch task.schedule {
+            case .repeating(let cadence): countedFrom = cadence.countedFrom
+            case .goal(let goal): timesPerWeek = goal.target
+            case .once, .rest: break
             }
             isCustom = preset == .custom
         }
@@ -85,9 +85,8 @@ public enum TaskEditor {
                 id: id,
                 name: "",
                 icon: "✅",
-                kind: .recurring,
+                schedule: .repeating(.every(1, .week)),
                 rank: 0,
-                cadence: .every(1, .week),
                 steps: [Step(id: stepID, name: "", duration: 30 * 60)],
                 createdAt: now
             )
@@ -103,11 +102,7 @@ public enum TaskEditor {
         }
 
         public var isValid: Bool {
-            guard stage == .reviewing, !trimmedName.isEmpty else { return false }
-            if case .weekdays(let weekdays) = task.cadence {
-                return !weekdays.isEmpty
-            }
-            return true
+            stage == .reviewing && !trimmedName.isEmpty
         }
 
         public var stepsAreUntouched: Bool {
@@ -131,12 +126,13 @@ public enum TaskEditor {
 
         /// The choice the cadence matches; custom when it matches none.
         var preset: Repeats {
-            switch task.cadence {
-            case nil: .never
-            case .timesPerWeek: .timesAWeek
-            case .weekdays(let weekdays): weekdays == TaskEditor.workweek ? .weekdays : .custom
-            case .interval(let interval, _):
-                switch (interval.count, interval.unit) {
+            switch task.schedule {
+            case .once, .rest: .never
+            case .goal: .timesAWeek
+            case .repeating(let cadence):
+                switch (cadence.interval.count, cadence.interval.unit) {
+                case (1, .day) where !task.requirements.weekdays.isEmpty:
+                    task.requirements.weekdays == TaskEditor.workweek ? .weekdays : .custom
                 case (1, .day): .everyDay
                 case (1, .week): .everyWeek
                 case (2, .week): .everyTwoWeeks
@@ -147,12 +143,13 @@ public enum TaskEditor {
             }
         }
 
-        /// The task as the form describes it: kind and deadline folded in, unnamed steps named after the task, no wait after the last.
+        /// The task as the form describes it: deadline folded in, unnamed steps named after the task, no wait after the last.
         public var editedTask: TonyTask {
             var edited = task
             edited.name = trimmedName
-            edited.kind = TonyTask.Kind(cadence: task.cadence)
-            edited.mustHappenBy = hasDeadline ? deadline : nil
+            if case .once = task.schedule {
+                edited.schedule = .once(deadline: hasDeadline ? deadline : nil)
+            }
             for index in edited.steps.indices where edited.steps[index].name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 edited.steps[index].name = trimmedName
             }
@@ -163,7 +160,7 @@ public enum TaskEditor {
         }
 
         fileprivate mutating func setInterval(_ interval: Cadence.Interval) {
-            task.cadence = .interval(interval, countedFrom: countedFrom)
+            task.schedule = .repeating(Cadence(interval: interval, countedFrom: countedFrom))
         }
     }
 
@@ -240,20 +237,19 @@ public enum TaskEditor {
             apply(repeats, to: &state)
         case .timesPerWeekChanged(let times):
             state.timesPerWeek = times
-            state.task.cadence = .timesPerWeek(times)
+            state.task.schedule = .goal(Goal(target: times, period: .week))
         case .customUnitChanged(let unit):
-            let count = state.task.cadence?.interval?.count ?? 1
+            let count = state.task.cadence?.interval.count ?? 1
             state.setInterval(Cadence.Interval(count: min(count, unit.maximumCount), unit: unit))
         case .intervalCountChanged(let count):
             guard let interval = state.task.cadence?.interval else { break }
             state.setInterval(Cadence.Interval(count: count, unit: interval.unit))
         case .weekdayToggled(let weekday, let isOn):
-            var weekdays: Set<Locale.Weekday> = if case .weekdays(let days) = state.task.cadence { days } else { [] }
-            weekdays.set(weekday, isOn)
-            if weekdays.isEmpty {
+            state.task.requirements.weekdays.set(weekday, isOn)
+            if state.task.requirements.weekdays.isEmpty {
                 state.setInterval(Cadence.Interval(count: 1, unit: .week))
             } else {
-                state.task.cadence = .weekdays(weekdays)
+                state.setInterval(Cadence.Interval(count: 1, unit: .day))
             }
         case .countedFromChanged(let isFixed):
             state.countedFrom = isFixed ? .schedule(from: state.today) : .lastCompletion
@@ -328,14 +324,16 @@ public enum TaskEditor {
     private static func apply(_ repeats: Repeats, to state: inout State) {
         state.isCustom = repeats == .custom
         switch repeats {
-        case .never: state.task.cadence = nil
+        case .never: state.task.schedule = .once(deadline: nil)
         case .everyDay: state.setInterval(Cadence.Interval(count: 1, unit: .day))
-        case .weekdays: state.task.cadence = .weekdays(workweek)
+        case .weekdays:
+            state.setInterval(Cadence.Interval(count: 1, unit: .day))
+            state.task.requirements.weekdays = workweek
         case .everyWeek: state.setInterval(Cadence.Interval(count: 1, unit: .week))
         case .everyTwoWeeks: state.setInterval(Cadence.Interval(count: 2, unit: .week))
         case .everyMonth: state.setInterval(Cadence.Interval(count: 1, unit: .month))
         case .everyYear: state.setInterval(Cadence.Interval(count: 1, unit: .year))
-        case .timesAWeek: state.task.cadence = .timesPerWeek(state.timesPerWeek)
+        case .timesAWeek: state.task.schedule = .goal(Goal(target: state.timesPerWeek, period: .week))
         case .custom:
             // Custom starts from what is there; from never or a weekly goal, it starts every 2 days.
             if state.task.cadence == nil || state.preset == .timesAWeek {
@@ -348,16 +346,16 @@ public enum TaskEditor {
     /// Sub tasks the sentence gave stand, with these ids; otherwise the catalogue is asked for the steps.
     static func fill(_ state: inout State, with draft: TaskDraft, stepIDs: [UUID]) -> [Effect] {
         state.stage = .reviewing
-        state.task.cadence = draft.cadence
+        state.task.schedule = draft.schedule
+        state.task.requirements = draft.requirements
         state.isCustom = state.preset == .custom
-        if case .interval(_, let anchor) = draft.cadence {
-            state.countedFrom = anchor
+        if let cadence = draft.cadence {
+            state.countedFrom = cadence.countedFrom
         }
-        if case .timesPerWeek(let times) = draft.cadence {
-            state.timesPerWeek = times
+        if let goal = draft.goal {
+            state.timesPerWeek = goal.target
         }
         state.task.icon = draft.icon ?? state.task.icon
-        state.task.requirements = draft.requirements
         state.picksWeather = !draft.requirements.neededWeather.isEmpty
         state.readEffort = draft.effort
         state.applyReadEffort()
@@ -393,12 +391,6 @@ extension TaskEditor {
             calendar: calendar
         )
         return .sentenceRead(draft, stepIDs: draft.subtasks.map { _ in UUID() })
-    }
-}
-
-extension Cadence {
-    var interval: Interval? {
-        if case .interval(let interval, _) = self { interval } else { nil }
     }
 }
 

@@ -1,16 +1,16 @@
 import Foundation
 
-public struct WeeklyQuotaProgress: Codable, Sendable, Hashable {
+public struct GoalProgress: Codable, Sendable, Hashable {
     public var done: Int
     public var target: Int
-    /// Days left in the week, today included.
-    public var daysLeft: Int
+    /// Allowed days left in the period, today included.
+    public var allowedDaysLeft: Int
 }
 
 extension TonyTask {
     public func isDue(completions: [Completion], on day: Date, calendar: Calendar) -> Bool {
-        if case .timesPerWeek = cadence {
-            guard let progress = weeklyQuotaProgress(completions: completions, on: day, calendar: calendar) else {
+        if case .goal = schedule {
+            guard let progress = goalProgress(completions: completions, on: day, calendar: calendar) else {
                 return false
             }
             return progress.done < progress.target
@@ -34,10 +34,11 @@ extension TonyTask {
         return expm1(Double(daysOverdue) / periodInDays)
     }
 
-    public func weeklyQuotaProgress(completions: [Completion], on day: Date, calendar: Calendar) -> WeeklyQuotaProgress? {
+    public func goalProgress(completions: [Completion], on day: Date, calendar: Calendar) -> GoalProgress? {
         guard
-            case .timesPerWeek(let target) = cadence,
-            target > 0,
+            case .goal(let goal) = schedule,
+            goal.period == .week,
+            goal.target > 0,
             let week = calendar.dateInterval(of: .weekOfYear, for: day),
             let daysLeft = calendar.dateComponents([.day], from: calendar.startOfDay(for: day), to: week.end).day
         else {
@@ -45,17 +46,15 @@ extension TonyTask {
         }
         let done = doneDates(completions: completions, upTo: day, calendar: calendar)
             .count { $0 >= week.start }
-        return WeeklyQuotaProgress(done: done, target: target, daysLeft: daysLeft)
+        return GoalProgress(done: done, target: goal.target, allowedDaysLeft: daysLeft)
     }
 
     private var periodInDays: Double? {
-        switch cadence {
-        case .interval(let interval, _) where interval.count > 0:
-            Double(interval.count) * interval.unit.approximateDays
-        case .weekdays(let weekdays) where !weekdays.isEmpty:
-            7 / Double(weekdays.count)
-        case .timesPerWeek(let target) where target > 0:
-            7 / Double(target)
+        switch schedule {
+        case .repeating(let cadence) where cadence.interval.count > 0:
+            Double(cadence.interval.count) * cadence.interval.unit.approximateDays
+        case .goal(let goal) where goal.target > 0:
+            7 / Double(goal.target)
         default:
             nil
         }
@@ -68,21 +67,20 @@ extension TonyTask {
         let lastDoneDay = lastDone.map { calendar.startOfDay(for: $0) }
         let createdDay = calendar.startOfDay(for: createdAt)
 
-        switch cadence {
-        case nil:
+        switch schedule {
+        case .once, .rest:
             return lastDoneDay == nil ? createdDay : nil
-        case .interval(let interval, .lastCompletion) where interval.count > 0:
-            guard let lastDoneDay else { return createdDay }
-            return calendar.date(byAdding: interval.unit.component, value: interval.count, to: lastDoneDay)
-        case .interval(let interval, .schedule(let start)) where interval.count > 0:
-            let firstCandidate = lastDoneDay.flatMap { calendar.date(byAdding: .day, value: 1, to: $0) } ?? createdDay
-            return firstOccurrence(of: interval, from: calendar.startOfDay(for: start), onOrAfter: firstCandidate, calendar: calendar)
-        case .weekdays(let weekdays) where !weekdays.isEmpty:
-            let firstCandidate = lastDoneDay.flatMap { calendar.date(byAdding: .day, value: 1, to: $0) } ?? createdDay
-            return (0..<7)
-                .compactMap { calendar.date(byAdding: .day, value: $0, to: firstCandidate) }
-                .first { weekdays.contains(calendar.localeWeekday(of: $0)) }
-        case .timesPerWeek(let target) where target > 0:
+        case .repeating(let cadence) where cadence.interval.count > 0:
+            let interval = cadence.interval
+            switch cadence.countedFrom {
+            case .lastCompletion:
+                guard let lastDoneDay else { return createdDay }
+                return calendar.date(byAdding: interval.unit.component, value: interval.count, to: lastDoneDay)
+            case .schedule(let start):
+                let firstCandidate = lastDoneDay.flatMap { calendar.date(byAdding: .day, value: 1, to: $0) } ?? createdDay
+                return firstOccurrence(of: interval, from: calendar.startOfDay(for: start), onOrAfter: firstCandidate, calendar: calendar)
+            }
+        case .goal(let goal) where goal.target > 0:
             return calendar.date(byAdding: .day, value: 7, to: lastDoneDay ?? createdDay)
         default:
             return nil

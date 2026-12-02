@@ -54,7 +54,7 @@ extension TaskEditor {
     }
 
     private static func countedFrom(_ state: State, locale: Locale, edit: @escaping Edit) -> CountedFromDataModel? {
-        guard case .interval(_, let anchor) = state.task.cadence else { return nil }
+        guard let anchor = state.task.cadence?.countedFrom else { return nil }
         let start: Date? = if case .schedule(let start) = anchor { start } else { nil }
 
         return CountedFromDataModel(
