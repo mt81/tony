@@ -254,11 +254,24 @@ private struct Setup {
     let yesterday = try Fixtures.november(7)
 
     #expect(waiting.unchecked.map(\.id) == setup.tasks.map(\.id))
-    #expect(waiting.plan.items.isEmpty)
     #expect(planned.unchecked.isEmpty)
     // Plants counts as done yesterday, so it is not due again; the vacuum is.
     #expect(planned.plan.items.map(\.taskID) == [setup.tasks[1].id])
     #expect(planned.completions.contains { $0.taskID == setup.tasks[0].id && $0.stepID == nil && Fixtures.calendar.isDate($0.date, inSameDayAs: yesterday) })
+}
+
+@Test func whileYesterdaysListWaitsTheWeekIsPlannedAsIfItsTasksWereNotDoneAndNothingIsSaved() async throws {
+    let setup = try Setup()
+    await setup.coordinator.start()
+
+    setup.clock.set(try Fixtures.november(8, hour: 8))
+    await setup.coordinator.refresh()
+    let waiting = try await setup.current()
+
+    #expect(!waiting.unchecked.isEmpty)
+    #expect(waiting.week.days.count == 7)
+    #expect(Set(waiting.week.days.flatMap(\.plan.items).map(\.taskID)) == Set(setup.tasks.map(\.id)))
+    #expect(await setup.repository.storedPlan?.day == (try Fixtures.november(7)))
 }
 
 @Test func aNewDayWithNothingLeftFromYesterdayIsPlannedRightAway() async throws {
