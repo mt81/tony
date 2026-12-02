@@ -115,10 +115,11 @@ func aGoalIsSensibleWithinItsPeriodAndDays(goal: Goal, weekdays: Set<Locale.Week
 @Test(arguments: [
     (Goal(target: 1, period: .day), Set<Locale.Weekday>(), true),
     (Goal(target: 2, period: .day), [], false),
-    (Goal(target: 3, period: .week), [.monday, .thursday], false),
+    (Goal(target: 8, period: .week), [], false),
+    (Goal(target: 3, period: .week), [.monday, .thursday], true),
     (Goal(target: 2, period: .week), [.monday, .thursday], true),
 ] as [(Goal, Set<Locale.Weekday>, Bool)])
-func theModelsGoalIsCheckedAgainstItsDays(goal: Goal, weekdays: Set<Locale.Weekday>, isValid: Bool) {
+func theModelsGoalIsValidWhateverItsDays(goal: Goal, weekdays: Set<Locale.Weekday>, isValid: Bool) {
     let reading = TaskReading(name: "Gym", goal: goal, requirements: Requirements(weekdays: weekdays))
 
     #expect(TaskSentenceParser.isValid(reading, for: "Gym on Monday and Thursday") == isValid)
@@ -192,6 +193,17 @@ private func draft(_ sentence: String, model: TaskReading?) async throws -> Task
         cadence: nil,
         goal: Goal(target: 3, period: .week),
         requirements: Requirements(weekdays: [.monday, .wednesday, .friday])
+    ))
+}
+
+@Test func theModelsTargetIsLoweredToItsDays() async throws {
+    let reading = TaskReading(name: "Gym", goal: Goal(target: 3, period: .week), requirements: Requirements(weekdays: [.monday, .thursday]))
+
+    #expect(try await draft("Gym, three sessions, Monday Thursday only", model: reading) == TaskDraft(
+        name: "Gym",
+        cadence: nil,
+        goal: Goal(target: 2, period: .week),
+        requirements: Requirements(weekdays: [.monday, .thursday])
     ))
 }
 
