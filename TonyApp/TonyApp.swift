@@ -130,6 +130,8 @@ struct AppStores {
         let clock = ContinuousClock.now
         await coordinator.refresh()
         await notifications.reschedule()
+        // Retries what failed to register.
+        observeHealth()
         #if DEBUG
         RefreshLogFile.record(trigger: trigger, started: started, duration: (ContinuousClock.now - clock) / .seconds(1))
         #endif
