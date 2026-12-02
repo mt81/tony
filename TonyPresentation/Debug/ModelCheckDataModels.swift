@@ -24,10 +24,8 @@ public struct ModelCheckScreenDataModel {
     public var report: String?
     public var shareReport: String
     public var rows: [Row]
-    /// What the widget and the background task noted when they last tried the model.
+    /// What the widget noted when they last tried the model.
     public var extensionChecks: [String]
-    public var requestBackgroundCheck: ButtonDataModel
-    public var backgroundCheckRequest: String?
     public var onAppear: any Executable<Void>
 }
 
@@ -40,8 +38,6 @@ extension ModelCheckScreenDataModel: Equatable {
             && lhs.shareReport == rhs.shareReport
             && lhs.rows == rhs.rows
             && lhs.extensionChecks == rhs.extensionChecks
-            && lhs.requestBackgroundCheck == rhs.requestBackgroundCheck
-            && lhs.backgroundCheckRequest == rhs.backgroundCheckRequest
             && lhs.onAppear.isEqual(to: rhs.onAppear)
     }
 }

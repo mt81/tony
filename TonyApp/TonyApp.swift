@@ -13,22 +13,20 @@ struct TonyApp: App {
     @State private var stores = AppStores()
 
     var body: some Scene {
-        #if DEBUG
-        // Spike S3: can the model be used from a background task?
-        window.backgroundTask(.appRefresh(ModelExtensionCheck.backgroundTaskIdentifier)) {
-            await ModelExtensionCheck.run(from: .backgroundTask)
-        }
-        #else
-        window
-        #endif
-    }
-
-    private var window: some Scene {
         WindowGroup {
             RootView(stores: stores)
                 .tint(TonyColor.accentText)
                 .preferredColorScheme(.light)
         }
+        .backgroundTask(.appRefresh(BackgroundRefresh.identifier)) {
+            await refreshInBackground()
+        }
+    }
+
+    private func refreshInBackground() async {
+        guard let stores else { return }
+        await stores.refresh(.appRefresh)
+        await BackgroundRefresh.submit(after: stores.now())
     }
 }
 
@@ -57,13 +55,14 @@ struct AppStores {
         let calendarSource = EventKitCalendarSource()
         let languageService = FoundationModelsLanguageService()
         let healthStore = HKHealthStore()
+        let healthSource = HealthKitSource(store: healthStore)
 
         self.now = now
         coordinator = PlanCoordinator(
             repository: repository,
             calendarSource: calendarSource,
             weatherSource: MetNorwayWeatherSource(calendar: .current),
-            healthSource: HealthKitSource(store: healthStore),
+            healthSource: healthSource,
             calendar: .current,
             now: now
         )
@@ -107,6 +106,20 @@ struct AppStores {
             state: CalendarDebugFeature.State(),
             environment: CalendarDebugFeature.Environment(permissions: permissions, repository: repository, coordinator: coordinator)
         )
+        #endif
+        Task { [self] in
+            await healthSource.observeNewData { await refresh(.health) }
+        }
+    }
+
+    /// Plans again, from the calendar, Health and weather, and schedules the notifications of the new plan.
+    func refresh(_ trigger: RefreshTrigger) async {
+        let started = Date()
+        let clock = ContinuousClock.now
+        await coordinator.refresh()
+        await notifications.reschedule()
+        #if DEBUG
+        RefreshLogFile.record(trigger: trigger, started: started, duration: (ContinuousClock.now - clock) / .seconds(1))
         #endif
     }
 

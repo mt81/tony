@@ -52,8 +52,7 @@ private func store(failing: Set<String> = []) -> Store<ModelCheckFeature> {
             languageService: ObedientService(failing: failing),
             availability: { "available" },
             system: { "iOS 27.2 · iPhone" },
-            extensionChecks: { ["Widget: has not run yet"] },
-            requestBackgroundCheck: { "requested" }
+            extensionChecks: { ["Widget: has not run yet"] }
         )
     )
 }
@@ -141,16 +140,14 @@ private func store(failing: Set<String> = []) -> Store<ModelCheckFeature> {
 }
 
 @MainActor
-@Test func theScreenShowsWhatTheExtensionsNotedAndTheBackgroundRequest() async throws {
+@Test func theScreenShowsWhatTheExtensionsNoted() async throws {
     let store = store()
 
     store.send(.appeared)
-    store.send(.backgroundCheckTapped)
     await store.waitForEffects()
     let model = store.dataModel(context: try Sample.context())
 
     #expect(model.availability == "Model: available")
     #expect(model.extensionChecks == ["Widget: has not run yet"])
-    #expect(model.backgroundCheckRequest == "requested")
     #expect(model.rows.first?.verdict == "not run")
 }

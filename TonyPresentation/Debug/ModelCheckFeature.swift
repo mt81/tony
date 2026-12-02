@@ -11,9 +11,8 @@ public enum ModelCheckFeature: Feature {
         public var cases = EvaluationCase.all
         public var availability: String?
         public var system: String?
-        /// What the widget and the background task noted, one line each.
+        /// What the widget noted, one line each.
         public var extensionChecks: [String] = []
-        public var backgroundCheckRequest: String?
         public var results: [String: EvaluationResult] = [:]
         public var isRunning = false
 
@@ -25,14 +24,11 @@ public enum ModelCheckFeature: Feature {
         case loaded(availability: String, system: String, extensionChecks: [String])
         case runTapped
         case finished(index: Int, EvaluationResult)
-        case backgroundCheckTapped
-        case backgroundCheckRequested(String)
     }
 
     public enum Effect: Sendable, Equatable {
         case load
         case run(index: Int, EvaluationCase)
-        case requestBackgroundCheck
     }
 
     @MemberwiseInit(.public)
@@ -42,8 +38,6 @@ public enum ModelCheckFeature: Feature {
         /// The system the report is a baseline for, such as "iOS 27.2 (26B123)".
         public var system: @Sendable () async -> String
         public var extensionChecks: @Sendable () async -> [String]
-        /// Asks iOS to run the background check, and says whether iOS took the request.
-        public var requestBackgroundCheck: @Sendable () async -> String
     }
 
     public static func reduce(_ state: inout State, _ action: Action) -> [Effect] {
@@ -68,10 +62,6 @@ public enum ModelCheckFeature: Feature {
                 break
             }
             return [.run(index: next, state.cases[next])]
-        case .backgroundCheckTapped:
-            return [.requestBackgroundCheck]
-        case .backgroundCheckRequested(let result):
-            state.backgroundCheckRequest = result
         }
         return []
     }
@@ -86,8 +76,6 @@ public enum ModelCheckFeature: Feature {
             )
         case .run(let index, let evaluationCase):
             return .finished(index: index, await evaluationCase.run(with: environment.languageService))
-        case .requestBackgroundCheck:
-            return .backgroundCheckRequested(await environment.requestBackgroundCheck())
         }
     }
 
@@ -126,12 +114,6 @@ public enum ModelCheckFeature: Feature {
             shareReport: "Share the report",
             rows: rows,
             extensionChecks: state.extensionChecks,
-            requestBackgroundCheck: ButtonDataModel(
-                title: "Ask iOS for a background check",
-                accessibilityIdentifier: "requestBackgroundCheck",
-                action: TonyUIModels.Action(id: "backgroundCheckTapped", parameters: Action.backgroundCheckTapped) { action, _ in send(action) }
-            ),
-            backgroundCheckRequest: state.backgroundCheckRequest,
             onAppear: TonyUIModels.Action(id: "appeared") { _ in send(.appeared) }
         )
     }

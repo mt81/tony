@@ -3,15 +3,12 @@ import Foundation
 import FoundationModels
 import TonyCore
 
-/// Debug builds only (spike S3): tries the on-device model from wherever it is called, the widget or a background task,
+/// Debug builds only (spike S3): tries the on-device model from the widget
 /// and notes what happened in the app group for the model check screen.
 enum ModelExtensionCheck {
     enum Origin: String, CaseIterable {
         case widget = "Widget"
-        case backgroundTask = "Background task"
     }
-
-    static let backgroundTaskIdentifier = "net.matteougolini.tony.refresh"
 
     static var availability: String {
         switch SystemLanguageModel.default.availability {

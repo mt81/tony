@@ -40,6 +40,24 @@ struct HealthKitSource: HealthSource {
         ))
     }
 
+    /// Calls `onNewData` when Health gets new sleep or workouts, in the background too. iOS relaunches the app for it,
+    /// so this runs at every launch.
+    func observeNewData(_ onNewData: @escaping @Sendable () async -> Void) async {
+        for type in [HKCategoryType(.sleepAnalysis), HKObjectType.workoutType()] {
+            let query = HKObserverQuery(sampleType: type, predicate: nil) { _, completion, error in
+                guard error == nil else { return completion() }
+                // HealthKit does not mark its completion handler Sendable, but it may be called from any thread.
+                nonisolated(unsafe) let finish = completion
+                Task {
+                    await onNewData()
+                    finish()
+                }
+            }
+            store.execute(query)
+            try? await store.enableBackgroundDelivery(for: type, frequency: .hourly)
+        }
+    }
+
     private static func stage(of value: Int) -> SleepSample.Stage? {
         guard let analysis = HKCategoryValueSleepAnalysis(rawValue: value) else { return nil }
         if analysis == .inBed {

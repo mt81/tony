@@ -66,8 +66,11 @@ struct RootView: View {
             }
         }
         .onChange(of: scenePhase) {
-            if scenePhase == .active, let stores {
-                Task { await stores.today.load() }
+            guard let stores else { return }
+            switch scenePhase {
+            case .active: Task { await stores.today.load() }
+            case .background: Task { await BackgroundRefresh.submit(after: stores.now()) }
+            default: break
             }
         }
         // Midnight: a new day gets its plan, or yesterday's list.

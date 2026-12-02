@@ -30,10 +30,6 @@ public struct ModelCheckScreen: View {
                 ForEach(model.extensionChecks, id: \.self) { line in
                     Text(line).tonyText(.caption)
                 }
-                ButtonView(model.requestBackgroundCheck)
-                if let request = model.backgroundCheckRequest {
-                    Text(request).tonyText(.caption)
-                }
             }
             Section {
                 ForEach(model.rows) { row in
