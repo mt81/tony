@@ -15,7 +15,7 @@ struct FoundationModelsLanguageService: LanguageService {
         var name: String
         @Guide(description: "One emoji for the task")
         var icon: String
-        @Guide(description: "How the task repeats", .anyOf(["never", "interval", "weekdays", "timesPerWeek"]))
+        @Guide(description: "How the task repeats", .anyOf(["never", "interval"]))
         var repeats: String
         @Guide(description: "How many units between two times when it repeats interval, otherwise 0", .range(0...365))
         var intervalCount: Int
@@ -27,10 +27,12 @@ struct FoundationModelsLanguageService: LanguageService {
         var scheduleMonth: Int
         @Guide(description: "The day of the month of the first time on a fixed schedule, 0 when it does not say", .range(0...31))
         var scheduleDay: Int
-        @Guide(description: "Weekdays when it repeats weekdays, otherwise empty", .element(.anyOf(["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"])))
+        @Guide(description: "How many times it must be done in each day or week when the sentence gives a number of times, otherwise 0", .range(0...7))
+        var goalTimes: Int
+        @Guide(description: "Whether the number of times counts per day or per week", .anyOf(["day", "week"]))
+        var goalFrequency: String
+        @Guide(description: "The weekdays it can be done on, empty for any day", .element(.anyOf(["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"])))
         var weekdays: [String]
-        @Guide(description: "Times per week when it repeats timesPerWeek, otherwise 0", .range(0...7))
-        var timesPerWeek: Int
         @Guide(description: "Where it can be done", .anyOf(["anywhere", "home", "office"]))
         var place: String
         @Guide(description: "The times of day it fits, empty for any time", .element(.anyOf(["morning", "workday", "evening"])))
@@ -94,14 +96,13 @@ struct FoundationModelsLanguageService: LanguageService {
         let cadence: Cadence? =
             switch output.repeats {
             case "interval": .every(output.intervalCount, unit)
-            case "weekdays": .every(1, .day)
             default: nil
             }
-        let goal = output.repeats == "timesPerWeek" ? Goal(target: output.timesPerWeek, period: .week) : nil
+        let goal = output.goalTimes > 0 ? Goal(target: output.goalTimes, period: Goal.Period(rawValue: output.goalFrequency) ?? .week) : nil
         let requirements = Requirements(
             location: Location(rawValue: output.place),
             windows: Set(output.timesOfDay.compactMap(Window.init(rawValue:))),
-            weekdays: output.repeats == "weekdays" ? Self.weekdays(output.weekdays) : [],
+            weekdays: Self.weekdays(output.weekdays),
             neededWeather: Set(output.needsWeather.compactMap(WeatherCondition.init(rawValue:)))
         )
         return TaskReading(

@@ -15,7 +15,7 @@ public struct EvaluationCase: Sendable, Equatable, Identifiable {
     public enum Kind: Sendable, Equatable {
         /// Word this plan. The wording must pass the same check as in the app, within the latency target.
         case briefing(BriefingRequest)
-        /// Read this sentence. The name must hold the keyword, the cadence must be the expected one,
+        /// Read this sentence. The name must hold the keyword, the cadence or goal and the days must be the expected ones,
         /// and the effort must have what the sentence makes clear.
         case task(sentence: String, nameKeyword: String, expected: TaskDraft, effort: EffortReading)
         /// Read this description of a week, starting from the standard routine.
@@ -100,7 +100,7 @@ extension EvaluationCase {
                     problems.append("name has no \"\(nameKeyword)\"")
                 }
                 if (draft.cadence, draft.goal, draft.requirements.weekdays) != (expected.cadence, expected.goal, expected.requirements.weekdays) {
-                    problems.append("cadence is not \(expected.cadence.map { "\($0)" } ?? expected.goal.map { "\($0)" } ?? "none")")
+                    problems.append("schedule is not \(Self.text(of: expected))")
                 }
                 if let physical = effort.physical, draft.effort.physical != physical {
                     problems.append("physical effort is not \(physical)")
@@ -111,7 +111,7 @@ extension EvaluationCase {
                 if let feeling = effort.feeling, draft.effort.feeling != feeling {
                     problems.append("feeling is not \(feeling)")
                 }
-                let output = "\(draft.name) · \(draft.cadence.map { "\($0)" } ?? draft.goal.map { "\($0)" } ?? "no cadence") · \(draft.effort)"
+                let output = "\(draft.name) · \(Self.text(of: TaskDraft(name: "", cadence: draft.cadence, goal: draft.goal, requirements: draft.requirements))) · \(draft.effort)"
                 return EvaluationResult(output: output, duration: clock.now - start, problems: problems)
             case .routine(let description, let expected):
                 let wording = RoutineWording(routine: .standard, calendar: Self.calendar, locale: locale)
@@ -136,6 +136,13 @@ extension EvaluationCase {
 
     /// The day the task sentences are read on: Thursday 19 November 2026, 9:00 UTC.
     static let evaluationDay = Date(timeIntervalSinceReferenceDate: 816_771_600)
+
+    /// "cadence, days": what a sentence's schedule reads as.
+    private static func text(of draft: TaskDraft) -> String {
+        let schedule = draft.cadence.map { "\($0)" } ?? draft.goal.map { "\($0)" } ?? "no cadence"
+        let days = draft.requirements.weekdays.map(\.rawValue).sorted().joined(separator: " ")
+        return days.isEmpty ? schedule : "\(schedule) on \(days)"
+    }
 
     private static func text(_ routine: Routine) -> String {
         func days(_ weekdays: Set<Locale.Weekday>) -> String {

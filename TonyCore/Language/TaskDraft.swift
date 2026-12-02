@@ -70,7 +70,7 @@ public enum TaskSentenceParser {
         let rulesRepeat = byRules.cadence != nil || byRules.goal != nil
         var cadence = rulesRepeat ? byRules.cadence : reading.cadence
         var requirements = reading.requirements
-        if rulesRepeat {
+        if !byRules.requirements.weekdays.isEmpty {
             requirements.weekdays = byRules.requirements.weekdays
         }
         if let current = cadence, case .lastCompletion = current.countedFrom,
@@ -87,7 +87,7 @@ public enum TaskSentenceParser {
             name: reading.name.trimmingCharacters(in: .whitespacesAndNewlines),
             icon: emoji(reading.icon),
             cadence: cadence,
-            goal: rulesRepeat ? byRules.goal : reading.goal,
+            goal: (rulesRepeat ? byRules.goal : reading.goal)?.lowered(toFit: requirements.weekdays),
             requirements: requirements,
             subtasks: subtasks.count > 1 ? subtasks : [],
             deadline: reading.deadline.flatMap { firstDay(matching: $0, onOrAfter: today, calendar: calendar) },
@@ -95,7 +95,7 @@ public enum TaskSentenceParser {
         )
     }
 
-    /// The name must come from the sentence, and the cadence must be one the form can show.
+    /// The name must come from the sentence, and the cadence and goal must be ones the form can show. A goal's days only lower its target.
     public static func isValid(_ reading: TaskReading, for sentence: String) -> Bool {
         let name = reading.name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, sentence.range(of: name, options: [.caseInsensitive, .diacriticInsensitive]) != nil else {
