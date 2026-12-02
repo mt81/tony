@@ -1369,6 +1369,24 @@ private func item(of taskID: UUID, onDay index: Int, in setup: Setup) async thro
     #expect(try await items(of: sheets.id, onDay: wednesday, in: setup).isEmpty)
 }
 
+@Test func finishingOneStepOfATaskMovedOnALaterDayKeepsItsOtherStepsThere() async throws {
+    let setup = try Setup()
+    let sheets = try bedSheets()
+    await setup.repository.save(sheets)
+    await setup.repository.save(Completion(id: try Fixtures.identifier(800), taskID: sheets.id, date: try Fixtures.november(6, hour: 18), outcome: .done))
+    await setup.coordinator.start()
+    let before = try await items(of: sheets.id, onDay: wednesday, in: setup)
+    let six = try Fixtures.november(11, hour: 18)
+    await setup.coordinator.move(before[0], to: six)
+    let moved = try await items(of: sheets.id, onDay: wednesday, in: setup)
+
+    try await setup.coordinator.record(.done, on: moved[0])
+
+    let after = try await items(of: sheets.id, onDay: wednesday, in: setup)
+    #expect(after.map(\.stepID).contains(moved[1].stepID))
+    #expect(after.first { $0.stepID == moved[1].stepID }?.interval == moved[1].interval)
+}
+
 @Test func aTaskMovedToAnEarlierLaterDayStartsThereAndLeavesTheDayItWasOn() async throws {
     let setup = try Setup()
     let sheets = try await sheetsDoneYesterday(setup)

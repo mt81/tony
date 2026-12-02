@@ -414,12 +414,12 @@ public struct TodayViewModel {
         return zip(planned.week.days, planned.contexts).dropFirst().map { day, dayContext in
             let id = "day-\(day.date.timeIntervalSinceReferenceDate)"
             var entries: [(start: Date, entry: TimelineEntry)] = []
-            for event in planned.events where context.calendar.isDate(event.interval.start, inSameDayAs: day.date) {
+            for (index, event) in planned.events.enumerated() where context.calendar.isDate(event.interval.start, inSameDayAs: day.date) {
                 let title = wording.eventTitle(event)
                 let item = AgendaItemDataModel.event(
                     .init(title: title, time: times(of: event, context: context), colour: event.calendarColour.map(CalendarColour.init))
                 )
-                let entry = TimelineEntry(id: "\(id)-event-\(event.interval.start.timeIntervalSinceReferenceDate)-\(title)", item: item, startAfter: event.interval.end)
+                let entry = TimelineEntry(id: "\(id)-event-\(index)", item: item, startAfter: event.interval.end)
                 entries.append((event.interval.start, entry))
             }
             var seen: Set<UUID> = []

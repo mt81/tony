@@ -317,10 +317,10 @@ private struct Ahead {
     init?(context: DayContext, input: PlanInput) {
         guard let saved = input.laterDays.first(where: { input.calendar.isDate($0.day, inSameDayAs: context.interval.start) }) else { return nil }
         let busy = context.blocks.filter { $0.availability == .busy }.map(\.interval)
-        // A task done since the user put it here leaves.
+        // A task done since the user put it here leaves; finishing one of its steps doesn't.
         let pins = saved.pinned.filter { item in
             input.tasks.contains { $0.id == item.taskID }
-                && !input.completions.contains { $0.taskID == item.taskID && $0.outcome == .done && $0.date >= saved.changedAt }
+                && !input.completions.contains { $0.taskID == item.taskID && $0.stepID == nil && $0.outcome == .done && $0.date >= saved.changedAt }
         }
         func holds(_ item: DayPlan.Item) -> Bool {
             !busy.contains { $0.overlaps(item.interval) }
