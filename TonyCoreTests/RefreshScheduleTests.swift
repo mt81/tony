@@ -56,8 +56,7 @@ func theNextRunFollowsTheClockAcrossADaylightSavingChange(now: String, expected:
     #expect(next == (try parisInstant(expected)))
 }
 
-/// The spec says "the next 3:00", not whether the minute 3:00 itself already counts as past.
-@Test(.tags(.toVerify)) func atThreeOClockTheNextRunIsTwoAndAHalfHoursLater() throws {
+@Test func atThreeOClockTheNextRunIsTwoAndAHalfHoursLater() throws {
     let next = RefreshSchedule.nextRun(after: try utc(10, 3), calendar: Fixtures.calendar)
 
     #expect(next == (try utc(10, 5, 30)))
