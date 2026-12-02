@@ -1,0 +1,64 @@
+import Foundation
+import Testing
+import TonyCore
+@testable import TonyPresentation
+
+private func plannedDay(tasks: [TonyTask]) async throws -> (coordinator: PlanCoordinator, planned: PlannedDay) {
+    let clock = try Sample.november(10, hour: 6)
+    let coordinator = PlanCoordinator(
+        repository: FakeRepository(tasks: tasks),
+        calendarSource: FakeCalendarSource(events: []),
+        weatherSource: FakeWeatherSource(),
+        healthSource: FakeHealthSource(),
+        calendar: Sample.calendar,
+        configuration: try .bundled()
+    ) { clock }
+    await coordinator.start()
+    return (coordinator, try #require(await coordinator.current))
+}
+
+private func twoStepTask() throws -> TonyTask {
+    var task = try Sample.task(2, "Closet")
+    task.steps = [
+        Step(id: try Sample.identifier(201), name: "Sort", duration: 30 * 60),
+        Step(id: try Sample.identifier(202), name: "Fold", duration: 30 * 60),
+    ]
+    return task
+}
+
+/// A task with one step reads as the task; with several, as the step.
+@Test(arguments: [
+    (language: "en", morning: "Check your plan today", step: "Hey, it’s time to Sort", task: "Hey, it’s time to Plants"),
+    (language: "fr", morning: "Regarde ton plan du jour", step: "Hé, c’est le moment de Sort", task: "Hé, c’est le moment de Plants"),
+])
+func notificationsAreWordedInTheLanguageOfTheLocale(language: String, morning: String, step: String, task: String) async throws {
+    let planned = try await plannedDay(tasks: [try Sample.task(1, "Plants"), try twoStepTask()]).planned
+
+    let bodies = NotificationFeed.notifications(for: planned, calendar: Sample.calendar, locale: Locale(identifier: language)).map(\.body)
+
+    #expect(bodies.filter { $0 == morning }.count == 2)
+    #expect(bodies.contains(step))
+    #expect(bodies.contains(task))
+}
+
+@Test func theFeedHandsTheSchedulerTheWordedNotificationsOfEachPublishedPlan() async throws {
+    let (coordinator, planned) = try await plannedDay(tasks: [try Sample.task(1, "Plants"), try Sample.task(2, "Dishes")])
+    let scheduler = FakeNotificationScheduler()
+    let locale = Locale(identifier: "en")
+    let feed = NotificationFeed(coordinator: coordinator, scheduler: scheduler, calendar: Sample.calendar, locale: locale)
+
+    let following = Task { await feed.follow() }
+    await scheduler.untilReplaced(1)
+    let item = try #require(planned.plan.items.first)
+    try await coordinator.record(.done, on: item)
+    await scheduler.untilReplaced(2)
+    following.cancel()
+
+    let replacements = await scheduler.replacements
+    let expectedFirst = NotificationFeed.notifications(for: planned, calendar: Sample.calendar, locale: locale)
+    let expectedSecond = NotificationFeed.notifications(for: try #require(await coordinator.current), calendar: Sample.calendar, locale: locale)
+    #expect(!expectedFirst.isEmpty)
+    #expect(replacements[0] == expectedFirst)
+    #expect(replacements[1] == expectedSecond)
+    #expect(replacements[1] != replacements[0])
+}

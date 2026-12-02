@@ -221,17 +221,20 @@ actor FakePermissionProvider: PermissionProvider {
 }
 
 extension PermissionStore {
-    /// A permission manager whose Settings button does nothing. Health is granted unless a provider says otherwise.
+    /// A permission manager whose Settings button does nothing. Health and notifications are granted unless a provider says otherwise.
     static func fake(_ providers: FakePermissionProvider...) -> PermissionStore {
         let given = providers.isEmpty ? [FakePermissionProvider(status: .granted)] : providers
-        let health = given.contains { $0.permission == .health } ? [] : [FakePermissionProvider(.health, status: .granted)]
-        return PermissionStore(providers: given + health) {}
+        let granted = [Permission.health, .notifications]
+            .filter { permission in !given.contains { $0.permission == permission } }
+            .map { FakePermissionProvider($0, status: .granted) }
+        return PermissionStore(providers: given + granted) {}
     }
 
-    /// Waits until the permission sheet shows.
+    /// Waits until the permission sheet shows, at most 2 seconds, so a sheet that never shows fails a test instead of hanging it.
     func untilAsking() async {
-        while !state.isAsking {
-            await Task.yield()
+        let deadline = ContinuousClock.now + .seconds(2)
+        while !state.isAsking, ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(10))
         }
     }
 }
@@ -272,4 +275,21 @@ final class FakeLanguageService: LanguageService {
 extension Tag {
     /// The rule comes from what the code does where the spec is silent: Matteo verifies it before it counts as spec.
     @Tag static var toVerify: Self
+}
+
+/// Keeps the notifications it is given, as the system would, and counts the times.
+actor FakeNotificationScheduler: NotificationScheduler {
+    private(set) var replacements: [[LocalNotification]] = []
+
+    func replace(with notifications: [LocalNotification]) {
+        replacements.append(notifications)
+    }
+
+    /// Waits until the notifications have been replaced `count` times, at most 2 seconds, so a missing replacement fails a test instead of hanging it.
+    func untilReplaced(_ count: Int) async {
+        let deadline = ContinuousClock.now + .seconds(2)
+        while replacements.count < count, ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+    }
 }

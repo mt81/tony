@@ -34,12 +34,13 @@ public struct PermissionViewModel {
         switch state.permission {
         case .calendar, nil: localized("Plan around your events", context.locale)
         case .health: localized("Plan around your energy", context.locale)
+        case .notifications: localized("Get reminders", context.locale)
         }
     }
 
     static func illustration(_ state: PermissionState) -> Illustration {
         switch state.permission {
-        case .calendar, .health, nil: .tony
+        case .calendar, .health, .notifications, nil: .tony
         }
     }
 
@@ -53,6 +54,10 @@ public struct PermissionViewModel {
             localized("Tony reads when you’re busy, never what your events are about, and fits your tasks in the gaps. Nothing leaves your iPhone.", locale)
         case (.calendar, true):
             localized("Calendar access is off. Turn it on in Settings and Tony will plan around your events.", locale)
+        case (.notifications, false):
+            localized("Tony reminds you when a task is due and sums up your plan each morning. Nothing leaves your iPhone.", locale)
+        case (.notifications, true):
+            localized("Notifications are off. Turn them on in Settings and Tony will remind you when a task is due.", locale)
         }
     }
 

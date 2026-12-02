@@ -811,6 +811,23 @@
         }
       }
     },
+    "Check your plan today" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check your plan today"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regarde ton plan du jour"
+          }
+        }
+      }
+    },
     "Clear" : {
       "localizations" : {
         "en" : {
@@ -1761,6 +1778,23 @@
         }
       }
     },
+    "Get reminders" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get reminders"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recevoir des rappels"
+          }
+        }
+      }
+    },
     "Goals" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1841,6 +1875,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Intense"
+          }
+        }
+      }
+    },
+    "Hey, it’s time to %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hey, it’s time to %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hé, c’est le moment de %@"
           }
         }
       }
@@ -2555,6 +2605,23 @@
         }
       }
     },
+    "Notifications are off. Turn them on in Settings and Tony will remind you when a task is due." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications are off. Turn them on in Settings and Tony will remind you when a task is due."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les notifications sont désactivées. Active-les dans Réglages et Tony te rappellera quand une tâche est à faire."
+          }
+        }
+      }
+    },
     "Now" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3173,6 +3240,23 @@
         }
       }
     },
+    "Tony can remind you when it’s time for a task." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tony can remind you when it’s time for a task."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tony peut te rappeler quand c’est le moment d’une tâche."
+          }
+        }
+      }
+    },
     "Tony could not read that. Fill in the form below." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3306,6 +3390,23 @@
         }
       }
     },
+    "Tony reminds you when a task is due and sums up your plan each morning. Nothing leaves your iPhone." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tony reminds you when a task is due and sums up your plan each morning. Nothing leaves your iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tony te rappelle quand une tâche est à faire et résume ton plan chaque matin. Rien ne quitte ton iPhone."
+          }
+        }
+      }
+    },
     "Top matters most" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3319,6 +3420,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le haut compte le plus"
+          }
+        }
+      }
+    },
+    "Turn on notifications" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on notifications"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activer les notifications"
           }
         }
       }

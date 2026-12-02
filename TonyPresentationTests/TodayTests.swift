@@ -10,6 +10,7 @@ private struct Day {
     let clock: TestClock
     let repository: FakeRepository
     let permissions: PermissionStore
+    let coordinator: PlanCoordinator
     let store: TodayStore
 
     init(
@@ -19,6 +20,7 @@ private struct Day {
         meetings: [CalendarEvent] = [],
         calendarAccess: FakePermissionProvider = FakePermissionProvider(status: .granted),
         healthAccess: FakePermissionProvider = FakePermissionProvider(.health, status: .granted),
+        notificationsAccess: FakePermissionProvider = FakePermissionProvider(.notifications, status: .granted),
         languageService: (any LanguageService)? = nil,
         language: String = "en_GB",
         flags: FeatureFlags = FeatureFlags(showsCharge: false),
@@ -35,7 +37,8 @@ private struct Day {
             calendar: Sample.calendar,
             configuration: try configuration ?? .bundled()
         ) { clock.now }
-        let permissions = PermissionStore.fake(calendarAccess, healthAccess)
+        self.coordinator = coordinator
+        let permissions = PermissionStore.fake(calendarAccess, healthAccess, notificationsAccess)
         self.permissions = permissions
         store = TodayStore(
             coordinator: coordinator,
@@ -562,6 +565,75 @@ private func morningMeetings() throws -> [CalendarEvent] {
 
     #expect(hidden == nil)
     #expect(later == nil)
+}
+
+// MARK: Notifications question
+
+@MainActor
+@Test func theNotificationsQuestionShowsWhileNotificationsAreNotGranted() async throws {
+    let undecided = try Day(hour: 8, tasks: [], notificationsAccess: FakePermissionProvider(.notifications, status: .notDetermined))
+    let refused = try Day(hour: 8, tasks: [], notificationsAccess: FakePermissionProvider(.notifications, status: .denied))
+    let granted = try Day(hour: 8, tasks: [])
+
+    let question = try #require(await undecided.open().notifications)
+    let french = try #require(undecided.viewModel(language: "fr").notifications)
+
+    #expect(question.text == "Tony can remind you when it’s time for a task.")
+    #expect(question.answer.title == "Turn on notifications")
+    #expect(question.dismiss.title == "Dismiss")
+    #expect(french.text == "Tony peut te rappeler quand c’est le moment d’une tâche.")
+    #expect(french.answer.title == "Activer les notifications")
+    #expect(french.dismiss.title == "Ignorer")
+    #expect(await refused.open().notifications != nil)
+    #expect(await granted.open().notifications == nil)
+}
+
+@MainActor
+@Test func dismissHidesTheNotificationsQuestionUntilTomorrowEvenAfterARelaunch() async throws {
+    let day = try Day(hour: 8, tasks: [], notificationsAccess: FakePermissionProvider(.notifications, status: .notDetermined))
+    let viewModel = await day.open()
+
+    try #require(viewModel.notifications).dismiss.action.execute()
+    await day.store.settle()
+    let hidden = viewModel.notifications
+    day.clock.set(try Sample.november(10, hour: 21))
+    let relaunched = try Day(
+        hour: 21,
+        tasks: [],
+        repository: day.repository,
+        notificationsAccess: FakePermissionProvider(.notifications, status: .notDetermined)
+    )
+    let laterToday = await relaunched.open().notifications
+    relaunched.clock.set(try Sample.november(11, hour: 8))
+    let tomorrow = await relaunched.open().notifications
+
+    #expect(hidden == nil)
+    #expect(laterToday == nil)
+    #expect(tomorrow != nil)
+}
+
+@MainActor
+@Test func turnOnNotificationsAsksThroughThePermissionSheetAndSchedulesOnceGranted() async throws {
+    let notifications = FakePermissionProvider(.notifications, status: .notDetermined, answer: .granted)
+    let day = try Day(hour: 8, tasks: [], notificationsAccess: notifications)
+    let scheduler = FakeNotificationScheduler()
+    let feed = NotificationFeed(coordinator: day.coordinator, scheduler: scheduler, calendar: Sample.calendar, locale: Locale(identifier: "en_GB"))
+    let following = Task { await feed.follow() }
+    let viewModel = await day.open()
+    await day.coordinator.start()
+    await scheduler.untilReplaced(1)
+    let beforeGrant = await scheduler.replacements.count
+
+    #expect(viewModel.notifications != nil)
+    let asking = Task { await day.store.turnOnNotifications() }
+    await day.permissions.untilAsking()
+    await day.permissions.grant()
+    await asking.value
+    await scheduler.untilReplaced(beforeGrant + 1)
+    following.cancel()
+
+    #expect(await notifications.requestCount == 1)
+    #expect(viewModel.notifications == nil)
 }
 
 // MARK: Adding a task

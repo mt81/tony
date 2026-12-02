@@ -18,7 +18,7 @@ public struct TodayScreen: View {
                 TodayHeader(viewModel: viewModel)
                 TodayBriefing(viewModel: viewModel)
                 TodayModeLine(viewModel: viewModel)
-                TodayCalendar(viewModel: viewModel)
+                TodayQuestions(viewModel: viewModel)
                 TodayHealth(viewModel: viewModel)
                 TodayYesterday(viewModel: viewModel)
             }
@@ -95,12 +95,15 @@ private struct TodayModeLine: View {
     }
 }
 
-private struct TodayCalendar: View {
+private struct TodayQuestions: View {
     let viewModel: TodayViewModel
 
     var body: some View {
         if let calendar = viewModel.calendar {
             QuestionView(calendar)
+        }
+        if let notifications = viewModel.notifications {
+            QuestionView(notifications)
         }
     }
 }

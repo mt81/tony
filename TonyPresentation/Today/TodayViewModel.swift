@@ -53,6 +53,8 @@ public struct TodayViewModel {
     public var calendar: QuestionDataModel? { Self.calendar(store.state, context: context, store: store) }
     /// Offers to plan with Health until it is answered or the card is closed.
     public var health: AccessCardDataModel? { Self.health(store.state, context: context, store: store) }
+    /// Asks to turn on notifications while they are off; nil once they are on, and for the rest of a day it was dismissed.
+    public var notifications: QuestionDataModel? { Self.notifications(store.state, context: context, store: store) }
     /// Yesterday's tasks to tick; while they wait, there is no timeline.
     public var yesterday: YesterdayCardDataModel? { Self.yesterday(store.state, context: context, store: store) }
     /// Today's date, on the left of its day.
@@ -205,24 +207,57 @@ public struct TodayViewModel {
 
     static func calendar(_ state: TodayState, context: PresentationContext, store: TodayStore) -> QuestionDataModel? {
         guard let access = state.calendarAccess, access != .granted else { return nil }
-        if let dismissed = state.calendarQuestionDismissed, context.calendar.isDate(dismissed, inSameDayAs: context.now) {
-            return nil
-        }
+        guard isAsking(dismissed: state.calendarQuestionDismissed, context: context) else { return nil }
         let locale = context.locale
-        return QuestionDataModel(
+        return question(
             text: localized("Tony doesn’t see your calendar yet, so he can’t plan around your meetings.", locale),
-            answer: ButtonDataModel(
-                title: localized("Connect calendar", locale),
-                accessibilityIdentifier: "planAroundEvents",
-                action: Action(id: "plan_around_events") { _ in Task { await store.planAroundEvents() } }
-            ),
-            dismiss: ButtonDataModel(
-                title: localized("Dismiss", locale),
-                accessibilityIdentifier: "dismissCalendarQuestion",
-                action: Action(id: "dismiss_calendar_question", parameters: context.now) { now, _ in
-                    store.perform { await $0.dismissCalendarQuestion(at: now) }
-                }
-            )
+            answerTitle: localized("Connect calendar", locale),
+            answerIdentifier: "planAroundEvents",
+            answer: Action(id: "plan_around_events") { _ in Task { await store.planAroundEvents() } },
+            dismissIdentifier: "dismissCalendarQuestion",
+            dismiss: Action(id: "dismiss_calendar_question", parameters: context.now) { now, _ in
+                store.perform { await $0.dismissCalendarQuestion(at: now) }
+            },
+            locale: locale
+        )
+    }
+
+    static func notifications(_ state: TodayState, context: PresentationContext, store: TodayStore) -> QuestionDataModel? {
+        guard let access = state.notificationsAccess, access != .granted else { return nil }
+        guard isAsking(dismissed: state.notificationsQuestionDismissed, context: context) else { return nil }
+        let locale = context.locale
+        return question(
+            text: localized("Tony can remind you when it’s time for a task.", locale),
+            answerTitle: localized("Turn on notifications", locale),
+            answerIdentifier: "turnOnNotifications",
+            answer: Action(id: "turn_on_notifications") { _ in Task { await store.turnOnNotifications() } },
+            dismissIdentifier: "dismissNotificationsQuestion",
+            dismiss: Action(id: "dismiss_notifications_question", parameters: context.now) { now, _ in
+                store.perform { await $0.dismissNotificationsQuestion(at: now) }
+            },
+            locale: locale
+        )
+    }
+
+    /// A question stays hidden for the rest of the day it was dismissed.
+    private static func isAsking(dismissed: Date?, context: PresentationContext) -> Bool {
+        guard let dismissed else { return true }
+        return !context.calendar.isDate(dismissed, inSameDayAs: context.now)
+    }
+
+    private static func question(
+        text: String,
+        answerTitle: String,
+        answerIdentifier: String,
+        answer: some Executable<Void>,
+        dismissIdentifier: String,
+        dismiss: some Executable<Void>,
+        locale: Locale
+    ) -> QuestionDataModel {
+        QuestionDataModel(
+            text: text,
+            answer: ButtonDataModel(title: answerTitle, accessibilityIdentifier: answerIdentifier, action: answer),
+            dismiss: ButtonDataModel(title: localized("Dismiss", locale), accessibilityIdentifier: dismissIdentifier, action: dismiss)
         )
     }
 

@@ -4,6 +4,7 @@ import Foundation
 public enum Permission: String, Sendable, CaseIterable {
     case calendar
     case health
+    case notifications
 }
 
 /// Health never says whether reading was refused: once its prompt is answered, it counts as granted.
