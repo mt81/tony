@@ -222,21 +222,21 @@ private func laundryWithAWait() throws -> TaskEditor.State {
 // MARK: Repeats
 
 @Test(arguments: [
-    (TaskEditor.Repeats.never, nil),
-    (.everyDay, Cadence.every(1, .day)),
-    (.weekdays, .weekdays([.monday, .tuesday, .wednesday, .thursday, .friday])),
-    (.everyWeek, .every(1, .week)),
-    (.everyTwoWeeks, .every(2, .week)),
-    (.everyMonth, .every(1, .month)),
-    (.everyYear, .every(1, .year)),
-    (.timesAWeek, .timesPerWeek(3)),
-] as [(TaskEditor.Repeats, Cadence?)])
-func eachRepeatsChoiceSetsItsCadence(repeats: TaskEditor.Repeats, cadence: Cadence?) throws {
+    (TaskEditor.Repeats.never, Schedule.once(deadline: nil)),
+    (.everyDay, .repeating(.every(1, .day))),
+    (.weekdays, .repeating(.every(1, .day))),
+    (.everyWeek, .repeating(.every(1, .week))),
+    (.everyTwoWeeks, .repeating(.every(2, .week))),
+    (.everyMonth, .repeating(.every(1, .month))),
+    (.everyYear, .repeating(.every(1, .year))),
+    (.timesAWeek, .goal(Goal(target: 3, period: .week))),
+] as [(TaskEditor.Repeats, Schedule)])
+func eachRepeatsChoiceSetsItsSchedule(repeats: TaskEditor.Repeats, schedule: Schedule) throws {
     var state = try reviewing()
 
     _ = TaskEditor.reduce(&state, .repeatsChanged(repeats))
 
-    #expect(state.task.cadence == cadence)
+    #expect(state.task.schedule == schedule)
     #expect(state.repeats == repeats)
 }
 
@@ -279,7 +279,8 @@ func eachRepeatsChoiceSetsItsCadence(repeats: TaskEditor.Repeats, cadence: Caden
 
     _ = TaskEditor.reduce(&state, .weekdayToggled(.monday, isOn: true))
     _ = TaskEditor.reduce(&state, .weekdayToggled(.thursday, isOn: true))
-    #expect(state.task.cadence == .weekdays([.monday, .thursday]))
+    #expect(state.task.cadence == .every(1, .day))
+    #expect(state.task.requirements.weekdays == [.monday, .thursday])
 
     _ = TaskEditor.reduce(&state, .weekdayToggled(.monday, isOn: false))
     _ = TaskEditor.reduce(&state, .weekdayToggled(.thursday, isOn: false))
@@ -294,7 +295,7 @@ func eachRepeatsChoiceSetsItsCadence(repeats: TaskEditor.Repeats, cadence: Caden
     _ = TaskEditor.reduce(&state, .repeatsChanged(.everyDay))
     _ = TaskEditor.reduce(&state, .repeatsChanged(.timesAWeek))
 
-    #expect(state.task.cadence == .timesPerWeek(5))
+    #expect(state.task.schedule == .goal(Goal(target: 5, period: .week)))
 }
 
 // MARK: Counted from
@@ -304,11 +305,11 @@ func eachRepeatsChoiceSetsItsCadence(repeats: TaskEditor.Repeats, cadence: Caden
     _ = TaskEditor.reduce(&state, .repeatsChanged(.everyMonth))
 
     _ = TaskEditor.reduce(&state, .countedFromChanged(isFixed: true))
-    #expect(state.task.cadence == .interval(Cadence.Interval(count: 1, unit: .month), countedFrom: .schedule(from: try Sample.november(10))))
+    #expect(state.task.cadence == Cadence(interval: Cadence.Interval(count: 1, unit: .month), countedFrom: .schedule(from: try Sample.november(10))))
 
     _ = TaskEditor.reduce(&state, .scheduleStartChanged(try Sample.november(15)))
     _ = TaskEditor.reduce(&state, .repeatsChanged(.everyYear))
-    #expect(state.task.cadence == .interval(Cadence.Interval(count: 1, unit: .year), countedFrom: .schedule(from: try Sample.november(15))))
+    #expect(state.task.cadence == Cadence(interval: Cadence.Interval(count: 1, unit: .year), countedFrom: .schedule(from: try Sample.november(15))))
 
     _ = TaskEditor.reduce(&state, .countedFromChanged(isFixed: false))
     #expect(state.task.cadence == .every(1, .year))
@@ -400,8 +401,8 @@ func eachRepeatsChoiceSetsItsCadence(repeats: TaskEditor.Repeats, cadence: Caden
 
     #expect(task.name == "Plants")
     #expect(task.kind == .goal)
-    #expect(task.cadence == .timesPerWeek(3))
-    #expect(task.mustHappenBy == deadline)
+    #expect(task.schedule == .goal(Goal(target: 3, period: .week)))
+    #expect(task.mustHappenBy == nil)
     #expect(task.steps.map(\.name) == ["Plants"])
 }
 

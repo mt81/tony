@@ -334,7 +334,7 @@ private func morningMeetings() throws -> [CalendarEvent] {
 
 @MainActor
 @Test func aTaskWithADeadlineCannotBeRefused() async throws {
-    let passport = try Sample.task(1, "Passport", kind: .oneTime, cadence: nil, mustHappenBy: try Sample.november(12))
+    let passport = try Sample.task(1, "Passport", cadence: nil, mustHappenBy: try Sample.november(12))
     let day = try Day(hour: 8, tasks: [passport])
 
     let viewModel = await day.open()
@@ -394,7 +394,7 @@ private func morningMeetings() throws -> [CalendarEvent] {
 @MainActor
 @Test func aWordingThatNamesATimeOrATaskOutsideThePlanIsNotShown() async throws {
     let plants = try Sample.task(1, "Plants")
-    let gym = try Sample.task(2, "Gym", kind: .goal, cadence: .timesPerWeek(1))
+    let gym = try Sample.task(2, "Gym", cadence: nil, goal: Goal(target: 1, period: .week))
     let wrongTime = try Day(hour: 8, tasks: [plants], languageService: FakeLanguageService(briefing: "Water the plants at 9:15."))
     let wrongTask = try Day(hour: 8, tasks: [plants, gym], languageService: FakeLanguageService(briefing: "Plants first, then the gym."))
     try await wrongTask.repository.save(try Sample.done(gym, day: 9))
@@ -1436,7 +1436,7 @@ private func tired() throws -> PlannerConfiguration {
 
 /// A task of no effort due today, in the evening.
 private func taxReturn() throws -> TonyTask {
-    var task = try Sample.task(1, "Tax return", kind: .oneTime, cadence: nil, mustHappenBy: try Sample.november(10))
+    var task = try Sample.task(1, "Tax return", cadence: nil, mustHappenBy: try Sample.november(10))
     task.requirements.windows = [.evening]
     task.effort = Effort(physical: .none, mental: .none, feeling: .neutral)
     return task
@@ -1661,7 +1661,7 @@ private func time(_ date: Date, language: String = "en_GB") -> String {
 
 @MainActor
 @Test func aLaterDayTaskWithADeadlineOffersNoNotThatDay() async throws {
-    let passport = try Sample.task(1, "Passport", kind: .oneTime, cadence: nil, mustHappenBy: try Sample.november(14))
+    let passport = try Sample.task(1, "Passport", cadence: nil, mustHappenBy: try Sample.november(14))
     let day = try Day(hour: 8, tasks: [passport])
     let viewModel = await day.open()
     let item = try #require(try day.items().first { $0.taskID == passport.id })

@@ -28,19 +28,21 @@ enum Sample {
     static func task(
         _ number: Int,
         _ name: String,
-        kind: TonyTask.Kind = .recurring,
         cadence: Cadence? = .every(5, .day),
+        goal: Goal? = nil,
+        requirements: Requirements = Requirements(),
         mustHappenBy: Date? = nil
     ) throws -> TonyTask {
-        TonyTask(
+        let schedule: Schedule =
+            if let goal { .goal(goal) } else if let cadence { .repeating(cadence) } else { .once(deadline: mustHappenBy) }
+        return TonyTask(
             id: try identifier(number),
             name: name,
             icon: "⭐️",
-            kind: kind,
+            schedule: schedule,
             rank: number,
-            cadence: cadence,
+            requirements: requirements,
             steps: [Step(id: try identifier(number * 100), name: name, duration: 30 * 60)],
-            mustHappenBy: mustHappenBy,
             createdAt: try november(1)
         )
     }

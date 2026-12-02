@@ -8,7 +8,7 @@ private func loadedState() throws -> TasksFeature.State {
     var state = TasksFeature.State()
     let tasks = [
         try Sample.task(1, "Laundry"),
-        try Sample.task(2, "Gym", kind: .goal, cadence: .timesPerWeek(4)),
+        try Sample.task(2, "Gym", cadence: nil, goal: Goal(target: 4, period: .week)),
         try Sample.task(3, "Plants"),
         try Sample.task(4, "Vacuum"),
     ]
@@ -108,7 +108,7 @@ private func dataModel(_ state: TasksFeature.State, language: String = "en") thr
 @Test func rowsSayWhenTheTaskIsDueInTheUsersLanguage() throws {
     var state = TasksFeature.State()
     let plants = try Sample.task(1, "Plants")
-    let trash = try Sample.task(2, "Trash", cadence: .weekdays([.tuesday]))
+    let trash = try Sample.task(2, "Trash", cadence: .every(1, .day), requirements: Requirements(weekdays: [.tuesday]))
     _ = TasksFeature.reduce(&state, .loaded(tasks: [plants, trash], completions: [try Sample.done(plants, day: 9), try Sample.done(trash, day: 10)]))
 
     let (english, _) = try dataModel(state)
@@ -123,7 +123,7 @@ private func dataModel(_ state: TasksFeature.State, language: String = "en") thr
 @MainActor
 @Test func rowsNameTheIntervalAndWhatItCountsFrom() throws {
     var state = TasksFeature.State()
-    let fixedMonthly = Cadence.interval(Cadence.Interval(count: 1, unit: .month), countedFrom: .schedule(from: try Sample.november(1)))
+    let fixedMonthly = Cadence(interval: Cadence.Interval(count: 1, unit: .month), countedFrom: .schedule(from: try Sample.november(1)))
     let tasks = [
         try Sample.task(1, "Sheets", cadence: .every(2, .week)),
         try Sample.task(2, "Kettle", cadence: .every(3, .month)),

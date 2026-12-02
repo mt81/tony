@@ -11,12 +11,10 @@ private func task(_ name: String) -> TonyTask {
         id: UUID(),
         name: name,
         icon: "star",
-        kind: .recurring,
+        schedule: .once(deadline: referenceDate.addingTimeInterval(86_400)),
         rank: 99,
-        cadence: .weekdays([.monday, .thursday]),
-        requirements: Requirements(location: .home, windows: [.evening], neededWeather: [.clear, .fair]),
+        requirements: Requirements(location: .home, windows: [.evening], weekdays: [.monday, .thursday], neededWeather: [.clear, .fair]),
         steps: [Step(id: UUID(), name: name, duration: 30 * 60)],
-        mustHappenBy: referenceDate.addingTimeInterval(86_400),
         createdAt: referenceDate
     )
 }
@@ -66,7 +64,7 @@ private func repository(with names: [String]) async throws -> (SwiftDataReposito
     let (repository, tasks) = try await repository(with: ["Laundry", "Plants"])
     var plants = tasks[1]
     plants.name = "Water the plants"
-    plants.cadence = .every(5, .day)
+    plants.schedule = .repeating(.every(5, .day))
     plants.rank = 42
 
     try await repository.save(plants)

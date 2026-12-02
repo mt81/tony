@@ -7,14 +7,18 @@ struct SentenceCase: Sendable, CustomTestStringConvertible {
     var language: String
     var name: String
     var cadence: Cadence?
+    var goal: Goal?
+    var weekdays: Set<Locale.Weekday>
 
     var testDescription: String { sentence }
 
-    init(_ sentence: String, _ language: String, _ name: String, _ cadence: Cadence?) {
+    init(_ sentence: String, _ language: String, _ name: String, _ cadence: Cadence?, goal: Goal? = nil, weekdays: Set<Locale.Weekday> = []) {
         self.sentence = sentence
         self.language = language
         self.name = name
         self.cadence = cadence
+        self.goal = goal
+        self.weekdays = weekdays
     }
 }
 
@@ -29,11 +33,11 @@ struct SentenceCase: Sendable, CustomTestStringConvertible {
     SentenceCase("Pay the rent every month", "en", "Pay the rent", .every(1, .month)),
     SentenceCase("Descale the kettle every 3 months", "en", "Descale the kettle", .every(3, .month)),
     SentenceCase("Service the boiler yearly", "en", "Service the boiler", .every(1, .year)),
-    SentenceCase("Stand-up every weekday", "en", "Stand-up", .weekdays([.monday, .tuesday, .wednesday, .thursday, .friday])),
-    SentenceCase("Take out the trash every Tuesday", "en", "Take out the trash", .weekdays([.tuesday])),
-    SentenceCase("Meal prep on Sundays and Wednesdays", "en", "Meal prep", .weekdays([.sunday, .wednesday])),
-    SentenceCase("Go to the gym 3 times a week", "en", "Go to the gym", .timesPerWeek(3)),
-    SentenceCase("Run twice a week", "en", "Run", .timesPerWeek(2)),
+    SentenceCase("Stand-up every weekday", "en", "Stand-up", .every(1, .day), weekdays: [.monday, .tuesday, .wednesday, .thursday, .friday]),
+    SentenceCase("Take out the trash every Tuesday", "en", "Take out the trash", .every(1, .day), weekdays: [.tuesday]),
+    SentenceCase("Meal prep on Sundays and Wednesdays", "en", "Meal prep", .every(1, .day), weekdays: [.sunday, .wednesday]),
+    SentenceCase("Go to the gym 3 times a week", "en", "Go to the gym", nil, goal: Goal(target: 3, period: .week)),
+    SentenceCase("Run twice a week", "en", "Run", nil, goal: Goal(target: 2, period: .week)),
     SentenceCase("Renew my passport", "en", "Renew my passport", nil),
     SentenceCase("Water the plants every 900 days", "en", "Water the plants every 900 days", nil),
     SentenceCase("Arroser les plantes tous les 5 jours", "fr", "Arroser les plantes", .every(5, .day)),
@@ -44,23 +48,28 @@ struct SentenceCase: Sendable, CustomTestStringConvertible {
     SentenceCase("Payer le loyer tous les mois", "fr", "Payer le loyer", .every(1, .month)),
     SentenceCase("Détartrer la bouilloire tous les 3 mois", "fr", "Détartrer la bouilloire", .every(3, .month)),
     SentenceCase("Réviser la chaudière chaque année", "fr", "Réviser la chaudière", .every(1, .year)),
-    SentenceCase("Point d'équipe en semaine", "fr", "Point d'équipe", .weekdays([.monday, .tuesday, .wednesday, .thursday, .friday])),
-    SentenceCase("Sortir les poubelles chaque mardi", "fr", "Sortir les poubelles", .weekdays([.tuesday])),
-    SentenceCase("Préparer les repas le dimanche et le mercredi", "fr", "Préparer les repas", .weekdays([.sunday, .wednesday])),
-    SentenceCase("Aller à la salle de sport 3 fois par semaine", "fr", "Aller à la salle de sport", .timesPerWeek(3)),
-    SentenceCase("Courir deux fois par semaine", "fr", "Courir", .timesPerWeek(2)),
+    SentenceCase("Point d'équipe en semaine", "fr", "Point d'équipe", .every(1, .day), weekdays: [.monday, .tuesday, .wednesday, .thursday, .friday]),
+    SentenceCase("Sortir les poubelles chaque mardi", "fr", "Sortir les poubelles", .every(1, .day), weekdays: [.tuesday]),
+    SentenceCase("Préparer les repas le dimanche et le mercredi", "fr", "Préparer les repas", .every(1, .day), weekdays: [.sunday, .wednesday]),
+    SentenceCase("Aller à la salle de sport 3 fois par semaine", "fr", "Aller à la salle de sport", nil, goal: Goal(target: 3, period: .week)),
+    SentenceCase("Courir deux fois par semaine", "fr", "Courir", nil, goal: Goal(target: 2, period: .week)),
     SentenceCase("Renouveler mon passeport", "fr", "Renouveler mon passeport", nil),
 ])
 func theRulesReadTheCadenceAndLeaveTheName(_ sentenceCase: SentenceCase) {
     let draft = CadenceRules.draft(from: sentenceCase.sentence, locale: Locale(identifier: sentenceCase.language))
 
-    #expect(draft == TaskDraft(name: sentenceCase.name, cadence: sentenceCase.cadence))
+    #expect(draft == TaskDraft(
+        name: sentenceCase.name,
+        cadence: sentenceCase.cadence,
+        goal: sentenceCase.goal,
+        requirements: Requirements(weekdays: sentenceCase.weekdays)
+    ))
 }
 
 @Test func theKindFollowsTheCadence() {
-    #expect(TaskDraft(name: "Gym", cadence: .timesPerWeek(3)).kind == .goal)
+    #expect(TaskDraft(name: "Gym", cadence: nil, goal: Goal(target: 3, period: .week)).kind == .goal)
     #expect(TaskDraft(name: "Plants", cadence: .every(5, .day)).kind == .recurring)
-    #expect(TaskDraft(name: "Trash", cadence: .weekdays([.tuesday])).kind == .recurring)
+    #expect(TaskDraft(name: "Trash", cadence: .every(1, .day), requirements: Requirements(weekdays: [.tuesday])).kind == .recurring)
     #expect(TaskDraft(name: "Passport", cadence: nil).kind == .oneTime)
 }
 
@@ -99,7 +108,7 @@ private func draft(_ sentence: String, model: TaskReading?) async throws -> Task
     let reading = TaskReading(
         name: "Water the plants",
         icon: "🪴",
-        cadence: .timesPerWeek(5),
+        goal: Goal(target: 5, period: .week),
         requirements: Requirements(location: .home, windows: [.morning], neededWeather: [.clear]),
         effort: EffortReading(physical: .light, feeling: .enjoyable)
     )
@@ -123,19 +132,13 @@ private func draft(_ sentence: String, model: TaskReading?) async throws -> Task
     let reading = TaskReading(name: "Pay the rent", cadence: .every(1, .month), scheduleStart: DateComponents(day: 1))
     let firstOfDecember = try Fixtures.november(31)
 
-    #expect(try await draft("Pay the rent on the 1st, every month", model: reading).cadence == .interval(
-        Cadence.Interval(count: 1, unit: .month),
-        countedFrom: .schedule(from: firstOfDecember)
-    ))
+    #expect(try await draft("Pay the rent on the 1st, every month", model: reading).cadence == Cadence(interval: Cadence.Interval(count: 1, unit: .month), countedFrom: .schedule(from: firstOfDecember)))
 }
 
 @Test func aFixedScheduleWithoutADayStartsToday() async throws {
     let reading = TaskReading(name: "Vacuum", cadence: .every(2, .week), scheduleStart: DateComponents())
 
-    #expect(try await draft("Vacuum every 2 weeks on a fixed schedule", model: reading).cadence == .interval(
-        Cadence.Interval(count: 2, unit: .week),
-        countedFrom: .schedule(from: try Fixtures.november(19))
-    ))
+    #expect(try await draft("Vacuum every 2 weeks on a fixed schedule", model: reading).cadence == Cadence(interval: Cadence.Interval(count: 2, unit: .week), countedFrom: .schedule(from: try Fixtures.november(19))))
 }
 
 @Test func theDeadlineIsTheNextDayWithThatDate() async throws {
@@ -182,8 +185,7 @@ func theIconIsOneEmoji(icon: String) async throws {
     TaskReading(name: "Feed the cat", cadence: .every(3, .day)),
     TaskReading(name: "", cadence: .every(3, .day)),
     TaskReading(name: "Water the plants", cadence: .every(0, .day)),
-    TaskReading(name: "Water the plants", cadence: .timesPerWeek(9)),
-    TaskReading(name: "Water the plants", cadence: .weekdays([])),
+    TaskReading(name: "Water the plants", goal: Goal(target: 9, period: .week)),
 ])
 func anAnswerThatInventsANameOrAnImpossibleCadenceIsDropped(fromModel: TaskReading) async throws {
     let sentence = "Water the plants every couple of days or so"

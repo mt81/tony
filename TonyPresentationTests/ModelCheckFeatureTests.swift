@@ -27,8 +27,8 @@ private struct ObedientService: LanguageService {
     }
 
     func taskReading(instructions: String, sentence: String) async throws -> TaskReading {
-        guard case .task(_, _, let cadence, let effort) = try evaluationCase(input: sentence).kind else { return TaskReading(name: "") }
-        return TaskReading(name: sentence, cadence: cadence, effort: effort)
+        guard case .task(_, _, let expected, let effort) = try evaluationCase(input: sentence).kind else { return TaskReading(name: "") }
+        return TaskReading(name: sentence, cadence: expected.cadence, goal: expected.goal, requirements: expected.requirements, effort: effort)
     }
 
     func routine(instructions: String, description: String) async throws -> Routine {
@@ -88,7 +88,7 @@ private func store(failing: Set<String> = []) -> Store<ModelCheckFeature> {
 @Test func aBriefingIsCheckedLikeInTheApp() async throws {
     struct Inventing: LanguageService {
         func briefing(instructions: String, plan: String) async throws -> String { "Water the plants at 9:15, then vacuum." }
-        func taskReading(instructions: String, sentence: String) async throws -> TaskReading { TaskReading(name: "Feed the cat", cadence: .timesPerWeek(2)) }
+        func taskReading(instructions: String, sentence: String) async throws -> TaskReading { TaskReading(name: "Feed the cat", goal: Goal(target: 2, period: .week)) }
         func routine(instructions: String, description: String) async throws -> Routine {
             var routine = Routine.standard
             routine.workEnd = DateComponents(hour: 6, minute: 0)
