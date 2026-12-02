@@ -24,9 +24,12 @@ struct TonyApp: App {
     }
 
     private func refreshInBackground() async {
-        // First, so the chain goes on whatever happens to this run.
-        await BackgroundRefresh.submit(after: stores?.now() ?? Date())
-        await stores?.refresh(.appRefresh)
+        guard let stores else {
+            // Nothing to refresh, but the chain goes on.
+            await BackgroundRefresh.submit(after: Date())
+            return
+        }
+        await stores.refresh(.appRefresh)
     }
 }
 
@@ -128,6 +131,8 @@ struct AppStores {
     func refresh(_ trigger: RefreshTrigger) async {
         let started = Date()
         let clock = ContinuousClock.now
+        // First, so the chain goes on whatever happens to this run; it replaces the pending request.
+        await BackgroundRefresh.submit(after: now())
         await coordinator.refresh()
         await notifications.reschedule()
         // Retries what failed to register.
