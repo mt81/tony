@@ -72,6 +72,14 @@ func theRulesReadTheCadenceAndLeaveTheName(_ sentenceCase: SentenceCase) {
     SentenceCase("Gym 3 times a week on Monday, Wednesday and Friday", "en", "Gym", nil, goal: Goal(target: 3, period: .week), weekdays: [.monday, .wednesday, .friday]),
     SentenceCase("Run twice a week on weekdays", "en", "Run", nil, goal: Goal(target: 2, period: .week), weekdays: [.monday, .tuesday, .wednesday, .thursday, .friday]),
     SentenceCase("Yoga on Tuesdays and Thursdays once a week", "en", "Yoga", nil, goal: Goal(target: 1, period: .week), weekdays: [.tuesday, .thursday]),
+    SentenceCase("Run 3 times a week on Monday and Tuesday", "en", "Run", nil, goal: Goal(target: 2, period: .week), weekdays: [.monday, .tuesday]),
+    SentenceCase("Run twice a week on Monday", "en", "Run", nil, goal: Goal(target: 1, period: .week), weekdays: [.monday]),
+    SentenceCase("Read once a day", "en", "Read", nil, goal: Goal(target: 1, period: .day)),
+    SentenceCase("Read once a day on Monday and Friday", "en", "Read", nil, goal: Goal(target: 1, period: .day), weekdays: [.monday, .friday]),
+    SentenceCase("Stretch every day", "en", "Stretch", .every(1, .day)),
+    SentenceCase("Courir 3 fois par semaine le lundi et le mardi", "fr", "Courir", nil, goal: Goal(target: 2, period: .week), weekdays: [.monday, .tuesday]),
+    SentenceCase("Lire une fois par jour", "fr", "Lire", nil, goal: Goal(target: 1, period: .day)),
+    SentenceCase("Étirements tous les jours", "fr", "Étirements", .every(1, .day)),
     SentenceCase("Balayer toutes les 2 semaines le samedi", "fr", "Balayer", .every(2, .week), weekdays: [.saturday]),
     SentenceCase("Salle de sport 3 fois par semaine le lundi, le mercredi et le vendredi", "fr", "Salle de sport", nil, goal: Goal(target: 3, period: .week), weekdays: [.monday, .wednesday, .friday]),
     SentenceCase("Courir deux fois par semaine en semaine", "fr", "Courir", nil, goal: Goal(target: 2, period: .week), weekdays: [.monday, .tuesday, .wednesday, .thursday, .friday]),
@@ -180,6 +188,23 @@ private func draft(_ sentence: String, model: TaskReading?) async throws -> Task
     )
 
     #expect(try await draft("Gym, three sessions, Monday Wednesday Friday only", model: reading) == TaskDraft(
+        name: "Gym",
+        cadence: nil,
+        goal: Goal(target: 3, period: .week),
+        requirements: Requirements(weekdays: [.monday, .wednesday, .friday])
+    ))
+}
+
+@Test func theModelsDaysAreUsedWhenTheRulesReadTheRepeatButNoDays() async throws {
+    let repeating = TaskReading(name: "Vacuum", cadence: .every(2, .week), requirements: Requirements(weekdays: [.saturday]))
+    let goal = TaskReading(name: "Gym", goal: Goal(target: 3, period: .week), requirements: Requirements(weekdays: [.monday, .wednesday, .friday]))
+
+    #expect(try await draft("Vacuum every 2 weeks, Saturdays work best", model: repeating) == TaskDraft(
+        name: "Vacuum",
+        cadence: .every(2, .week),
+        requirements: Requirements(weekdays: [.saturday])
+    ))
+    #expect(try await draft("Gym 3 times a week, Mondays, Wednesdays and Fridays work best", model: goal) == TaskDraft(
         name: "Gym",
         cadence: nil,
         goal: Goal(target: 3, period: .week),

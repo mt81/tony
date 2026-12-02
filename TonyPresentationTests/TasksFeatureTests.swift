@@ -120,49 +120,59 @@ private func dataModel(_ state: TasksFeature.State, language: String = "en") thr
     #expect(french.sections[0].rows.map(\.status.title) == ["Dans 4 jours", "Dans 7 jours"])
 }
 
-@MainActor
-@Test(arguments: [
-    ("en", "Every 2 weeks after last time · ", "Saturday"),
-    ("fr", "Toutes les 2 semaines après la dernière fois · ", "samedi"),
-])
-func aRepeatingRowJoinsItsDaysWithADot(language: String, prefix: String, day: String) throws {
-    var state = TasksFeature.State()
-    let sweep = try Sample.task(1, "Sweep", cadence: .every(2, .week), requirements: Requirements(weekdays: [.saturday]))
-    _ = TasksFeature.reduce(&state, .loaded(tasks: [sweep], completions: []))
+struct RowCase: Sendable, CustomTestStringConvertible {
+    var testDescription: String
+    var cadence: Cadence?
+    var goal: Goal?
+    var weekdays: Set<Locale.Weekday> = []
+    var deadline: Int?
+    var english: String
+    var french: String
 
-    let subtitle = try dataModel(state, language: language).0.sections[0].rows[0].subtitle
-
-    #expect(subtitle.hasPrefix(prefix))
-    #expect(subtitle.localizedCaseInsensitiveContains(day))
+    init(_ testDescription: String, cadence: Cadence? = nil, goal: Goal? = nil, weekdays: Set<Locale.Weekday> = [], deadline: Int? = nil, _ english: String, _ french: String) {
+        self.testDescription = testDescription
+        self.cadence = cadence
+        self.goal = goal
+        self.weekdays = weekdays
+        self.deadline = deadline
+        self.english = english
+        self.french = french
+    }
 }
 
 @MainActor
 @Test(arguments: [
-    ("en", "3 times a week", "Monday", "Wednesday"),
-    ("fr", "3 fois par semaine", "lundi", "mercredi"),
+    RowCase("every day, one day", cadence: .every(1, .day), weekdays: [.tuesday], "Every Tuesday", "Chaque mardi"),
+    RowCase("every day, two days", cadence: .every(1, .day), weekdays: [.monday, .wednesday], "Every Monday and Wednesday", "Chaque lundi et mercredi"),
+    RowCase("every day, Monday to Friday", cadence: .every(1, .day), weekdays: [.monday, .tuesday, .wednesday, .thursday, .friday], "Every Monday, Tuesday, Wednesday, Thursday, and Friday", "Chaque lundi, mardi, mercredi, jeudi et vendredi"),
+    RowCase("an interval and a day", cadence: .every(2, .week), weekdays: [.saturday], "Every 2 weeks after last time · Sat", "Toutes les 2 semaines après la dernière fois · sam."),
+    RowCase("an interval and no days", cadence: .every(5, .day), "Every 5 days after last time", "Tous les 5 jours après la dernière fois"),
+    RowCase("a weekly goal", goal: Goal(target: 3, period: .week), "3 times a week", "3 fois par semaine"),
+    RowCase("a weekly goal and days", goal: Goal(target: 3, period: .week), weekdays: [.monday, .wednesday, .friday], "3 times a week · Mon, Wed, Fri", "3 fois par semaine · lun., mer., ven."),
+    RowCase("a daily goal", goal: Goal(target: 1, period: .day), "Once a day", "Une fois par jour"),
+    RowCase("a daily goal and days", goal: Goal(target: 1, period: .day), weekdays: [.monday, .wednesday], "Once a day · Mon, Wed", "Une fois par jour · lun., mer."),
+    RowCase("one-time, no date", "No date", "Sans date"),
+    RowCase("one-time, a day", weekdays: [.saturday], "No date · Sat", "Sans date · sam."),
+    RowCase("one-time, a deadline", deadline: 20, "By Friday, November 20", "D’ici vendredi 20 novembre"),
+    RowCase("one-time, a deadline and a day", weekdays: [.saturday], deadline: 20, "By Friday, November 20 · Sat", "D’ici vendredi 20 novembre · sam."),
 ])
-func aGoalRowShowsItsTargetAndOnlyItsAllowedDays(language: String, text: String, first: String, second: String) throws {
+func theRowTextJoinsTheScheduleAndTheDays(rowCase: RowCase) throws {
+    let task = try Sample.task(
+        1,
+        "Task",
+        cadence: rowCase.cadence,
+        goal: rowCase.goal,
+        requirements: Requirements(weekdays: rowCase.weekdays),
+        mustHappenBy: try rowCase.deadline.map { try Sample.november($0) }
+    )
     var state = TasksFeature.State()
-    let everyDay = try Sample.task(1, "Gym", cadence: nil, goal: Goal(target: 3, period: .week))
-    let someDays = try Sample.task(2, "Run", cadence: nil, goal: Goal(target: 3, period: .week), requirements: Requirements(weekdays: [.monday, .wednesday, .friday]))
-    _ = TasksFeature.reduce(&state, .loaded(tasks: [everyDay, someDays], completions: []))
+    _ = TasksFeature.reduce(&state, .loaded(tasks: [task], completions: []))
 
-    let rows = try dataModel(state, language: language).0.sections[0].rows
+    let english = try dataModel(state).0.sections[0].rows[0].subtitle
+    let french = try dataModel(state, language: "fr").0.sections[0].rows[0].subtitle
 
-    #expect(rows[0].subtitle == text)
-    #expect(rows[1].subtitle.hasPrefix(text + " · "))
-    #expect(rows[1].subtitle.localizedCaseInsensitiveContains(first) && rows[1].subtitle.localizedCaseInsensitiveContains(second))
-}
-
-@MainActor
-@Test func aOneTimeRowJoinsItsDaysToo() throws {
-    var state = TasksFeature.State()
-    let call = try Sample.task(1, "Call", cadence: nil, requirements: Requirements(weekdays: [.saturday]))
-    _ = TasksFeature.reduce(&state, .loaded(tasks: [call], completions: []))
-
-    let subtitle = try dataModel(state).0.sections[0].rows[0].subtitle
-
-    #expect(subtitle.hasPrefix("No date · ") && subtitle.contains("Saturday"))
+    #expect(english == rowCase.english)
+    #expect(french == rowCase.french)
 }
 
 @MainActor
@@ -444,7 +454,7 @@ private func compose(_ sentence: String, language: String = "en", languageServic
     #expect(trash.days.chips.filter(\.isOn).map(\.title) == ["Tuesday"])
     #expect(gym.repeats == nil)
     #expect(gym.type.value == "Goal")
-    #expect(gym.goal?.target.valueText == "3 a week")
+    #expect(gym.goal?.target.valueText == "3")
     #expect(gymStore.state.editor?.editedTask.kind == .goal)
     #expect(passport.repeats?.menu.value == "Never")
     #expect(passportStore.state.editor?.editedTask.kind == .oneTime)
@@ -454,8 +464,8 @@ private func compose(_ sentence: String, language: String = "en", languageServic
 
 @MainActor
 @Test(arguments: [
-    ("en", "Gym 3 times a week on Monday, Wednesday and Friday", "Goal", "3 a week", ["Monday", "Wednesday", "Friday"]),
-    ("fr", "Salle de sport 3 fois par semaine le lundi, le mercredi et le vendredi", "Objectif", "3 par semaine", ["Lundi", "Mercredi", "Vendredi"]),
+    ("en", "Gym 3 times a week on Monday, Wednesday and Friday", "Goal", "3", ["Monday", "Wednesday", "Friday"]),
+    ("fr", "Salle de sport 3 fois par semaine le lundi, le mercredi et le vendredi", "Objectif", "3", ["Lundi", "Mercredi", "Vendredi"]),
 ])
 func aSentenceCanGiveAGoalAndItsDays(language: String, sentence: String, type: String, target: String, days: [String]) async throws {
     let (store, form) = try await compose(sentence, language: language)

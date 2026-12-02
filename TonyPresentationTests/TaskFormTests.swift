@@ -79,8 +79,8 @@ func aGoalShowsGoalAsItsType(language: String, value: String) throws {
 
 @MainActor
 @Test(arguments: [
-    ("en", "Target", "3 a week"),
-    ("fr", "Cible", "3 par semaine"),
+    ("en", "Target", "3"),
+    ("fr", "Cible", "3"),
 ])
 func aGoalShowsATargetRowWithItsValue(language: String, title: String, value: String) throws {
     let state = try existing([.typeChanged(.goal), .targetChanged(3)])

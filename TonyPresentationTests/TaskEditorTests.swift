@@ -385,6 +385,25 @@ func everyDayWithDaysIsNeverCustom(weekdays: Set<Locale.Weekday>, repeats: TaskE
     #expect(state.editedTask.mustHappenBy == deadline)
 }
 
+@Test func aNewGoalIsWeeklyWithATargetOfOne() throws {
+    var state = try reviewing()
+
+    _ = TaskEditor.reduce(&state, .typeChanged(.goal))
+
+    #expect(state.task.schedule == .goal(Goal(target: 1, period: .week)))
+}
+
+@Test func backToWeeklyRestoresTheWeeklyTarget() throws {
+    var state = try reviewing()
+    _ = TaskEditor.reduce(&state, .typeChanged(.goal))
+    _ = TaskEditor.reduce(&state, .targetChanged(5))
+
+    _ = TaskEditor.reduce(&state, .periodChanged(.day))
+    _ = TaskEditor.reduce(&state, .periodChanged(.week))
+
+    #expect(state.task.schedule == .goal(Goal(target: 5, period: .week)))
+}
+
 @Test func theGoalIsKeptWhileTheTypeIsTried() throws {
     var state = try reviewing()
     _ = TaskEditor.reduce(&state, .typeChanged(.goal))
@@ -582,6 +601,7 @@ func theWeeklyTargetStaysWithinTheAllowedDays(requested: Int, turnedOff: [Locale
 
     #expect(task.name == "Plants")
     #expect(task.kind == .goal)
+    #expect(task.schedule == .goal(Goal(target: 1, period: .week)))
     #expect(task.mustHappenBy == nil)
     #expect(task.steps.map(\.name) == ["Plants"])
 }

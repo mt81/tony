@@ -182,6 +182,7 @@ struct ProgressCase: Sendable, CustomTestStringConvertible {
 private let progressCases: [ProgressCase] = [
     ProgressCase("daily, today", daily, on: 5, 0, of: 1, allowedDaysLeft: 1),
     ProgressCase("daily, done", daily, done: [5], on: 5, 1, of: 1, allowedDaysLeft: 1),
+    ProgressCase("weekly, done twice in a day, both count", Goal(target: 3, period: .week), done: [5, 5], on: 5, 2, of: 3, allowedDaysLeft: 4),
     ProgressCase("daily, a day not allowed", daily, days: [.monday], on: 5, 0, of: 1, allowedDaysLeft: 0),
 
     ProgressCase("weekly, counts this week only", Goal(target: 3, period: .week), done: [4, 9, 11, 13], on: 12, 2, of: 3, allowedDaysLeft: 4),
