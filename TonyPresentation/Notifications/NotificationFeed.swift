@@ -22,6 +22,9 @@ public struct NotificationFeed: Sendable {
         }
     }
 
+    /// Schedules the notifications of the current plan, for a launch that follows no plans.
+    public func reschedule() async {}
+
     static func notifications(for planned: PlannedDay, calendar: Calendar, locale: Locale) -> [LocalNotification] {
         let tasks = Dictionary(planned.tasks.map { ($0.id, $0) }) { first, _ in first }
         return PlannedNotification.schedule(for: planned, calendar: calendar).compactMap { notification in

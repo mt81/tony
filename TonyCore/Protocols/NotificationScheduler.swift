@@ -7,6 +7,8 @@ public struct LocalNotification: Sendable, Hashable, Identifiable {
     public var id: String
     public var date: Date
     public var body: String
+    /// The step the notification is about; nil for the morning summary.
+    public var step: DayPlan.Item? = nil
 }
 
 public protocol NotificationScheduler: Sendable {

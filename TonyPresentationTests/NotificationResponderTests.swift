@@ -1,0 +1,111 @@
+import Foundation
+import Synchronization
+import Testing
+import TonyCore
+@testable import TonyPresentation
+
+private final class ReloadCounter: Sendable {
+    private let count = Mutex(0)
+    var reloads: Int { count.withLock { $0 } }
+    func reload() { count.withLock { $0 += 1 } }
+}
+
+private struct Setup {
+    let coordinator: PlanCoordinator
+    let scheduler = FakeNotificationScheduler()
+    let reloads = ReloadCounter()
+    let responder: NotificationResponder
+
+    init(tasks: [TonyTask]) throws {
+        let clock = try Sample.november(10, hour: 6)
+        coordinator = PlanCoordinator(
+            repository: FakeRepository(tasks: tasks),
+            calendarSource: FakeCalendarSource(events: []),
+            weatherSource: FakeWeatherSource(),
+            healthSource: FakeHealthSource(),
+            calendar: Sample.calendar,
+            configuration: try .bundled()
+        ) { clock }
+        let feed = NotificationFeed(coordinator: coordinator, scheduler: scheduler, calendar: Sample.calendar, locale: Locale(identifier: "en"))
+        let counter = reloads
+        responder = NotificationResponder(coordinator: coordinator, feed: feed) { counter.reload() }
+    }
+
+    /// The first step of today's plan; starts the coordinator, which a cold launch has not done.
+    func firstItem() async throws -> DayPlan.Item {
+        await coordinator.start()
+        return try #require(await coordinator.current?.plan.items.first)
+    }
+
+    func items() async throws -> [DayPlan.Item] {
+        try #require(await coordinator.current).plan.items
+    }
+}
+
+private func tasks() throws -> [TonyTask] {
+    [try Sample.task(1, "Plants"), try Sample.task(2, "Dishes")]
+}
+
+@Test func doingItNowRecordsTheStepDoneAndThePlanDropsIt() async throws {
+    let setup = try Setup(tasks: try tasks())
+    let item = try await setup.firstItem()
+
+    await setup.responder.respond(to: .doingItNow, stepID: item.stepID)
+
+    #expect(try await !setup.items().contains { $0.stepID == item.stepID })
+}
+
+@Test func remindMeLaterMovesTheStepLater() async throws {
+    let setup = try Setup(tasks: try tasks())
+    let item = try await setup.firstItem()
+
+    await setup.responder.respond(to: .remindMeLater, stepID: item.stepID)
+
+    let moved = try await setup.items().first { $0.taskID == item.taskID }
+    #expect(moved != nil)
+    #expect(moved?.interval.start != item.interval.start)
+}
+
+@Test func notTodayTakesTheTaskOutOfToday() async throws {
+    let setup = try Setup(tasks: try tasks())
+    let item = try await setup.firstItem()
+
+    await setup.responder.respond(to: .notToday, stepID: item.stepID)
+
+    #expect(try await !setup.items().contains { $0.taskID == item.taskID })
+}
+
+@Test(arguments: NotificationAction.allCases)
+func eachActionReschedulesAndReloadsTheWidgetsOnce(action: NotificationAction) async throws {
+    let setup = try Setup(tasks: try tasks())
+    let item = try await setup.firstItem()
+
+    await setup.responder.respond(to: action, stepID: item.stepID)
+
+    #expect(await setup.scheduler.replacements.count == 1)
+    #expect(setup.reloads.reloads == 1)
+}
+
+@Test func aStepNoLongerInThePlanRecordsNothingButStillReschedules() async throws {
+    let setup = try Setup(tasks: try tasks())
+    _ = try await setup.firstItem()
+    let before = try await setup.items()
+
+    await setup.responder.respond(to: .doingItNow, stepID: try Sample.identifier(999))
+
+    #expect(try await setup.items() == before)
+    #expect(await setup.scheduler.replacements.count == 1)
+    #expect(setup.reloads.reloads == 1)
+}
+
+@Test func respondsFromAColdCoordinator() async throws {
+    let setup = try Setup(tasks: try tasks())
+    let warm = try Setup(tasks: try tasks())
+    let item = try await warm.firstItem()
+    #expect(await setup.coordinator.current == nil)
+
+    await setup.responder.respond(to: .doingItNow, stepID: item.stepID)
+
+    #expect(try await !setup.items().contains { $0.stepID == item.stepID })
+    #expect(await setup.scheduler.replacements.count == 1)
+}

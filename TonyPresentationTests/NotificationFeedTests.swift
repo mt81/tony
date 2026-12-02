@@ -62,3 +62,29 @@ func notificationsAreWordedInTheLanguageOfTheLocale(language: String, morning: S
     #expect(replacements[1] == expectedSecond)
     #expect(replacements[1] != replacements[0])
 }
+
+@Test func aTaskNotificationCarriesItsStepAndTheMorningSummaryNone() async throws {
+    let planned = try await plannedDay(tasks: [try Sample.task(1, "Plants"), try Sample.task(2, "Dishes")]).planned
+
+    let notifications = NotificationFeed.notifications(for: planned, calendar: Sample.calendar, locale: Locale(identifier: "en"))
+
+    let items = planned.week.days.prefix(2).flatMap(\.plan.items)
+    let steps = notifications.compactMap(\.step)
+    #expect(!steps.isEmpty)
+    #expect(steps.allSatisfy { items.contains($0) })
+    #expect(notifications.filter { $0.body == "Check your plan today" }.allSatisfy { $0.step == nil })
+    #expect(notifications.filter { $0.body != "Check your plan today" }.allSatisfy { $0.step != nil })
+}
+
+@Test func rescheduleReplacesTheNotificationsWithThoseOfTheCurrentPlan() async throws {
+    let (coordinator, planned) = try await plannedDay(tasks: [try Sample.task(1, "Plants"), try Sample.task(2, "Dishes")])
+    let scheduler = FakeNotificationScheduler()
+    let locale = Locale(identifier: "en")
+    let feed = NotificationFeed(coordinator: coordinator, scheduler: scheduler, calendar: Sample.calendar, locale: locale)
+
+    await feed.reschedule()
+
+    let expected = NotificationFeed.notifications(for: planned, calendar: Sample.calendar, locale: locale)
+    #expect(!expected.isEmpty)
+    #expect(await scheduler.replacements == [expected])
+}
