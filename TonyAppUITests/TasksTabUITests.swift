@@ -164,17 +164,26 @@ struct TasksScreen {
         app.buttons["Every week"].tap()
         expectLabel(of: repeats, toContain: "Every week")
 
-        XCTAssertFalse(app.datePickers.firstMatch.exists)
-        // The row is a switch that holds the switch itself, at its trailing end.
-        app.switches["deadline"].switches.firstMatch.tap()
-        XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout: 5))
-
+        // Only a task that repeats never has a deadline, and only a task that repeats at an interval has Counted from.
+        XCTAssertFalse(app.switches["deadline"].exists)
         let more = app.descendants(matching: .any)["more"].firstMatch
         scrollTo(more)
         more.tap()
         let countedFrom = app.buttons["countedFrom"]
         scrollTo(countedFrom)
         XCTAssertTrue(countedFrom.isHittable)
+
+        for _ in 0..<10 where !(repeats.exists && repeats.isHittable) {
+            app.swipeDown()
+        }
+        repeats.tap()
+        app.buttons["Never"].tap()
+        expectLabel(of: repeats, toContain: "Never")
+
+        XCTAssertFalse(app.datePickers.firstMatch.exists)
+        // The row is a switch that holds the switch itself, at its trailing end.
+        app.switches["deadline"].switches.firstMatch.tap()
+        XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout: 5))
 
         XCTAssertTrue(app.navigationBars["New task"].exists)
         app.buttons["Cancel"].tap()

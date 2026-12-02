@@ -39,7 +39,7 @@ enum PreviewSamples {
                 TaskSectionDataModel(
                     id: "goal",
                     title: "Goals",
-                    hint: "Flexible days",
+                    hint: nil,
                     rows: [row("🏋️", "Gym", "4 times a week", ChipDataModel(title: "2 / 4"))],
                     move: Action(id: "preview") { _ in }
                 ),
