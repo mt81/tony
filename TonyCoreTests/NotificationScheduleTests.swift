@@ -125,16 +125,21 @@ func eachStepStillToStartGetsANotificationAtItsStart(nowHour: Int, nowMinute: In
     #expect(steps.map(\.date) == [try Fixtures.november(10, hour: 13)])
 }
 
-@Test func whileYesterdaysTasksAreUncheckedOnlyTheMorningSummariesComeWhateverTheWeekHolds() throws {
+@Test func whileYesterdaysTasksAreUncheckedTheDraftsStepsComeAsWell() throws {
     let day = try planned(
         now: try Fixtures.november(10, hour: 5),
-        tomorrow: [try item(1, day: 11, hour: 9)],
+        today: [try item(1, day: 10, hour: 9)],
+        tomorrow: [try item(2, day: 11, hour: 9)],
         unchecked: [try Fixtures.task(1, "Dishes")]
     )
 
     let notifications = schedule(day)
 
-    #expect(notifications.map(\.kind) == [.morningSummary, .morningSummary])
+    #expect(notifications.map(\.date) == [
+        try Fixtures.november(10, hour: 7), try Fixtures.november(10, hour: 9),
+        try Fixtures.november(11, hour: 7), try Fixtures.november(11, hour: 9),
+    ])
+    #expect(stepNotifications(notifications).count == 2)
 }
 
 /// The coordinator publishes no week while yesterday's tasks wait.

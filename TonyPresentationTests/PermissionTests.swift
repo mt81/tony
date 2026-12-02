@@ -150,3 +150,19 @@ private func viewModel(_ store: PermissionStore, language: String = "en") throws
     #expect(refusedShown == ("Notifications are off. Turn them on in Settings and Tony will remind you when a task is due.", "Open Settings"))
     #expect(refusedFrench == ("Les notifications sont désactivées. Active-les dans Réglages et Tony te rappellera quand une tâche est à faire.", "Ouvrir Réglages"))
 }
+
+@MainActor
+@Test(arguments: [(answer: PermissionStatus.granted, granted: [Permission.health]), (answer: .denied, granted: [])])
+func theStoreSaysWhichPermissionTheUserJustGranted(answer: PermissionStatus, granted: [Permission]) async throws {
+    let health = FakePermissionProvider(.health, status: .notDetermined, answer: answer)
+    let store = PermissionStore.fake(health)
+    var didGrant: [Permission] = []
+    store.didGrant = { didGrant.append($0) }
+
+    let asking = Task { await store.request(.health) }
+    try await store.untilAsking()
+    try viewModel(store).grant.action.execute()
+    _ = await asking.value
+
+    #expect(didGrant == granted)
+}

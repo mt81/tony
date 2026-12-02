@@ -13,22 +13,23 @@ struct TonyApp: App {
     @State private var stores = AppStores()
 
     var body: some Scene {
-        #if DEBUG
-        // Spike S3: can the model be used from a background task?
-        window.backgroundTask(.appRefresh(ModelExtensionCheck.backgroundTaskIdentifier)) {
-            await ModelExtensionCheck.run(from: .backgroundTask)
-        }
-        #else
-        window
-        #endif
-    }
-
-    private var window: some Scene {
         WindowGroup {
             RootView(stores: stores)
                 .tint(TonyColor.accentText)
                 .preferredColorScheme(.light)
         }
+        .backgroundTask(.appRefresh(BackgroundRefresh.identifier)) {
+            await refreshInBackground()
+        }
+    }
+
+    private func refreshInBackground() async {
+        guard let stores else {
+            // Nothing to refresh, but the chain goes on.
+            await BackgroundRefresh.submit(after: Date())
+            return
+        }
+        await stores.refresh(.appRefresh)
     }
 }
 
@@ -40,6 +41,7 @@ struct AppStores {
     let permissions: PermissionStore
     let today: TodayStore
     let notifications: NotificationFeed
+    private let healthSource: HealthKitSource
     private let notificationPresenter: NotificationPresenter
     let tasks: Store<TasksFeature>
     let you: YouStore
@@ -57,13 +59,15 @@ struct AppStores {
         let calendarSource = EventKitCalendarSource()
         let languageService = FoundationModelsLanguageService()
         let healthStore = HKHealthStore()
+        let healthSource = HealthKitSource(store: healthStore)
+        self.healthSource = healthSource
 
         self.now = now
         coordinator = PlanCoordinator(
             repository: repository,
             calendarSource: calendarSource,
             weatherSource: MetNorwayWeatherSource(calendar: .current),
-            healthSource: HealthKitSource(store: healthStore),
+            healthSource: healthSource,
             calendar: .current,
             now: now
         )
@@ -107,6 +111,34 @@ struct AppStores {
             state: CalendarDebugFeature.State(),
             environment: CalendarDebugFeature.Environment(permissions: permissions, repository: repository, coordinator: coordinator)
         )
+        #endif
+        observeHealth()
+        permissions.didGrant = { [self] permission in
+            if permission == .health {
+                observeHealth()
+            }
+        }
+    }
+
+    /// Observing needs Health access, so it is tried at each launch and again once access is granted.
+    private func observeHealth() {
+        Task { [self] in
+            await healthSource.observeNewData { await refresh(.health) }
+        }
+    }
+
+    /// Plans again, from the calendar, Health and weather, and schedules the notifications of the new plan.
+    func refresh(_ trigger: RefreshTrigger) async {
+        let started = Date()
+        let clock = ContinuousClock.now
+        // First, so the chain goes on whatever happens to this run; it replaces the pending request.
+        await BackgroundRefresh.submit(after: now())
+        await coordinator.refresh()
+        await notifications.reschedule()
+        // Retries what failed to register.
+        observeHealth()
+        #if DEBUG
+        RefreshLogFile.record(trigger: trigger, started: started, duration: (ContinuousClock.now - clock) / .seconds(1))
         #endif
     }
 

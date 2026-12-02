@@ -35,6 +35,11 @@ struct DebugTab: View {
                         Text(verbatim: "Notification check")
                     }
                     NavigationLink {
+                        RefreshLogView()
+                    } label: {
+                        Text(verbatim: "Refresh log")
+                    }
+                    NavigationLink {
                         StoreView(now: stores.now, dataModel: { TodayViewModel(store: stores.today, context: $0) }) { viewModel in
                             ReasonsView(title: "Today, and why", lines: viewModel.whyToday)
                         }
@@ -65,6 +70,28 @@ struct DebugTab: View {
             .scrollContentBackground(.hidden)
             .background(TonyColor.surface)
             .navigationTitle(Text(verbatim: "Debug"))
+        }
+    }
+}
+
+/// When the background refresh ran, newest first.
+private struct RefreshLogView: View {
+    @State private var lines: [String] = []
+
+    var body: some View {
+        List(lines.indices, id: \.self) { index in
+            Text(verbatim: lines[index])
+                .font(.caption.monospaced())
+                .textSelection(.enabled)
+        }
+        .navigationTitle(Text(verbatim: "Refresh log"))
+        .toolbar {
+            ShareLink(item: lines.joined(separator: "\n"))
+        }
+        .task {
+            lines = RefreshLogFile.load().entries.map { entry in
+                "\(entry.date.formatted(date: .abbreviated, time: .standard)) · \(entry.trigger.rawValue) · \(entry.duration.formatted(.number.precision(.fractionLength(1)))) s"
+            }
         }
     }
 }

@@ -24,7 +24,6 @@ extension PlannedNotification {
                 .filter { $0.outcome == .done && calendar.startOfDay(for: $0.date) == today }
                 .compactMap(\.stepID)
         )
-        let waitsForYesterday = !planned.unchecked.isEmpty
         return (0..<2).flatMap { offset in
             let day = calendar.date(byAdding: .day, value: offset, to: today) ?? today
             let key = Int(day.timeIntervalSince1970)
@@ -34,8 +33,7 @@ extension PlannedNotification {
                 date: DayContext.time(planned.routine.wakeTime, on: interval, calendar: calendar),
                 kind: .morningSummary
             )
-            // While yesterday's tasks wait for an answer, the week is only a draft.
-            let items = waitsForYesterday || !planned.week.days.indices.contains(offset) ? [] : planned.week.days[offset].plan.items
+            let items = planned.week.days.indices.contains(offset) ? planned.week.days[offset].plan.items : []
             let steps = items
                 .filter { offset > 0 || !stepsDoneToday.contains($0.stepID) }
                 .map { PlannedNotification(id: "step-\($0.stepID)-\(key)", date: $0.interval.start, kind: .step(taskID: $0.taskID, stepID: $0.stepID)) }

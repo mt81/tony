@@ -154,3 +154,31 @@ private actor HoldingNotificationScheduler: NotificationScheduler {
 
     #expect(await scheduler.finished == [expectedFirst, expectedSecond])
 }
+
+@Test func aRefreshThatChangesThePlanReschedulesTheNotificationsOfTheNewPlan() async throws {
+    let repository = FakeRepository(tasks: [try Sample.task(1, "Plants")])
+    let clock = try Sample.november(10, hour: 6)
+    let coordinator = PlanCoordinator(
+        repository: repository,
+        calendarSource: FakeCalendarSource(events: []),
+        weatherSource: FakeWeatherSource(),
+        healthSource: FakeHealthSource(),
+        calendar: Sample.calendar,
+        configuration: try .bundled()
+    ) { clock }
+    await coordinator.start()
+    let scheduler = FakeNotificationScheduler()
+    let locale = Locale(identifier: "en")
+    let feed = NotificationFeed(coordinator: coordinator, scheduler: scheduler, calendar: Sample.calendar, locale: locale)
+    await feed.reschedule()
+
+    try await repository.save(try Sample.task(2, "Dishes"))
+    await coordinator.refresh()
+    await feed.reschedule()
+
+    let replacements = await scheduler.replacements
+    let expected = NotificationFeed.notifications(for: try #require(await coordinator.current), calendar: Sample.calendar, locale: locale)
+    #expect(replacements.count == 2)
+    #expect(replacements.last == expected)
+    #expect(replacements.last != replacements.first)
+}

@@ -4,6 +4,7 @@ import TonyCore
 /// Health's sleep, workouts, heart rate and steps, read only. Access is asked by `HealthKitPermission`.
 struct HealthKitSource: HealthSource {
     let store: HKHealthStore
+    private let observation = Observation()
 
     func reading(in interval: DateInterval) async throws -> HealthReading {
         guard HKHealthStore.isHealthDataAvailable(),
@@ -38,6 +39,43 @@ struct HealthKitSource: HealthSource {
             heartRates: try await heartRates.map { HeartRateSample(date: $0.startDate, beatsPerMinute: $0.quantity.doubleValue(for: beatsPerMinute)) },
             steps: try await steps.map { StepSample(interval: DateInterval(start: $0.startDate, end: $0.endDate), count: $0.quantity.doubleValue(for: .count())) }
         ))
+    }
+
+    /// Calls `onNewData` when Health gets new sleep or workouts, in the background too. iOS relaunches the app for it,
+    /// so this runs at every launch. Does nothing before Health access is granted. A type that failed to register is tried
+    /// again at the next call, and one already registered is left alone.
+    func observeNewData(_ onNewData: @escaping @Sendable () async -> Void) async {
+        guard HKHealthStore.isHealthDataAvailable(),
+            (try? await store.statusForAuthorizationRequest(toShare: [], read: HealthKitPermission.readTypes)) == .unnecessary
+        else { return }
+        for type in [HKCategoryType(.sleepAnalysis), HKObjectType.workoutType()] {
+            await observation.register(type, in: store, onNewData: onNewData)
+        }
+    }
+
+    private actor Observation {
+        private var observers: [HKObjectType: HKObserverQuery] = [:]
+        private var typesWithBackgroundDelivery: Set<HKObjectType> = []
+
+        func register(_ type: HKSampleType, in store: HKHealthStore, onNewData: @escaping @Sendable () async -> Void) async {
+            if observers[type] == nil {
+                let query = HKObserverQuery(sampleType: type, predicate: nil) { _, completion, error in
+                    guard error == nil else { return completion() }
+                    // HealthKit does not mark its completion handler Sendable, but it may be called from any thread.
+                    nonisolated(unsafe) let finish = completion
+                    Task {
+                        await onNewData()
+                        finish()
+                    }
+                }
+                store.execute(query)
+                observers[type] = query
+            }
+            guard !typesWithBackgroundDelivery.contains(type) else { return }
+            if (try? await store.enableBackgroundDelivery(for: type, frequency: .hourly)) != nil {
+                typesWithBackgroundDelivery.insert(type)
+            }
+        }
     }
 
     private static func stage(of value: Int) -> SleepSample.Stage? {

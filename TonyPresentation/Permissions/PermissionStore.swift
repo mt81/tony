@@ -12,6 +12,9 @@ public final class PermissionStore {
     let openSettings: @MainActor () -> Void
     private var answer: CheckedContinuation<PermissionStatus, Never>?
 
+    /// Called when the user grants a permission through the sheet, for what needs to start only once it is granted.
+    public var didGrant: @MainActor (Permission) -> Void = { _ in }
+
     /// `openSettings` opens Tony's page in the Settings app, where a refused permission can be turned on.
     public init(providers: [any PermissionProvider], openSettings: @escaping @MainActor () -> Void) {
         self.providers = Dictionary(providers.map { ($0.permission, $0) }) { first, _ in first }
@@ -47,6 +50,9 @@ public final class PermissionStore {
         }
         let status = await provider.request()
         state.statuses[permission] = status
+        if status == .granted {
+            didGrant(permission)
+        }
         finish(with: status)
     }
 
