@@ -553,7 +553,7 @@ func theDaysWeatherDecidesWhetherATaskThatNeedsSomeIsPlanned(forecast: WeatherCo
 /// Due only on Sundays, from Sunday 8 November: planned on a later day, not today.
 private func mealPrep(windows: Set<Window> = [], effort: Effort = Effort(), hours: Double = 0.5) throws -> TonyTask {
     let step = Step(id: try Fixtures.identifier(900), name: "Meal prep", duration: hours * 3600, requirements: Requirements(windows: windows))
-    var task = try Fixtures.task(9, "Meal prep", rank: 2, cadence: .weekdays([.sunday]), steps: [step])
+    var task = try Fixtures.task(9, "Meal prep", rank: 2, cadence: .every(1, .day), requirements: Requirements(weekdays: [.sunday]), steps: [step])
     task.createdAt = try Fixtures.november(8)
     task.effort = effort
     return task
@@ -579,6 +579,21 @@ private func plannedToday(_ taskID: UUID, in planned: PlannedDay) -> [DayPlan.It
     #expect(after.week.days.dropFirst().contains { $0.plan.items.contains { $0.taskID == task.id } })
     #expect(added.interval.start == others.map(\.interval.end).max())
     #expect(others == before.plan.items)
+}
+
+@Test func aStepMovedByHandToADayTheTaskDoesNotAllowStaysThere() async throws {
+    let setup = try Setup()
+    let task = try mealPrep()
+    await setup.repository.save(task)
+    await setup.coordinator.start()
+    let sunday = 1
+    let tuesday = try Fixtures.november(10, hour: 18)
+
+    await setup.coordinator.move(try await item(of: task.id, onDay: sunday, in: setup), to: tuesday)
+    await setup.coordinator.refresh()
+
+    #expect(try await items(of: task.id, onDay: sunday, in: setup).isEmpty)
+    #expect(try await item(of: task.id, onDay: 3, in: setup).interval.start == tuesday)
 }
 
 @Test func anAddedTaskTakesTheFirstSlotThatFitsItsWindows() async throws {
@@ -1359,8 +1374,7 @@ private func item(of taskID: UUID, onDay index: Int, in setup: Setup) async thro
 
 @Test func notThatDayLeavesATaskWithADeadlineWhereItIs() async throws {
     let setup = try Setup()
-    var passport = try Fixtures.task(10, "Passport", rank: 2, cadence: nil, mustHappenBy: try Fixtures.november(12))
-    passport.kind = .oneTime
+    let passport = try Fixtures.task(10, "Passport", rank: 2, cadence: nil, mustHappenBy: try Fixtures.november(12))
     await setup.repository.save(passport)
     await setup.coordinator.start()
     let monday = try Fixtures.november(9, hour: 18)

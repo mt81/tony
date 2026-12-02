@@ -117,6 +117,38 @@ private func taskIDs(_ day: WeekPlan.Day) -> Set<UUID> {
     #expect(plan.days.filter { taskIDs($0).contains(sheets.id) }.count == 1)
 }
 
+// MARK: Days over the week
+
+/// Monday 9 to Sunday 15 November, with a week off, for a task that was never done: the days it is planned on.
+private func plannedDays(of task: TonyTask) throws -> [Bool] {
+    try week([task], day: 9, dayCount: 7, routine: weekOff()).days.map { taskIDs($0).contains(task.id) }
+}
+
+@Test func aRepeatingTaskIsPlannedOnItsAllowedDaysOnly() throws {
+    let task = try Fixtures.task(1, "Gym", cadence: .every(1, .day), requirements: Requirements(weekdays: [.monday, .wednesday, .friday]))
+
+    #expect(try plannedDays(of: task) == [true, false, true, false, true, false, false])
+}
+
+@Test func aRepeatingTaskWithAnIntervalIsPlannedOnItsMovedDays() throws {
+    // Every 2 days on Mondays and Thursdays: Monday 9, then Wednesday 11 is moved to Thursday 12, then Saturday 14 to Monday 16.
+    let task = try Fixtures.task(1, "Gym", cadence: .every(2, .day), requirements: Requirements(weekdays: [.monday, .thursday]))
+
+    #expect(try plannedDays(of: task) == [true, false, false, true, false, false, false])
+}
+
+@Test func aGoalIsPlannedUntilItsTargetIsMet() throws {
+    let task = try Fixtures.task(1, "Gym", cadence: nil, goal: Goal(target: 2, period: .week), requirements: Requirements(weekdays: [.monday, .thursday]))
+
+    #expect(try plannedDays(of: task) == [true, false, false, true, false, false, false])
+}
+
+@Test func aDailyGoalIsPlannedEveryDay() throws {
+    let task = try Fixtures.task(1, "Stretch", cadence: nil, goal: Goal(target: 1, period: .day))
+
+    #expect(try plannedDays(of: task) == Array(repeating: true, count: 7))
+}
+
 // MARK: Placement with energy
 
 @Test func aLowChargeStepGetsARestProposalBeforeIt() throws {
@@ -203,7 +235,7 @@ private func fridayAndWeekend() throws -> [DayContext] {
 @Test func slidTasksGoFirstOnTheNextDayAndPushTheOthersOn() throws {
     let everyDay: Set<Locale.Weekday> = [.monday, .tuesday, .wednesday, .thursday, .friday, .saturday, .sunday]
     let tasks = try (1...6).map { number in
-        var task = try Fixtures.task(number, "Task \(number)", rank: number, cadence: .weekdays(everyDay), steps: [Step(id: try Fixtures.identifier(number * 100), name: "Task \(number)", duration: 3600)])
+        var task = try Fixtures.task(number, "Task \(number)", rank: number, cadence: .every(1, .day), requirements: Requirements(weekdays: everyDay), steps: [Step(id: try Fixtures.identifier(number * 100), name: "Task \(number)", duration: 3600)])
         task.effort = Effort(physical: .moderate, mental: .none, feeling: .neutral)
         return task
     }
@@ -222,7 +254,7 @@ private func fridayAndWeekend() throws -> [DayContext] {
     let days = try fridayAndWeekend()
     let bySaturday = try Fixtures.task(1, "Passport", cadence: nil, mustHappenBy: try Fixtures.november(7))
     let byFriday = try Fixtures.task(2, "Tax return", cadence: nil, mustHappenBy: try Fixtures.november(6))
-    var sundays = try Fixtures.task(3, "Call home", cadence: .weekdays([.sunday]))
+    var sundays = try Fixtures.task(3, "Call home", cadence: .every(1, .day), requirements: Requirements(weekdays: [.sunday]))
     sundays.createdAt = try Fixtures.november(7)
 
     #expect(Planner.nextLaterDay(for: bySaturday, after: 0, days: days, completions: [], calendar: Fixtures.calendar) == 1)
@@ -260,15 +292,15 @@ private func tired() throws -> PlannerConfiguration {
 }
 
 /// A task of no effort due by Saturday, in the evening.
-private func eveningDeadline(_ number: Int, _ name: String, due day: Int = 7, cadence: Cadence? = nil) throws -> TonyTask {
+private func eveningDeadline(_ number: Int, _ name: String, due day: Int = 7, requirements: Requirements = Requirements()) throws -> TonyTask {
     let step = Step(id: try Fixtures.identifier(number * 100), name: name, duration: 30 * 60, requirements: Requirements(windows: [.evening]))
-    var task = try Fixtures.task(number, name, cadence: cadence, steps: [step], mustHappenBy: try Fixtures.november(day))
+    var task = try Fixtures.task(number, name, cadence: nil, requirements: requirements, steps: [step], mustHappenBy: try Fixtures.november(day))
     task.effort = Effort(physical: .none, mental: .none, feeling: .neutral)
     return task
 }
 
 @Test(.tags(.toVerify)) func onlyTodayGetsARestProposal() throws {
-    let callHome = try eveningDeadline(1, "Call home", due: 8, cadence: .weekdays([.sunday]))
+    let callHome = try eveningDeadline(1, "Call home", due: 8, requirements: Requirements(weekdays: [.sunday]))
 
     let fromSaturday = try week([callHome], day: 7, dayCount: 2, configuration: tired())
     let fromSunday = try week([callHome], day: 8, dayCount: 1, configuration: tired())
@@ -304,7 +336,7 @@ private func nap() throws -> TonyTask {
         id: try Fixtures.identifier(50),
         name: "Nap",
         icon: "bed.double",
-        kind: .rest,
+        schedule: .rest,
         rank: 0,
         steps: [Step(id: try Fixtures.identifier(5000), name: "Nap", duration: 20 * 60)],
         createdAt: try Fixtures.november(7)
