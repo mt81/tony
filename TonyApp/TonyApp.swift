@@ -24,9 +24,9 @@ struct TonyApp: App {
     }
 
     private func refreshInBackground() async {
-        guard let stores else { return }
-        await stores.refresh(.appRefresh)
-        await BackgroundRefresh.submit(after: stores.now())
+        // First, so the chain goes on whatever happens to this run.
+        await BackgroundRefresh.submit(after: stores?.now() ?? Date())
+        await stores?.refresh(.appRefresh)
     }
 }
 
@@ -38,6 +38,7 @@ struct AppStores {
     let permissions: PermissionStore
     let today: TodayStore
     let notifications: NotificationFeed
+    private let healthSource: HealthKitSource
     private let notificationPresenter: NotificationPresenter
     let tasks: Store<TasksFeature>
     let you: YouStore
@@ -56,6 +57,7 @@ struct AppStores {
         let languageService = FoundationModelsLanguageService()
         let healthStore = HKHealthStore()
         let healthSource = HealthKitSource(store: healthStore)
+        self.healthSource = healthSource
 
         self.now = now
         coordinator = PlanCoordinator(
@@ -107,6 +109,16 @@ struct AppStores {
             environment: CalendarDebugFeature.Environment(permissions: permissions, repository: repository, coordinator: coordinator)
         )
         #endif
+        observeHealth()
+        permissions.didGrant = { [self] permission in
+            if permission == .health {
+                observeHealth()
+            }
+        }
+    }
+
+    /// Observing needs Health access, so it is tried at each launch and again once access is granted.
+    private func observeHealth() {
         Task { [self] in
             await healthSource.observeNewData { await refresh(.health) }
         }

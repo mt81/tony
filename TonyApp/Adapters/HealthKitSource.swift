@@ -4,6 +4,7 @@ import TonyCore
 /// Health's sleep, workouts, heart rate and steps, read only. Access is asked by `HealthKitPermission`.
 struct HealthKitSource: HealthSource {
     let store: HKHealthStore
+    private let observation = Observation()
 
     func reading(in interval: DateInterval) async throws -> HealthReading {
         guard HKHealthStore.isHealthDataAvailable(),
@@ -41,8 +42,12 @@ struct HealthKitSource: HealthSource {
     }
 
     /// Calls `onNewData` when Health gets new sleep or workouts, in the background too. iOS relaunches the app for it,
-    /// so this runs at every launch.
+    /// so this runs at every launch. Does nothing before Health access is granted, and once observing.
     func observeNewData(_ onNewData: @escaping @Sendable () async -> Void) async {
+        guard HKHealthStore.isHealthDataAvailable(),
+            (try? await store.statusForAuthorizationRequest(toShare: [], read: HealthKitPermission.readTypes)) == .unnecessary,
+            await observation.begin()
+        else { return }
         for type in [HKCategoryType(.sleepAnalysis), HKObjectType.workoutType()] {
             let query = HKObserverQuery(sampleType: type, predicate: nil) { _, completion, error in
                 guard error == nil else { return completion() }
@@ -55,6 +60,15 @@ struct HealthKitSource: HealthSource {
             }
             store.execute(query)
             try? await store.enableBackgroundDelivery(for: type, frequency: .hourly)
+        }
+    }
+
+    private actor Observation {
+        private var hasBegun = false
+
+        func begin() -> Bool {
+            defer { hasBegun = true }
+            return !hasBegun
         }
     }
 
