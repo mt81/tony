@@ -7,7 +7,7 @@ public struct PlannedDay: Sendable, Hashable {
     public var routine: Routine
     /// Each planned day's context, today first.
     public var contexts: [DayContext] = []
-    /// Today's plan, the first day of the week's; empty while yesterday's tasks wait for an answer.
+    /// Today's plan, the first day of the week's; only a draft, with yesterday's unchecked tasks not done, while they wait for an answer.
     public var plan: DayPlan
     public var week: WeekPlan
     public var tasks: [TonyTask]
@@ -18,7 +18,7 @@ public struct PlannedDay: Sendable, Hashable {
     public var unchecked: [TonyTask]
     /// The day mode the user turned on; nil when none is.
     public var mode: DayMode? = nil
-    /// Today's charge minute by minute, with today's plan; nil while yesterday's tasks wait for an answer.
+    /// Today's charge minute by minute, with today's plan.
     public var forecast: EnergyForecast? = nil
     /// For the Debug tools: each task against today's plan, by task, and the budget it was checked against, in %.
     public var checks: [UUID: TaskCheck] = [:]
@@ -350,23 +350,23 @@ public actor PlanCoordinator {
             : []
         // What the user did to the days from today on; to today's only while today is not planned yet.
         let laterDays = (decided?.laterDays ?? []).filter { $0.day >= today }
-        var week = WeekPlan(days: [])
+        let result = Planner.plan(
+            PlanInput(
+                tasks: tasks,
+                completions: completions,
+                days: days,
+                now: now,
+                energy: energy,
+                calendar: calendar,
+                configuration: configuration,
+                today: decidedToday,
+                laterDays: laterDays
+            )
+        )
+        let week = result.week
+        // While yesterday's list waits, the week is planned with its tasks not done, but nothing is decided about today yet.
         var kept = decidedToday
         if unchecked.isEmpty {
-            let result = Planner.plan(
-                PlanInput(
-                    tasks: tasks,
-                    completions: completions,
-                    days: days,
-                    now: now,
-                    energy: energy,
-                    calendar: calendar,
-                    configuration: configuration,
-                    today: decidedToday,
-                    laterDays: laterDays
-                )
-            )
-            week = result.week
             kept = decidedToday
                 ?? SavedPlan(
                     day: today,

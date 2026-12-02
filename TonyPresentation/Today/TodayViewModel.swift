@@ -443,9 +443,11 @@ public struct TodayViewModel {
     /// Each later day of the week: its meetings and its tasks, each task once at its time, in time order. Its tasks move
     /// like today's, and go to their next good day with Not that day, unless they have a deadline.
     static func nextDays(_ state: TodayState, context: PresentationContext, store: TodayStore) -> [NextDay] {
-        guard let planned = state.planned, planned.unchecked.isEmpty else { return [] }
+        guard let planned = state.planned else { return [] }
         let locale = context.locale
         let wording = wording(state, context: context)
+        // Until yesterday's list is answered there is no plan of today to save a change into.
+        let isEditable = planned.unchecked.isEmpty
         return zip(planned.week.days, planned.contexts).dropFirst().map { day, dayContext in
             let id = "day-\(day.date.timeIntervalSinceReferenceDate)"
             var entries: [(start: Date, entry: TimelineEntry)] = []
@@ -465,7 +467,7 @@ public struct TodayViewModel {
                     title: task.name,
                     time: item.interval.start.formatted(context.timeStyle),
                     colour: colour(of: task, among: planned.tasks),
-                    actions: task.mustHappenBy == nil
+                    actions: isEditable && task.mustHappenBy == nil
                         ? [
                             ButtonDataModel(
                                 title: localized("Not that day", locale),
@@ -475,16 +477,17 @@ public struct TodayViewModel {
                         ]
                         : [],
                     accessibilityIdentifier: "later-item-\(task.name)",
-                    moveEarlier: ButtonDataModel(
+                    moveEarlier: isEditable ? ButtonDataModel(
                         title: localized("Move earlier", locale),
                         action: Action(id: "move_earlier", parameters: item) { item, _ in store.perform { await $0.moveEarlier(item) } }
-                    ),
-                    moveLater: ButtonDataModel(
+                    ) : nil,
+                    moveLater: isEditable ? ButtonDataModel(
                         title: localized("Move later", locale),
                         action: Action(id: "move_later", parameters: item) { item, _ in store.perform { await $0.moveLater(item) } }
-                    )
+                    ) : nil
                 )
-                entries.append((item.interval.start, TimelineEntry(id: "\(id)-\(item.stepID.uuidString)", item: .task(row), step: item, startAfter: end)))
+                let entry = TimelineEntry(id: "\(id)-\(item.stepID.uuidString)", item: .task(row), step: isEditable ? item : nil, startAfter: end)
+                entries.append((item.interval.start, entry))
             }
             var sorted = entries.enumerated().sorted { ($0.element.start, $0.offset) < ($1.element.start, $1.offset) }.map(\.element.entry)
             if sorted.isEmpty {
