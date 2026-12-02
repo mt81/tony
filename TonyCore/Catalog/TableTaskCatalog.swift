@@ -16,8 +16,8 @@ public struct TableTaskCatalog: TaskCatalog {
     public struct StepEntry: Codable, Sendable, Hashable {
         /// The step's name, by language code.
         public var name: [String: String]
-        public var mode: Step.Mode
         public var minutes: Int
+        /// The wait before the next step.
         public var gapMinutes: Int = 0
         /// Nil when the step is as hard as its task.
         public var effort: Effort? = nil
@@ -54,7 +54,6 @@ public struct TableTaskCatalog: TaskCatalog {
         let steps = entry.steps.map { step in
             StepTemplate(
                 name: step.name[language] ?? step.name[Self.fallbackLanguage] ?? "",
-                mode: step.mode,
                 duration: TimeInterval(step.minutes * 60),
                 minimumGapToNextStep: TimeInterval(step.gapMinutes * 60),
                 effort: step.effort

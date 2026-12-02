@@ -72,11 +72,13 @@ enum PreviewSamples {
         titles.map { ToggleDataModel(id: $0, title: $0, isOn: on.contains($0), onChange: Action(id: "preview") { _ in }) }
     }
 
-    static func subtask(_ name: String, minutes: Int) -> SubtaskDataModel {
+    /// The last sub task has no wait picker: leave `waitMinutes` nil for it.
+    static func subtask(_ name: String, minutes: Int, waitMinutes: Int? = nil) -> SubtaskDataModel {
         SubtaskDataModel(
             id: UUID(),
             name: TextFieldDataModel(title: "Sub task", text: name, onChange: Action(id: "preview") { _ in }),
-            duration: picker("Duration", ["5 min", "10 min", "15 min", "30 min", "45 min", "1 hr"], selected: "\(minutes) min")
+            duration: picker("Duration", ["5 min", "10 min", "15 min", "30 min", "45 min", "1 hr"], selected: "\(minutes) min"),
+            wait: waitMinutes.map { picker("then wait", ["No wait", "45 min", "60 min"], selected: "\($0) min") }
         )
     }
 
@@ -132,7 +134,11 @@ enum PreviewSamples {
                 ),
                 subtasks: SubtasksSectionDataModel(
                     header: "Sub tasks",
-                    subtasks: [subtask("Load the washing machine", minutes: 10), subtask("Hang to dry", minutes: 15), subtask("Fold", minutes: 15)],
+                    subtasks: [
+                        subtask("Load the washing machine", minutes: 10, waitMinutes: 45),
+                        subtask("Move to the dryer", minutes: 5, waitMinutes: 60),
+                        subtask("Fold", minutes: 15),
+                    ],
                     add: ButtonDataModel(title: "Add a sub task", systemImage: "plus", action: noAction),
                     canDelete: true,
                     move: Action(id: "preview") { _ in },

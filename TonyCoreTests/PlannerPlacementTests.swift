@@ -49,40 +49,44 @@ private func time(_ hour: Int, _ minute: Int = 0) throws -> Date {
     try Fixtures.november(2, hour: hour, minute: minute)
 }
 
-@Test func laundryDayIsWashBeforeTenDryAfterElevenFoldInTheEvening() throws {
+@Test func laundryDayIsLoadBeforeWorkMoveAtLunchFoldInTheEvening() throws {
     let day = try LaundryDay()
 
     let plan = try day.plan(at: 7)
     let fold = try #require(plan.items.last)
 
-    // Wash and dry run on their own; folding, an active step, takes as long as its charge makes it, to the minute.
+    // The waits are not on the day: the next step comes at the first free time after its wait.
     #expect(plan.items.map(\.stepID) == day.laundry.steps.map(\.id))
-    #expect(plan.items.map(\.interval.start) == [try time(9), try time(11), try time(17)])
-    #expect(plan.items.map(\.reason) == [.beforeBlock, .afterBlock, .needsEvening])
-    #expect(plan.items.dropLast().map(\.interval.end) == [try time(9, 45), try time(12)])
+    #expect(plan.items.map(\.interval.start) == [try time(8, 30), try time(12, 30), try time(17)])
+    #expect(plan.items.map(\.reason) == [.earliestFit, .beforeBlock, .needsEvening])
     #expect(fold.interval.duration == EnergyModel.duration(of: 15 * 60, atCharge: try #require(fold.charge), try Fixtures.configuration().energy).roundedToTheMinute)
     #expect(plan.items.allSatisfy { $0.charge != nil })
 }
 
-@Test func replanningAtTwoDropsTheMorning() throws {
+@Test func replanningAtTwoPutsEachStepAfterItsWait() throws {
     let day = try LaundryDay()
 
     let plan = try day.plan(at: 14)
+    let load = try day.item("Load", in: plan)
+    let move = try day.item("Move to the dryer", in: plan)
+    let fold = try day.item("Fold", in: plan)
 
-    #expect(plan.items.map(\.interval.start) == [try time(14), try time(14, 45), try time(17)])
-    #expect(try plan.items.allSatisfy { $0.interval.start >= (try time(14)) })
+    #expect(load.interval.start == (try time(17)))
+    #expect(move.interval.start == load.interval.end.addingTimeInterval(45 * 60))
+    #expect(fold.interval.start == move.interval.end.addingTimeInterval(90 * 60))
 }
 
-@Test func doneStepIsNotPlannedAgainAndTheNextOneWaitsForItToFinish() throws {
+@Test func doneStepIsNotPlannedAgainAndTheNextOneWaitsForItsWait() throws {
     let day = try LaundryDay()
-    let wash = try day.item("Wash", in: try day.plan(at: 7))
+    let load = try day.item("Load", in: try day.plan(at: 7))
 
-    let completions = Planner.completions(for: .done, on: wash, of: day.laundry, at: try time(9, 30))
-    let plan = try day.plan(at: 9, minute: 30, completions: completions)
+    let completions = Planner.completions(for: .done, on: load, of: day.laundry, at: try time(8, 40))
+    let plan = try day.plan(at: 8, minute: 40, completions: completions)
 
-    #expect(completions.map(\.stepID) == [wash.stepID])
+    // Without its wait, moving to the dryer would fit at once, before work.
+    #expect(completions.map(\.stepID) == [load.stepID])
     #expect(plan.items.count == 2)
-    #expect(try day.item("Dry", in: plan).interval.start == (try time(11)))
+    #expect(try day.item("Move to the dryer", in: plan).interval.start == (try time(12, 30)))
 }
 
 @Test func doneOnTheLastStepCompletesTheTask() throws {
@@ -98,19 +102,19 @@ private func time(_ hour: Int, _ minute: Int = 0) throws -> Date {
 
 @Test func laterMovesTheStepToTheNextFittingBlock() throws {
     let day = try LaundryDay()
-    let wash = try day.item("Wash", in: try day.plan(at: 7))
+    let load = try day.item("Load", in: try day.plan(at: 7))
 
-    let completions = Planner.completions(for: .later, on: wash, of: day.laundry, at: try time(9, 5))
-    let plan = try day.plan(at: 9, minute: 5, completions: completions)
+    let completions = Planner.completions(for: .later, on: load, of: day.laundry, at: try time(8, 35))
+    let plan = try day.plan(at: 8, minute: 35, completions: completions)
 
-    #expect(plan.items.map(\.interval.start) == [try time(11), try time(11, 45), try time(17)])
+    #expect(plan.items.map(\.interval.start).prefix(2) == [try time(12, 30), try time(17)])
 }
 
 @Test func notTodayRemovesTheTaskFromThePlan() throws {
     let day = try LaundryDay()
-    let wash = try day.item("Wash", in: try day.plan(at: 7))
+    let load = try day.item("Load", in: try day.plan(at: 7))
 
-    let completions = Planner.completions(for: .notToday, on: wash, of: day.laundry, at: try time(9))
+    let completions = Planner.completions(for: .notToday, on: load, of: day.laundry, at: try time(9))
 
     #expect(try day.plan(at: 9, completions: completions).items.isEmpty)
 }
@@ -121,10 +125,10 @@ private func time(_ hour: Int, _ minute: Int = 0) throws -> Date {
     #expect(try day.plan(at: 22, minute: 30).items.isEmpty)
 }
 
-@Test func activeStepsDoNotOverlapButBackgroundStepsMay() throws {
-    func plannedItems(mode: Step.Mode) throws -> [DayPlan.Item] {
+@Test func stepsOfTwoTasksDoNotOverlap() throws {
+    func plannedItems() throws -> [DayPlan.Item] {
         let tasks = try (1...2).map { number in
-            let step = Step(id: try Fixtures.identifier(number * 100), name: "Step", mode: mode, duration: 30 * 60)
+            let step = Step(id: try Fixtures.identifier(number * 100), name: "Step", duration: 30 * 60)
             return try Fixtures.task(number, "Task \(number)", rank: number, steps: [step])
         }
         return Planner.plan(
@@ -139,10 +143,9 @@ private func time(_ hour: Int, _ minute: Int = 0) throws -> Date {
         .items
     }
 
-    let active = try plannedItems(mode: .active)
+    let active = try plannedItems()
     #expect(active.first?.interval.start == (try Fixtures.november(7, hour: 7)))
     #expect(active.last?.interval.start == active.first?.interval.end)
-    #expect(try plannedItems(mode: .background).map(\.interval.start) == [try Fixtures.november(7, hour: 7), try Fixtures.november(7, hour: 7)])
 }
 
 @Test func doneEarlyKeepsTheRestOfTheDayAndLeavesTheSlotEmpty() throws {
@@ -193,17 +196,9 @@ private func friday(_ step: Step, at hour: Int) throws -> DayPlan.Item? {
 }
 
 @Test func anActiveStepDuringWorkHoursGoesAtLunch() throws {
-    let call = Step(id: try Fixtures.identifier(100), name: "Call", mode: .active, duration: 30 * 60, requirements: Requirements(windows: [.workday]))
+    let call = Step(id: try Fixtures.identifier(100), name: "Call", duration: 30 * 60, requirements: Requirements(windows: [.workday]))
 
     #expect(try friday(call, at: 7)?.interval.start == (try Fixtures.november(6, hour: 12, minute: 30)))
-}
-
-@Test func aBackgroundStepRunsAcrossLunch() throws {
-    let dishwasher = Step(id: try Fixtures.identifier(100), name: "Dishwasher", mode: .background, duration: 2 * 3600, requirements: Requirements(windows: [.workday]))
-
-    let item = try #require(try friday(dishwasher, at: 12))
-
-    #expect(item.interval == DateInterval(start: try Fixtures.november(6, hour: 12), duration: 2 * 3600))
 }
 
 @Test func aStepAwayFromMeetingsAndWithoutAnEveningNeedIsAnEarliestFit() throws {

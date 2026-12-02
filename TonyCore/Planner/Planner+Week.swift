@@ -84,7 +84,7 @@ extension Planner {
                     completions: todays.filter { $0.taskID == candidate.task.id },
                     context: context,
                     remainingContext: context.remaining(from: energy.from),
-                    occupied: activeIntervals(items, tasks: input.tasks),
+                    occupied: items.map(\.interval),
                     now: energy.from,
                     forecast: energy.forecast(with: items),
                     configuration: input.configuration.energy
@@ -165,12 +165,11 @@ extension Planner {
         let doneTime = input.completions
             .filter { $0.outcome == .done && input.calendar.isDate($0.date, inSameDayAs: context.interval.start) }
             .compactMap { completion -> TimeInterval? in
-                let step = input.tasks.first { $0.id == completion.taskID }?.steps.first { $0.id == completion.stepID }
-                return step?.mode == .active ? step?.duration : nil
+                input.tasks.first { $0.id == completion.taskID }?.steps.first { $0.id == completion.stepID }?.duration
             }
             .reduce(0, +)
-        func activeTime(_ taskID: UUID) -> TimeInterval {
-            items.filter { $0.taskID == taskID && isActive($0, in: input.tasks) }.reduce(0) { $0 + $1.interval.duration }
+        func plannedTime(_ taskID: UUID) -> TimeInterval {
+            items.filter { $0.taskID == taskID }.reduce(0) { $0 + $1.interval.duration }
         }
         let ranked = candidates(
             tasks: input.tasks.filter { taskIDs.contains($0.id) },
@@ -185,8 +184,8 @@ extension Planner {
         var used = doneTime
         var leaving: Set<UUID> = []
         for taskID in byScore.filter(hasDeadline) + byScore.filter({ !hasDeadline($0) }) {
-            if hasDeadline(taskID) || (leaving.isEmpty && used + activeTime(taskID) <= freeTime / 2) {
-                used += activeTime(taskID)
+            if hasDeadline(taskID) || (leaving.isEmpty && used + plannedTime(taskID) <= freeTime / 2) {
+                used += plannedTime(taskID)
             } else {
                 leaving.insert(taskID)
             }
@@ -234,13 +233,6 @@ extension Planner {
         return WeekPlan.Day(date: energy.interval.start, plan: DayPlan(items: items, rests: rests, movedForEnergy: movedForEnergy))
     }
 
-    static func isActive(_ item: DayPlan.Item, in tasks: [TonyTask]) -> Bool {
-        tasks.first { $0.id == item.taskID }?.steps.first { $0.id == item.stepID }?.mode == .active
-    }
-
-    private static func activeIntervals(_ items: [DayPlan.Item], tasks: [TonyTask]) -> [DateInterval] {
-        items.filter { isActive($0, in: tasks) }.map(\.interval)
-    }
 }
 
 /// What the user decided about today, read against today's completions and calendar.
@@ -260,7 +252,7 @@ private struct Today {
             todays.contains { $0.outcome == .done && $0.taskID == taskID && ($0.stepID == nil || (stepID != nil && $0.stepID == stepID)) }
         }
         func holds(_ item: DayPlan.Item) -> Bool {
-            !(Planner.isActive(item, in: input.tasks) && busy.contains { $0.overlaps(item.interval) })
+            !busy.contains { $0.overlaps(item.interval) }
                 && Planner.postponedUntil(item.stepID, completions: todays, context: context).map { item.interval.start >= $0 } ?? true
         }
         let open = saved.pinned.filter { item in

@@ -120,8 +120,7 @@ public struct TodayViewModel {
                 case .needsEvening: "kept for the evening"
                 case .earliestFit: "the first moment that fits"
                 }
-            let background = step.mode == .background ? "; it runs on its own" : ""
-            return "\(item.interval.start.formatted(timeStyle)) \(wording.title(of: step, in: task)): \(placement)\(background)"
+            return "\(item.interval.start.formatted(timeStyle)) \(wording.title(of: step, in: task)): \(placement)"
         }
     }
 

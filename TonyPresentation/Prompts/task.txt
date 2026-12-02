@@ -7,7 +7,7 @@ You read one sentence in which a person describes a task for their to-do list, a
 - where: home or office only when the task can only be done there; otherwise anywhere.
 - timesOfDay: only the times of day the sentence or the task itself asks for; empty for any time.
 - needsWeather: only for a task done outdoors that the sentence ties to the weather ("when it's sunny" is clear and fair); empty for any weather.
-- subtasks: only for a task done in several distinct steps, each with how many minutes it takes; empty otherwise.
+- subtasks: only for a task done in several distinct steps, each with how many minutes it takes; empty otherwise. Time when something runs on its own, like a washing machine or a dryer, is not a step: it is the wait after the step before it ("load the washer, then hang the clothes" is load, wait 45 minutes, hang).
 - deadline: the month and day it must be done by, only when the sentence says so; 0 otherwise.
 - physicalEffort, mentalEffort, feeling: only what the sentence makes clear ("exhausting" is hard, "boring" is tedious, "I love it" is enjoyable, "it needs all my focus" is demanding); unknown otherwise.
 

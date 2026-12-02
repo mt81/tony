@@ -11,8 +11,8 @@ extension TodayViewModel {
         func time(_ hour: Int, _ minute: Int = 0) -> Date {
             calendar.date(bySettingHour: hour, minute: minute, second: 0, of: today) ?? today
         }
-        func step(_ name: String, _ mode: Step.Mode = .active, minutes: Int) -> Step {
-            Step(id: UUID(), name: name, mode: mode, duration: TimeInterval(minutes * 60))
+        func step(_ name: String, minutes: Int, waitMinutes: Int = 0) -> Step {
+            Step(id: UUID(), name: name, duration: TimeInterval(minutes * 60), minimumGapToNextStep: TimeInterval(waitMinutes * 60))
         }
         let created = calendar.date(byAdding: .day, value: -30, to: today) ?? today
         let plants = TonyTask(id: UUID(), name: "Water the plants", icon: "🪴", kind: .recurring, rank: 0, cadence: .every(5, .day), steps: [step("Water the plants", minutes: 15)], createdAt: created)
@@ -23,7 +23,7 @@ extension TodayViewModel {
             kind: .recurring,
             rank: 1,
             cadence: .every(1, .week),
-            steps: [step("Load", minutes: 10), step("Wash", .background, minutes: 45), step("Fold", minutes: 20)],
+            steps: [step("Load", minutes: 10, waitMinutes: 45), step("Fold", minutes: 20)],
             createdAt: created
         )
         let gym = TonyTask(

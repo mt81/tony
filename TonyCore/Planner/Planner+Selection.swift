@@ -65,13 +65,7 @@ extension Planner {
         if let weather = conditions.weather, !requirements.neededWeather.isEmpty, !requirements.neededWeather.contains(weather) {
             return false
         }
-        let isAvailable =
-            switch block.availability {
-            case .free: true
-            case .partiallyAvailable: step.mode == .background
-            case .busy: false
-            }
-        return isAvailable && block.interval.duration >= (minimumDuration ?? step.duration)
+        return block.availability == .free && block.interval.duration >= (minimumDuration ?? step.duration)
     }
 
     private static func score(

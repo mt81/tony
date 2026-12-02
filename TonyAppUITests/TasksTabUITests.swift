@@ -15,7 +15,7 @@ final class TasksTabUITests: XCTestCase {
     }
 
     @MainActor
-    func testNewTaskGetsItsStepsFromTheCatalogue() {
+    func testNewTaskGetsItsStepsAndWaitsFromTheCatalogue() {
         continueAfterFailure = false
         TasksScreen().runCatalogueSuggestion()
     }
@@ -95,6 +95,7 @@ struct TasksScreen {
 
         XCTAssertTrue(scrollToStep(named: "Load the washing machine"))
         XCTAssertTrue(scrollToStep(named: "Fold"))
+        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == 'then wait'")).count, 2)
 
         app.buttons["Cancel"].tap()
         XCTAssertFalse(row("UITest laundry").exists)

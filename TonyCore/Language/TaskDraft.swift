@@ -9,7 +9,7 @@ public struct TaskDraft: Sendable, Hashable {
     public var icon: String? = nil
     public var cadence: Cadence?
     public var requirements: Requirements = Requirements()
-    /// The parts of a task done in several steps, in order; empty for a task done in one go.
+    /// The parts of a task done in several steps, in order, with the waits between them; empty for a task done in one go.
     public var subtasks: [StepTemplate] = []
     public var deadline: Date? = nil
     /// The effort the sentence makes clear; the rest is left to the catalogue.
@@ -72,7 +72,10 @@ public enum TaskSentenceParser {
            let start = firstDay(matching: scheduleStart, onOrAfter: today, calendar: calendar) {
             cadence = .interval(interval, countedFrom: .schedule(from: start))
         }
-        let subtasks = reading.subtasks.filter(isSensible)
+        var subtasks = reading.subtasks.filter(isSensible)
+        if let last = subtasks.indices.last {
+            subtasks[last].minimumGapToNextStep = 0
+        }
 
         return TaskDraft(
             name: reading.name.trimmingCharacters(in: .whitespacesAndNewlines),

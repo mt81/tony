@@ -131,7 +131,7 @@ extension EvaluationCase {
             day: "Wednesday 18 November",
             items: [
                 .init(time: "08:00", title: "Gym"),
-                .init(time: "13:00", title: "Laundry · Dry"),
+                .init(time: "13:00", title: "Laundry · Move to the dryer"),
                 .init(time: "21:00", title: "Laundry · Fold"),
             ],
             overdue: [],
@@ -231,7 +231,7 @@ extension EvaluationCase {
             day: "mercredi 18 novembre",
             items: [
                 .init(time: "08:00", title: "Sport"),
-                .init(time: "13:00", title: "Lessive · Sécher"),
+                .init(time: "13:00", title: "Lessive · Passer au sèche-linge"),
                 .init(time: "21:00", title: "Lessive · Plier"),
             ],
             overdue: [],

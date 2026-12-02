@@ -44,7 +44,7 @@ extension Planner {
             )
         }
         let withPlan = forecast(plan.items)
-        let occupied = plan.items.filter { isActive($0, in: tasks) }.map(\.interval)
+        let occupied = plan.items.map(\.interval)
         let todays = completions.filter { calendar.isDate($0.date, inSameDayAs: day.start) }
 
         return tasks.filter { $0.kind != .rest }.map { task in

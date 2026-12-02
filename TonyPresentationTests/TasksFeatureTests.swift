@@ -222,6 +222,7 @@ private func dataModel(_ state: TasksFeature.State, language: String = "en") thr
     #expect(english.timeOfDay.row.value == "Any time")
     #expect(english.weather.row.value == "Any weather")
     #expect(english.subtasks.subtasks.map(\.duration.selectedID) == ["30"])
+    #expect(english.subtasks.subtasks.map(\.wait) == [nil])
     #expect(french.repeats.row.value == "Tous les 5 jours")
     #expect(french.advanced.countedFrom?.row.value == "La dernière fois")
     #expect(french.timeOfDay.row.value == "N’importe quand")
@@ -270,6 +271,44 @@ private func dataModel(_ state: TasksFeature.State, language: String = "en") thr
         .editor(.weatherToggled(nil, isOn: true)),
         .editor(.weatherToggled(.fair, isOn: true)),
         .editor(.nameChanged("Water")),
+    ])
+}
+
+/// Laundry on the form: its sub task, a wait of 45 minutes, then a second sub task.
+private func laundryWithAWait() throws -> TasksFeature.State {
+    var state = try loadedState()
+    _ = TasksFeature.reduce(&state, .rowTapped(id: try Sample.identifier(1), now: try Sample.november(10)))
+    _ = TasksFeature.reduce(&state, .editor(.stepAdded(id: try Sample.identifier(9))))
+    _ = TasksFeature.reduce(&state, .editor(.waitMinutesChanged(id: try Sample.identifier(100), minutes: 45)))
+    return state
+}
+
+@MainActor
+@Test func everySubTaskButTheLastHasAWaitPickerInTheUsersLanguage() throws {
+    let state = try laundryWithAWait()
+
+    let english = try #require(try dataModel(state).0.editor?.form?.subtasks.subtasks)
+    let french = try #require(try dataModel(state, language: "fr").0.editor?.form?.subtasks.subtasks)
+
+    #expect(english.map(\.wait?.selectedID) == ["45", nil])
+    #expect(english.first?.wait?.title == "then wait")
+    #expect(english.first?.wait?.options.first?.title == "No wait")
+    #expect(french.first?.wait?.title == "puis attendre")
+    #expect(french.first?.wait?.options.first?.title == "Pas d’attente")
+}
+
+@MainActor
+@Test func theWaitPickerSendsTheWaitOfItsSubTask() throws {
+    let state = try laundryWithAWait()
+    let (model, sent) = try dataModel(state)
+    let wait = try #require(model.editor?.form?.subtasks.subtasks.first?.wait)
+
+    wait.onSelect.execute("60")
+    wait.onSelect.execute("0")
+
+    #expect(sent.actions == [
+        .editor(.waitMinutesChanged(id: try Sample.identifier(100), minutes: 60)),
+        .editor(.waitMinutesChanged(id: try Sample.identifier(100), minutes: 0)),
     ])
 }
 
@@ -372,7 +411,7 @@ private func dataModel(_ state: TasksFeature.State, language: String = "en") thr
     store.send(.editor(.nameChanged("Laundry")))
     await store.waitForEffects()
 
-    #expect(store.state.editor?.task.steps.map(\.name) == ["Load", "Wash"])
+    #expect(store.state.editor?.task.steps.map(\.name) == ["Load", "Fold"])
 }
 
 @MainActor
@@ -453,7 +492,7 @@ private func compose(_ sentence: String, language: String = "en", languageServic
     #expect(passport.advanced.countedFrom == nil)
     #expect(passportStore.state.editor?.editedTask.kind == .oneTime)
     #expect(laundry.repeats.choices.selectedID == TaskEditor.Repeats.everyTwoWeeks.rawValue)
-    #expect(laundryStore.state.editor?.task.steps.map(\.name) == ["Load", "Wash"])
+    #expect(laundryStore.state.editor?.task.steps.map(\.name) == ["Load", "Fold"])
 }
 
 @MainActor

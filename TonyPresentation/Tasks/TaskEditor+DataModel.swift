@@ -474,8 +474,7 @@ extension TaskEditor {
         return SubtasksSectionDataModel(
             header: localized("Sub tasks", locale),
             subtasks: steps.map { step in
-                let minutes = Int(step.duration / 60)
-                let choices = Set(durationChoices + [minutes]).sorted()
+                let isLast = step.id == steps.last?.id
                 return SubtaskDataModel(
                     id: step.id,
                     name: TextFieldDataModel(
@@ -484,14 +483,12 @@ extension TaskEditor {
                         prompt: namePrompt,
                         onChange: TonyUIModels.Action(id: "stepNameChanged", parameters: step.id) { id, name in edit(.stepNameChanged(id: id, name: name)) }
                     ),
-                    duration: PickerDataModel(
-                        title: localized("Duration", locale),
-                        options: choices.map { .init(id: String($0), title: durationText(minutes: $0, locale: locale)) },
-                        selectedID: String(minutes),
-                        onSelect: TonyUIModels.Action(id: "stepMinutesChanged", parameters: step.id) { id, minutes in
-                            Int(minutes).map { edit(.stepMinutesChanged(id: id, minutes: $0)) }
-                        }
-                    )
+                    duration: durationPicker(step.duration, locale: locale, onSelect: TonyUIModels.Action(id: "stepMinutesChanged", parameters: step.id) { id, minutes in
+                        Int(minutes).map { edit(.stepMinutesChanged(id: id, minutes: $0)) }
+                    }),
+                    wait: isLast ? nil : waitPicker(step.minimumGapToNextStep, locale: locale, onSelect: TonyUIModels.Action(id: "waitMinutesChanged", parameters: step.id) { id, minutes in
+                        Int(minutes).map { edit(.waitMinutesChanged(id: id, minutes: $0)) }
+                    })
                 )
             },
             add: ButtonDataModel(
@@ -503,6 +500,24 @@ extension TaskEditor {
             canDelete: steps.count > 1,
             move: TonyUIModels.Action(id: "stepsMoved") { move in edit(.stepsMoved(from: move.source, to: move.destination)) },
             delete: TonyUIModels.Action(id: "stepsDeleted") { edit(.stepsDeleted($0)) }
+        )
+    }
+
+    /// No wait, then the same durations as a sub task.
+    private static func waitPicker(_ wait: TimeInterval, locale: Locale, onSelect: any Executable<String>) -> PickerDataModel {
+        var picker = durationPicker(wait, locale: locale, onSelect: onSelect)
+        picker.title = localized("then wait", locale)
+        picker.options = [.init(id: "0", title: localized("No wait", locale))] + picker.options.filter { $0.id != "0" }
+        return picker
+    }
+
+    private static func durationPicker(_ duration: TimeInterval, locale: Locale, onSelect: any Executable<String>) -> PickerDataModel {
+        let minutes = Int(duration / 60)
+        return PickerDataModel(
+            title: localized("Duration", locale),
+            options: Set(durationChoices + [minutes]).sorted().map { .init(id: String($0), title: durationText(minutes: $0, locale: locale)) },
+            selectedID: String(minutes),
+            onSelect: onSelect
         )
     }
 

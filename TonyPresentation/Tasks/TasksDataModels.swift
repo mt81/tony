@@ -148,6 +148,8 @@ public struct SubtaskDataModel: Identifiable, Equatable {
     public var id: UUID
     public var name: TextFieldDataModel
     public var duration: PickerDataModel
+    /// The wait before the next sub task; nil on the last.
+    public var wait: PickerDataModel?
 }
 
 extension TasksScreenDataModel: Equatable {

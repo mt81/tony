@@ -293,16 +293,18 @@ struct TaskFormView: View {
         let subtasks = model.subtasks
         return Section {
             ForEach(subtasks.subtasks) { subtask in
-                HStack(spacing: TonySpacing.medium) {
-                    TextFieldView(subtask.name)
-                        .tonyText(.bodyLarge)
-                        .foregroundStyle(TonyColor.ink)
-                    PickerView(subtask.duration)
-                        .pickerStyle(.menu)
-                        .labelsHidden()
-                        .fixedSize()
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: TonySpacing.medium) {
+                        TextFieldView(subtask.name)
+                            .tonyText(.bodyLarge)
+                            .foregroundStyle(TonyColor.ink)
+                        DurationPicker(subtask.duration)
+                    }
+                    .frame(minHeight: TonySize.touchTarget)
+                    if let wait = subtask.wait {
+                        WaitLine(wait)
+                    }
                 }
-                .frame(minHeight: TonySize.touchTarget)
             }
             .onMove { subtasks.move.execute(Move(source: $0, destination: $1)) }
             .onDelete { subtasks.delete.execute($0) }
@@ -312,6 +314,50 @@ struct TaskFormView: View {
             FormSectionHeader(subtasks.header)
         }
         .glassRow()
+    }
+}
+
+/// Under a sub task, the wait before the next one: beside its label, or below it at the accessibility sizes.
+private struct WaitLine: View {
+    private let model: PickerDataModel
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    init(_ model: PickerDataModel) {
+        self.model = model
+    }
+
+    var body: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: TonySpacing.xSmall))
+            : AnyLayout(HStackLayout(spacing: TonySpacing.medium))
+        layout {
+            HStack(spacing: TonySpacing.xSmall) {
+                Image(systemName: "hourglass")
+                    .accessibilityHidden(true)
+                Text(model.title)
+            }
+            .tonyText(.body)
+            .foregroundStyle(TonyColor.muted)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            DurationPicker(model)
+                .menuIndicator(.hidden)
+        }
+        .padding(.bottom, TonySpacing.small)
+    }
+}
+
+private struct DurationPicker: View {
+    private let model: PickerDataModel
+
+    init(_ model: PickerDataModel) {
+        self.model = model
+    }
+
+    var body: some View {
+        PickerView(model)
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .fixedSize()
     }
 }
 

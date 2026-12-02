@@ -2,8 +2,8 @@ import Foundation
 
 /// The user moving a step of today's plan.
 extension Planner {
-    /// Puts the step where the user put it, or at the first free minute after that is not past, on a meeting or on another
-    /// active step. Its windows are not checked. The later steps of its task shift by as much, keeping their order and gaps.
+    /// Puts the step where the user put it, or at the first free minute after that is not past, on a meeting or on a step of
+    /// another task. Its windows are not checked. The later steps of its task shift by as much, keeping their order and gaps.
     public static func move(
         _ item: DayPlan.Item,
         to start: Date,
@@ -16,7 +16,7 @@ extension Planner {
             return plan
         }
         let moving = Set(task.steps[stepIndex...].map(\.id))
-        let blocked = blockedIntervals(for: item, in: plan, tasks: tasks, context: context)
+        let blocked = blockedIntervals(for: item, in: plan, context: context)
         var newStart = max(start, now)
         // Each pass starts after one interval in the way; there are no more passes than intervals.
         for _ in 0...blocked.count {
@@ -35,8 +35,8 @@ extension Planner {
 
     /// The start of the nearest free slot, as long as the step, that ends by the time the step starts; nil when there is none
     /// between now and the step.
-    public static func earlierSlot(for item: DayPlan.Item, in plan: DayPlan, tasks: [TonyTask], context: DayContext, now: Date) -> Date? {
-        let blocked = blockedIntervals(for: item, in: plan, tasks: tasks, context: context)
+    public static func earlierSlot(for item: DayPlan.Item, in plan: DayPlan, context: DayContext, now: Date) -> Date? {
+        let blocked = blockedIntervals(for: item, in: plan, context: context)
         let duration = item.interval.duration
         let starts = ([item.interval.start] + blocked.map(\.start)).map { $0.addingTimeInterval(-duration) }
         return starts
@@ -48,8 +48,8 @@ extension Planner {
     }
 
     /// The start of the nearest free slot, as long as the step, that starts once the step ends; nil when there is none before the day ends.
-    public static func laterSlot(for item: DayPlan.Item, in plan: DayPlan, tasks: [TonyTask], context: DayContext, now: Date) -> Date? {
-        let blocked = blockedIntervals(for: item, in: plan, tasks: tasks, context: context)
+    public static func laterSlot(for item: DayPlan.Item, in plan: DayPlan, context: DayContext, now: Date) -> Date? {
+        let blocked = blockedIntervals(for: item, in: plan, context: context)
         let duration = item.interval.duration
         let starts = [item.interval.end] + blocked.map(\.end)
         return starts
@@ -60,10 +60,8 @@ extension Planner {
             .min()
     }
 
-    /// Where the step cannot go: meetings, and for an active step the other active steps of other tasks.
-    private static func blockedIntervals(for item: DayPlan.Item, in plan: DayPlan, tasks: [TonyTask], context: DayContext) -> [DateInterval] {
-        let meetings = context.blocks.filter { $0.availability == .busy }.map(\.interval)
-        guard isActive(item, in: tasks) else { return meetings }
-        return meetings + plan.items.filter { $0.taskID != item.taskID && isActive($0, in: tasks) }.map(\.interval)
+    /// Where the step cannot go: meetings and the steps of other tasks.
+    private static func blockedIntervals(for item: DayPlan.Item, in plan: DayPlan, context: DayContext) -> [DateInterval] {
+        context.blocks.filter { $0.availability == .busy }.map(\.interval) + plan.items.filter { $0.taskID != item.taskID }.map(\.interval)
     }
 }

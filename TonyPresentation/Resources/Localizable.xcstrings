@@ -2373,6 +2373,22 @@
         }
       }
     },
+    "No wait" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No wait"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas d’attente"
+          }
+        }
+      }
+    },
     "No working days" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3037,6 +3053,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dis à Tony… « bureau le mardi et le jeudi, de 9 h à 17 h 30 »"
+          }
+        }
+      }
+    },
+    "then wait" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "then wait"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "puis attendre"
           }
         }
       }

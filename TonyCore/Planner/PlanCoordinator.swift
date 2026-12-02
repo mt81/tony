@@ -174,7 +174,7 @@ public actor PlanCoordinator {
             icon: "bed.double",
             kind: .rest,
             rank: 0,
-            steps: [Step(id: UUID(), name: name, mode: .active, duration: rest.interval.duration)],
+            steps: [Step(id: UUID(), name: name, duration: rest.interval.duration)],
             createdAt: now()
         )
         try await repository.save(nap)
@@ -195,12 +195,12 @@ public actor PlanCoordinator {
 
     /// Moves the step to the nearest free slot that ends before it starts.
     public func moveEarlier(_ item: DayPlan.Item) async {
-        await moveStep(item) { item, plan, shown in Planner.earlierSlot(for: item, in: plan, tasks: shown.tasks, context: shown.context, now: self.now()) }
+        await moveStep(item) { item, plan, shown in Planner.earlierSlot(for: item, in: plan, context: shown.context, now: self.now()) }
     }
 
     /// Moves the step to the nearest free slot that starts after it ends.
     public func moveLater(_ item: DayPlan.Item) async {
-        await moveStep(item) { item, plan, shown in Planner.laterSlot(for: item, in: plan, tasks: shown.tasks, context: shown.context, now: self.now()) }
+        await moveStep(item) { item, plan, shown in Planner.laterSlot(for: item, in: plan, context: shown.context, now: self.now()) }
     }
 
     /// Makes a new plan from now, for today and the next days, with no day mode. For the Debug tab.
