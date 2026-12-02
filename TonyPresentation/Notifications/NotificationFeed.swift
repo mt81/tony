@@ -8,6 +8,7 @@ public actor NotificationFeed {
     private let calendar: Calendar
     private let locale: Locale
     private var scheduledPlanAt: Date?
+    private var replacing: Task<Void, Never>?
 
     public init(coordinator: PlanCoordinator, scheduler: any NotificationScheduler, calendar: Calendar, locale: Locale) {
         self.coordinator = coordinator
@@ -29,8 +30,19 @@ public actor NotificationFeed {
         await schedule(planned)
     }
 
-    /// Skips a plan older than the last one scheduled, which would bring back notifications already answered.
+    /// Waits for the replacement before it, which the system may take a while over, and skips a plan older than the last one
+    /// scheduled, which would bring back notifications already answered.
     func schedule(_ planned: PlannedDay) async {
+        let previous = replacing
+        let replacement = Task {
+            await previous?.value
+            await replace(with: planned)
+        }
+        replacing = replacement
+        await replacement.value
+    }
+
+    private func replace(with planned: PlannedDay) async {
         if let scheduledPlanAt, planned.plannedAt < scheduledPlanAt { return }
         scheduledPlanAt = planned.plannedAt
         await scheduler.replace(with: Self.notifications(for: planned, calendar: calendar, locale: locale))
