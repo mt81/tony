@@ -67,8 +67,13 @@ extension Cadence.Interval.Unit {
 /// A target number of sessions in each period, on the days the task allows.
 @MemberwiseInit(.public)
 public struct Goal: Codable, Sendable, Hashable {
+    public enum Period: String, Codable, Sendable, Hashable, CaseIterable {
+        case day
+        case week
+    }
+
     public var target: Int
-    public var period: Cadence.Interval.Unit
+    public var period: Period
 }
 
 /// How a task comes due. One value, so a goal cannot hold a deadline or a repeating task a deadline.

@@ -67,7 +67,12 @@ public enum TaskSentenceParser {
             return byRules
         }
         let today = calendar.startOfDay(for: now)
-        var cadence = byRules.cadence ?? reading.cadence
+        let rulesRepeat = byRules.cadence != nil || byRules.goal != nil
+        var cadence = rulesRepeat ? byRules.cadence : reading.cadence
+        var requirements = reading.requirements
+        if rulesRepeat {
+            requirements.weekdays = byRules.requirements.weekdays
+        }
         if let current = cadence, case .lastCompletion = current.countedFrom,
            let scheduleStart = reading.scheduleStart,
            let start = firstDay(matching: scheduleStart, onOrAfter: today, calendar: calendar) {
@@ -82,8 +87,8 @@ public enum TaskSentenceParser {
             name: reading.name.trimmingCharacters(in: .whitespacesAndNewlines),
             icon: emoji(reading.icon),
             cadence: cadence,
-            goal: byRules.goal ?? reading.goal,
-            requirements: byRules.requirements.weekdays.isEmpty ? reading.requirements : byRules.requirements,
+            goal: rulesRepeat ? byRules.goal : reading.goal,
+            requirements: requirements,
             subtasks: subtasks.count > 1 ? subtasks : [],
             deadline: reading.deadline.flatMap { firstDay(matching: $0, onOrAfter: today, calendar: calendar) },
             effort: reading.effort
