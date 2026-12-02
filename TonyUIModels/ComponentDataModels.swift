@@ -82,8 +82,6 @@ public enum AgendaItemDataModel: Equatable {
         /// Accessibility actions that move the item to the nearest free slot before or after it.
         public var moveEarlier: ButtonDataModel? = nil
         public var moveLater: ButtonDataModel? = nil
-        /// While another task is dragged: dropping it here swaps the two.
-        public var swap: DropSpotDataModel? = nil
     }
 
     @MemberwiseInit(.public)
@@ -118,20 +116,6 @@ public enum AgendaItemDataModel: Equatable {
     case charge(time: String, value: String)
     /// A later day with nothing on it.
     case nothingPlanned(title: String, detail: String)
-    /// While a task is dragged, a place it can be dropped.
-    case dropSpot(DropSpotDataModel)
-}
-
-/// A place a dragged task can be dropped: a green box in the agenda.
-@MemberwiseInit(.public)
-public struct DropSpotDataModel: Equatable {
-    public var accessibilityIdentifier: String
-    /// Moves the dragged task here.
-    public var drop: any Executable<Void>
-
-    public static func == (lhs: DropSpotDataModel, rhs: DropSpotDataModel) -> Bool {
-        lhs.accessibilityIdentifier == rhs.accessibilityIdentifier && lhs.drop.isEqual(to: rhs.drop)
-    }
 }
 
 /// The date on the left of a day in the agenda.

@@ -112,10 +112,16 @@ extension TodayViewModel {
         timeline.compactMap(Self.outlineName)
     }
 
-    /// Drags the task in the list to the drop spot just below the entry the outline names `other`.
+    /// The index in the timeline of the entry the outline names so.
+    fileprivate func outlineIndex(of name: String) -> Int? {
+        timeline.firstIndex { Self.outlineName(of: $0) == name }
+    }
+
+    /// Drags the task in the list to just below the entry the outline names `other`.
     fileprivate func move(_ name: String, below other: String) throws {
-        try startDragging(name)
-        try drop(below: other)
+        let source = try #require(outlineIndex(of: name))
+        let above = try #require(outlineIndex(of: other))
+        move.execute(Move(source: [source], destination: above + 1))
     }
 
     private static func outlineName(of entry: TimelineEntry) -> String? {
@@ -1488,8 +1494,8 @@ private func tiredDayOff(language: String = "en_GB") async throws -> Day {
     try viewModel.move("Plants", below: "Design review")
     await day.store.settle()
 
-    try viewModel.startDragging("Plants")
-    try #require(viewModel.dropSpots.first).drop.execute()
+    let source = try #require(viewModel.outlineIndex(of: "Plants"))
+    viewModel.move.execute(Move(source: [source], destination: 0))
     await day.store.settle()
 
     #expect(viewModel.taskItems.first?.state == .now)
@@ -1524,7 +1530,7 @@ extension TodayViewModel {
         return try #require(tasks.first { $0.title == title })
     }
 
-    /// A day's entries in order: a task by its title, a meeting by its title, a drop spot as "spot", now as "now".
+    /// A day's entries in order: a task by its title, a meeting by its title, now as "now".
     fileprivate static func outline(_ entries: [TimelineEntry]) -> [String] {
         entries.compactMap { entry in
             switch entry.item {
@@ -1532,7 +1538,6 @@ extension TodayViewModel {
             case .event(let event): event.title
             case .now: "now"
             case .nothingPlanned(let title, _): title
-            case .dropSpot: "spot"
             default: nil
             }
         }
@@ -1546,29 +1551,6 @@ extension TodayViewModel {
         Self.outline(timeline)
     }
 
-    /// Every drop spot on today and the next days.
-    fileprivate var dropSpots: [DropSpotDataModel] {
-        (timeline + nextDays.flatMap(\.entries)).compactMap { entry in
-            if case .dropSpot(let spot) = entry.item { spot } else { nil }
-        }
-    }
-
-    /// Starts dragging the task with this title, on today or, with `weekday`, on that later day.
-    fileprivate func startDragging(_ title: String, on weekday: String? = nil) throws {
-        let entries = try weekday.map { try nextDay($0).entries } ?? timeline
-        let entry = try #require(entries.first { if case .task(let item) = $0.item { item.title == title } else { false } })
-        startDrag.execute(entry.id)
-    }
-
-    /// Drops the dragged task on the spot just below the entry named `above`, on today or, with `weekday`, on that later day.
-    fileprivate func drop(below above: String, on weekday: String? = nil) throws {
-        let names = try weekday.map { try outline(of: $0) } ?? todayOutline
-        let entries = try weekday.map { try nextDay($0).entries.filter { Self.outline([$0]).count == 1 } } ?? timeline.filter { Self.outline([$0]).count == 1 }
-        let index = try #require(names.firstIndex(of: above))
-        try #require(names.indices.contains(index + 1) && names[index + 1] == "spot")
-        guard case .dropSpot(let spot) = entries[index + 1].item else { return }
-        spot.drop.execute()
-    }
 }
 
 private func time(_ date: Date, language: String = "en_GB") -> String {
@@ -1643,131 +1625,4 @@ private func time(_ date: Date, language: String = "en_GB") -> String {
 
     #expect(try viewModel.laterTask("Gym", on: "SAT").time != before)
     #expect(try viewModel.laterTask("Gym", on: "SAT").time == "7:30")
-}
-
-@MainActor
-@Test func noDropSpotsWhileNothingIsDragged() async throws {
-    let (day, _, _) = try await dayWithGymOnSaturday()
-    let viewModel = await day.open()
-
-    #expect(viewModel.dropSpots.isEmpty)
-}
-
-@MainActor
-@Test func draggingATaskShowsADropSpotWhereverItCanGoOnTodayAndTheNextDays() async throws {
-    let gym = try Sample.task(2, "Gym")
-    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants"), gym], meetings: try morningMeetings())
-    try await day.repository.save(try Sample.done(gym, day: 9))
-    let viewModel = await day.open()
-
-    try viewModel.startDragging("Plants")
-
-    // Not on the meetings back to back, not next to the dragged task, where nothing would change, not on another task.
-    #expect(viewModel.todayOutline == ["Plants", "Daily scrum", "Weekly sync", "Design review", "spot"])
-    #expect(try viewModel.outline(of: "WED") == ["spot", "Nothing planned"])
-    #expect(try viewModel.outline(of: "SAT") == ["Gym", "spot"])
-}
-
-@MainActor
-@Test func noDropSpotAboveNow() async throws {
-    let day = try Day(hour: 12, tasks: [try Sample.task(1, "Plants")], meetings: try morningMeetings())
-    let viewModel = await day.open()
-
-    try viewModel.startDragging("Plants")
-
-    let now = try #require(viewModel.todayOutline.firstIndex { $0 == "now" || $0 == "Plants" })
-    #expect(!viewModel.todayOutline[..<now].contains("spot"))
-}
-
-@MainActor
-@Test func endingADragWithoutADropHidesTheDropSpots() async throws {
-    let (day, _, _) = try await dayWithGymOnSaturday()
-    let viewModel = await day.open()
-    try viewModel.startDragging("Plants")
-    #expect(!viewModel.dropSpots.isEmpty)
-
-    viewModel.endDrag.execute()
-
-    #expect(viewModel.dropSpots.isEmpty)
-}
-
-@MainActor
-@Test func droppingATodayTaskOnALaterDayMovesItThereRightAfterTheEntryAbove() async throws {
-    let (day, _, gym) = try await dayWithGymOnSaturday()
-    let viewModel = await day.open()
-    let saturday = try #require(day.store.state.planned).week.days[4]
-    let gymEnd = try #require(saturday.plan.items.first { $0.taskID == gym.id }).interval.end
-
-    try viewModel.startDragging("Plants")
-    try viewModel.drop(below: "Gym", on: "SAT")
-    await day.store.settle()
-
-    #expect(!viewModel.taskItems.contains { $0.title == "Plants" })
-    #expect(try viewModel.outline(of: "SAT") == ["Gym", "Plants"])
-    #expect(try viewModel.laterTask("Plants", on: "SAT").time == time(gymEnd))
-    #expect(viewModel.dropSpots.isEmpty)
-}
-
-@MainActor
-@Test func droppingALaterDayTaskOnTodayMovesItThereRightAfterTheEntryAbove() async throws {
-    let gym = try Sample.task(2, "Gym")
-    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants"), gym], meetings: try morningMeetings())
-    try await day.repository.save(try Sample.done(gym, day: 9))
-    let viewModel = await day.open()
-
-    try viewModel.startDragging("Gym", on: "SAT")
-    try viewModel.drop(below: "Design review")
-    await day.store.settle()
-
-    #expect(viewModel.taskItems.first { $0.title == "Gym" }?.time == "11:00")
-    #expect(try !viewModel.outline(of: "SAT").contains("Gym"))
-}
-
-@MainActor
-@Test func droppingATaskOnAnotherSpotOfItsLaterDayMovesItThere() async throws {
-    let plants = try Sample.task(1, "Plants")
-    let gym = try Sample.task(2, "Gym")
-    let day = try Day(hour: 8, tasks: [plants, gym])
-    try await day.repository.save(try Sample.done(plants, day: 9))
-    try await day.repository.save(try Sample.done(gym, day: 9))
-    let viewModel = await day.open()
-    #expect(try viewModel.outline(of: "SAT") == ["Plants", "Gym"])
-
-    try viewModel.startDragging("Plants", on: "SAT")
-    try viewModel.drop(below: "Gym", on: "SAT")
-    await day.store.settle()
-
-    #expect(try viewModel.outline(of: "SAT") == ["Gym", "Plants"])
-}
-
-@MainActor
-@Test func whileATaskIsDraggedEveryOtherTaskToComeIsASwapTarget() async throws {
-    let gym = try Sample.task(2, "Gym")
-    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants"), gym, try Sample.task(3, "Vacuum")], meetings: try morningMeetings())
-    try await day.repository.save(try Sample.done(gym, day: 9))
-    let viewModel = await day.open()
-    #expect(viewModel.taskItems.allSatisfy { $0.swap == nil })
-
-    try viewModel.startDragging("Plants")
-
-    #expect(viewModel.taskItems.filter { $0.swap != nil }.map(\.title) == ["Vacuum"])
-    #expect(try viewModel.laterTask("Gym", on: "SAT").swap != nil)
-}
-
-@MainActor
-@Test func droppingATaskOnAnotherTaskSwapsThemAcrossDays() async throws {
-    let gym = try Sample.task(2, "Gym")
-    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants"), gym])
-    try await day.repository.save(try Sample.done(gym, day: 9))
-    let viewModel = await day.open()
-    let plantsTime = try #require(viewModel.taskItems.first { $0.title == "Plants" }?.time)
-    let gymTime = try #require(try viewModel.laterTask("Gym", on: "SAT").time)
-
-    try viewModel.startDragging("Plants")
-    try #require(try viewModel.laterTask("Gym", on: "SAT").swap).drop.execute()
-    await day.store.settle()
-
-    #expect(viewModel.taskItems.first { $0.title == "Gym" }?.time == plantsTime)
-    #expect(try viewModel.laterTask("Plants", on: "SAT").time == gymTime)
-    #expect(viewModel.dropSpots.isEmpty)
 }

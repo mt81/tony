@@ -23,8 +23,6 @@ public struct TodayViewModel {
     public struct NextDay: Identifiable, Equatable {
         public var id: String
         public var date: AgendaDateDataModel
-        /// When a task dropped at the top of the day starts.
-        var top: Date
         public var entries: [TimelineEntry]
 
         public var items: [AgendaItemDataModel] { entries.map(\.item) }
@@ -60,23 +58,26 @@ public struct TodayViewModel {
     /// Today's date, on the left of its day.
     public var today: AgendaDateDataModel { Self.agendaDate(context.now, context: context) }
     public var timeline: [TimelineEntry] { Self.timeline(store.state, context: context, store: store) }
-    private static let todayID = "today"
-    /// The 6 days after today, each with its tasks; empty while yesterday's list waits.
-    public var nextDays: [NextDay] { Self.nextDays(store.state, context: context, store: store) }
-    /// Starts dragging the task of the entry with this identifier: every place it can be dropped shows a drop spot, and
-    /// every other task to come can be swapped with it.
-    public var startDrag: any Executable<String> {
-        Action(id: "start_drag") { [store, context] entryID in
-            let entries = Self.timeline(store.state, context: context, store: store)
-                + Self.nextDays(store.state, context: context, store: store).flatMap(\.entries)
-            guard let step = entries.first(where: { $0.id == entryID })?.step else { return }
-            store.startDragging(step)
+    /// A task dragged in the timeline starts right after the entry above its new place, or now at the top.
+    public var move: any Executable<Move> {
+        Action(id: "move_in_timeline") { [store, context] move in
+            let timeline = Self.timeline(store.state, context: context, store: store)
+            guard
+                let source = move.source.first,
+                timeline.indices.contains(source),
+                move.destination <= timeline.count,
+                let step = timeline[source].step
+            else { return }
+            var others = timeline
+            others.remove(at: source)
+            let place = move.destination > source ? move.destination - 1 : move.destination
+            let start = place == 0 ? context.now : others[place - 1].startAfter
+            guard let start else { return }
+            store.perform { await $0.move(step, to: start) }
         }
     }
-    /// Ends a drag that was not dropped.
-    public var endDrag: any Executable<Void> {
-        Action(id: "end_drag") { [store] _ in store.endDragging() }
-    }
+    /// The 6 days after today, each with its tasks; empty while yesterday's list waits.
+    public var nextDays: [NextDay] { Self.nextDays(store.state, context: context, store: store) }
     public var areasTitle: String { localized("How things are", context.locale) }
     /// The task form, while a task is being added.
     public var editor: TaskEditorDataModel? { Self.editor(store.state, context: context, store: store) }
@@ -372,8 +373,7 @@ public struct TodayViewModel {
                 moveLater: ButtonDataModel(
                     title: localized("Move later", locale),
                     action: Action(id: "move_later", parameters: item) { item, _ in store.perform { await $0.moveLater(item) } }
-                ),
-                swap: hasPassed ? nil : swapTarget(item, title: title, state: state, store: store)
+                )
             )
             let entry = TimelineEntry(id: item.stepID.uuidString, item: .task(taskItem), step: item, startAfter: item.interval.end)
             entries.append(hasPassed ? (waiting, 1, entry) : (item.interval.start, 3, entry))
@@ -402,68 +402,7 @@ public struct TodayViewModel {
         let timeline = entries.enumerated()
             .sorted { ($0.element.start, $0.element.order, $0.offset) < ($1.element.start, $1.element.order, $1.offset) }
             .map(\.element.entry)
-        // Nothing goes above the now line, or the task it goes through.
-        let now = timeline.firstIndex { $0.id == "now" || $0.id == nowItemID?.uuidString }.map { $0 + 1 } ?? 0
-        return withDropSpots(timeline, dayID: todayID, top: context.now, from: now, plan: planned.plan, dayContext: planned.context, state: state, context: context, store: store)
-    }
-
-    /// While a task is dragged, the day's entries with a drop spot in each gap from `first` on where the task can start:
-    /// not before now, not on a meeting, and not right next to the task, where nothing would change. A gap starts right
-    /// after the entry above it, or at `top` for the first.
-    private static func withDropSpots(
-        _ entries: [TimelineEntry],
-        dayID: String,
-        top: Date,
-        from first: Int,
-        plan: DayPlan,
-        dayContext: DayContext,
-        state: TodayState,
-        context: PresentationContext,
-        store: TodayStore
-    ) -> [TimelineEntry] {
-        guard let dragged = state.dragged, let tasks = state.planned?.tasks else { return entries }
-        let isDragged = { (entry: TimelineEntry) in entry.step?.stepID == dragged.stepID && entry.step?.interval.start == dragged.interval.start }
-        var result: [TimelineEntry] = []
-        for gap in 0...entries.count {
-            let above = gap > 0 ? entries[gap - 1] : nil
-            let below = gap < entries.count ? entries[gap] : nil
-            if gap >= first, !(above.map(isDragged) ?? false), !(below.map(isDragged) ?? false),
-                let start = above.map(\.startAfter) ?? top,
-                Planner.canMove(dragged, to: start, in: plan, tasks: tasks, context: dayContext, now: context.now)
-            {
-                let placement = Placement(item: dragged, start: start)
-                let spot = DropSpotDataModel(
-                    accessibilityIdentifier: "dropSpot",
-                    drop: Action(id: "drop_on_spot", parameters: placement) { placement, _ in
-                        store.endDragging()
-                        store.perform { await $0.move(placement.item, to: placement.start) }
-                    }
-                )
-                result.append(TimelineEntry(id: "spot-\(dayID)-\(gap)", item: .dropSpot(spot), startAfter: start))
-            }
-            if let below {
-                result.append(below)
-            }
-        }
-        return result
-    }
-
-    /// Where a dragged step goes.
-    private struct Placement: Equatable {
-        var item: DayPlan.Item
-        var start: Date
-    }
-
-    /// While another task is dragged, dropping it on this one swaps the two.
-    private static func swapTarget(_ item: DayPlan.Item, title: String, state: TodayState, store: TodayStore) -> DropSpotDataModel? {
-        guard let dragged = state.dragged, dragged.taskID != item.taskID else { return nil }
-        return DropSpotDataModel(
-            accessibilityIdentifier: "swap-\(title)",
-            drop: Action(id: "swap", parameters: [dragged, item]) { items, _ in
-                store.endDragging()
-                store.perform { await $0.swap(items[0], with: items[1]) }
-            }
-        )
+        return timeline
     }
 
     /// Each later day of the week: its meetings and its tasks, each task once at its time, in time order. Its tasks move
@@ -508,8 +447,7 @@ public struct TodayViewModel {
                     moveLater: ButtonDataModel(
                         title: localized("Move later", locale),
                         action: Action(id: "move_later", parameters: item) { item, _ in store.perform { await $0.moveLater(item) } }
-                    ),
-                    swap: swapTarget(item, title: task.name, state: state, store: store)
+                    )
                 )
                 entries.append((item.interval.start, TimelineEntry(id: "\(id)-\(item.stepID.uuidString)", item: .task(row), step: item, startAfter: end)))
             }
@@ -518,13 +456,10 @@ public struct TodayViewModel {
                 let nothing = AgendaItemDataModel.nothingPlanned(title: localized("Nothing planned", locale), detail: localized("Rest day", locale))
                 sorted = [TimelineEntry(id: "\(id)-nothing", item: nothing)]
             }
-            // A drop at the top of a later day starts when the day's first free time does.
-            let top = dayContext.blocks.first { $0.window != .night }?.interval.start ?? dayContext.interval.start
             return NextDay(
                 id: id,
                 date: agendaDate(day.date, context: context),
-                top: top,
-                entries: withDropSpots(sorted, dayID: id, top: top, from: 0, plan: day.plan, dayContext: dayContext, state: state, context: context, store: store)
+                entries: sorted
             )
         }
     }

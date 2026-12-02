@@ -37,6 +37,4 @@ final class TodayState {
     var addingSearch: String?
     /// The task just added from that sheet, while Tony asks if it is already done.
     var addedTaskID: UUID?
-    /// The step being dragged, on today or a later day; nil while nothing is.
-    var dragged: DayPlan.Item?
 }

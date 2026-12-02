@@ -49,8 +49,6 @@ public enum TonyColor {
 public enum TonyOpacity {
     /// What steps back in the agenda: a step waiting for the step before it, a meeting that is over.
     public static let dimmed = 0.65
-    /// The fill of a drop spot, the Figma "Drop spot" component.
-    public static let dropSpot = 0.15
 }
 
 /// The spacings used in the Figma file, in points.
@@ -111,8 +109,6 @@ public enum TonySize {
     /// A meeting's colour bar in the agenda.
     public static let eventBarWidth: CGFloat = 8
     public static let eventBarHeight: CGFloat = 32
-    /// A drop spot in the agenda while a task is dragged.
-    public static let dropSpot: CGFloat = 24
     /// The dot and line across the agenda at the current time.
     public static let nowDot: CGFloat = 8
     public static let nowLine: CGFloat = 2

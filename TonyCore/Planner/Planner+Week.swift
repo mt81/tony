@@ -323,7 +323,7 @@ private struct Ahead {
                 && !input.completions.contains { $0.taskID == item.taskID && $0.outcome == .done && $0.date >= saved.changedAt }
         }
         func holds(_ item: DayPlan.Item) -> Bool {
-            !(Planner.isActive(item, in: input.tasks) && busy.contains { $0.overlaps(item.interval) })
+            !busy.contains { $0.overlaps(item.interval) }
         }
         let unheld = Set(pins.filter { !holds($0) }.map(\.taskID))
         fixed = pins.filter { !unheld.contains($0.taskID) }

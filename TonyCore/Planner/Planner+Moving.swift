@@ -33,13 +33,6 @@ extension Planner {
         return plan
     }
 
-    /// Whether the step can be dropped to start at `start`: not before now, and not on a meeting or another active step,
-    /// where `move` would shift it.
-    public static func canMove(_ item: DayPlan.Item, to start: Date, in plan: DayPlan, tasks: [TonyTask], context: DayContext, now: Date) -> Bool {
-        let interval = DateInterval(start: start, duration: item.interval.duration)
-        return start >= now && !blockedIntervals(for: item, in: plan, tasks: tasks, context: context).contains { $0.overlaps(interval) }
-    }
-
     /// The start of the nearest free slot, as long as the step, that ends by the time the step starts; nil when there is none
     /// between now and the step.
     public static func earlierSlot(for item: DayPlan.Item, in plan: DayPlan, context: DayContext, now: Date) -> Date? {

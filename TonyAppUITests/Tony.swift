@@ -29,12 +29,3 @@ extension XCUIApplication {
         return app
     }
 }
-
-extension XCUIApplication {
-    /// Scrolls the page up by a fifth of the screen, slowly enough that it stops where the finger lifts.
-    func scrollUpAFifth() {
-        let start = coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
-        let end = coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
-        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
-    }
-}

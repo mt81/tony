@@ -205,20 +205,6 @@ public actor PlanCoordinator {
         await moveStep(item) { item, plan, context in Planner.laterSlot(for: item, in: plan, context: context, now: self.now()) }
     }
 
-    /// Puts each step where the other one is, day and time, with the later steps of each task.
-    public func swap(_ item: DayPlan.Item, with other: DayPlan.Item) async {
-        guard let shown = current, let first = shown.shownItem(item), let second = shown.shownItem(other), first.taskID != second.taskID else { return }
-        let moves = [
-            shown.moving(first, shift: second.interval.start.timeIntervalSince(first.interval.start)),
-            shown.moving(second, shift: first.interval.start.timeIntervalSince(second.interval.start)),
-        ]
-        await editDecisions { decisions in
-            for (from, steps) in moves {
-                decisions.move(steps, from: shown.week.days[from].date, now: self.now(), calendar: self.calendar)
-            }
-        }
-    }
-
     /// Not that day: takes the task off the later day the item is on, to its next good day. A task with a deadline stays.
     public func notThatDay(_ item: DayPlan.Item) async {
         guard

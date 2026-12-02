@@ -1187,6 +1187,7 @@ private func item(of taskID: UUID, onDay index: Int, in setup: Setup) async thro
         repository: setup.repository,
         calendarSource: setup.calendarSource,
         weatherSource: setup.weatherSource,
+        healthSource: setup.healthSource,
         calendar: Fixtures.calendar,
         configuration: try Fixtures.configuration()
     ) { setup.clock.now }
@@ -1365,34 +1366,6 @@ private func item(of taskID: UUID, onDay index: Int, in setup: Setup) async thro
 
     try await setup.coordinator.markDone(sheets.id)
 
-    #expect(try await items(of: sheets.id, onDay: wednesday, in: setup).isEmpty)
-}
-
-@Test func swappingTwoTodayStepsSwapsTheirTimes() async throws {
-    let setup = try Setup()
-    await setup.coordinator.start()
-    let plants = try await item(of: setup.tasks[0].id, onDay: 0, in: setup)
-    let vacuum = try await item(of: setup.tasks[1].id, onDay: 0, in: setup)
-
-    await setup.coordinator.swap(plants, with: vacuum)
-
-    #expect(try await item(of: setup.tasks[0].id, onDay: 0, in: setup).interval.start == vacuum.interval.start)
-    #expect(try await item(of: setup.tasks[1].id, onDay: 0, in: setup).interval.start == plants.interval.start)
-}
-
-@Test func swappingATodayStepWithALaterDayStepSwapsTheirDaysAndHoldsWhenPlannedAgain() async throws {
-    let setup = try Setup()
-    let sheets = try await sheetsDoneYesterday(setup)
-    await setup.coordinator.start()
-    let vacuum = try await item(of: setup.tasks[1].id, onDay: 0, in: setup)
-    let later = try await item(of: sheets.id, onDay: wednesday, in: setup)
-
-    await setup.coordinator.swap(vacuum, with: later)
-    await setup.coordinator.refresh()
-
-    #expect(try await item(of: sheets.id, onDay: 0, in: setup).interval.start == vacuum.interval.start)
-    #expect(try await item(of: setup.tasks[1].id, onDay: wednesday, in: setup).interval.start == later.interval.start)
-    #expect(try await items(of: setup.tasks[1].id, onDay: 0, in: setup).isEmpty)
     #expect(try await items(of: sheets.id, onDay: wednesday, in: setup).isEmpty)
 }
 

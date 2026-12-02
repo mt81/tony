@@ -113,7 +113,6 @@ public struct AreasChart: View {
             VStack(spacing: TonySpacing.inset) {
                 AgendaItem(.event(.init(title: "Daily scrum", time: "10:00 – 10:15", colour: CalendarColour(red: 0.11, green: 0.68, blue: 0.97))))
                 AgendaItem(.task(.init(title: "Gym", time: "18:00", colour: .orange)))
-                AgendaItem(.dropSpot(DropSpotDataModel(accessibilityIdentifier: "dropSpot", drop: Action(id: "preview") { _ in })))
             }
             .agendaCard(date: AgendaDateDataModel(weekday: "THU", day: "12", accessibilityLabel: "Thursday 12 November"), isToday: false, isFirst: true, isLast: true)
             AgendaItem(.nothingPlanned(title: "Nothing planned", detail: "Rest day"))
