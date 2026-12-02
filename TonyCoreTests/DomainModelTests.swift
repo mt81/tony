@@ -8,8 +8,10 @@ private func expectRoundTrip<Value: Codable & Sendable & Equatable>(_ value: Val
     #expect(decoded == value)
 }
 
-@Test func taskWithStepsRequirementsAndDeadlineRoundTrips() throws {
-    try expectRoundTrip(Fixtures.laundry())
+@Test func taskWithStepsAndRequirementsRoundTrips() throws {
+    var task = try Fixtures.laundry()
+    task.requirements.weekdays = [.monday, .thursday]
+    try expectRoundTrip(task)
 }
 
 @Test func taskWithoutOptionalFieldsRoundTrips() throws {
@@ -17,7 +19,7 @@ private func expectRoundTrip<Value: Codable & Sendable & Equatable>(_ value: Val
         id: try Fixtures.identifier(5),
         name: "Renew passport",
         icon: "doc",
-        kind: .oneTime,
+        schedule: .once(deadline: nil),
         rank: 3,
         createdAt: try Fixtures.november(1)
     )
@@ -25,16 +27,34 @@ private func expectRoundTrip<Value: Codable & Sendable & Equatable>(_ value: Val
 }
 
 @Test(arguments: [
-    Cadence.every(5, .day),
-    Cadence.weekdays([.monday, .thursday]),
-    Cadence.timesPerWeek(3),
+    Schedule.once(deadline: nil),
+    Schedule.once(deadline: Fixtures.date(november: 8)),
+    Schedule.repeating(.every(5, .day)),
+    Schedule.repeating(Cadence(interval: Cadence.Interval(count: 1, unit: .month), countedFrom: .schedule(from: Fixtures.date(november: 15)))),
+    Schedule.goal(Goal(target: 3, period: .week)),
+    Schedule.goal(Goal(target: 1, period: .day)),
+    Schedule.rest,
 ])
-func cadenceRoundTrips(cadence: Cadence) throws {
-    try expectRoundTrip(cadence)
+func scheduleRoundTrips(schedule: Schedule) throws {
+    try expectRoundTrip(schedule)
 }
 
-@Test func fixedScheduleRoundTrips() throws {
-    try expectRoundTrip(Cadence.interval(Cadence.Interval(count: 1, unit: .month), countedFrom: .schedule(from: try Fixtures.november(15))))
+@Test(arguments: [
+    Schedule.once(deadline: Fixtures.date(november: 8)),
+    Schedule.repeating(.every(5, .day)),
+    Schedule.goal(Goal(target: 3, period: .week)),
+    Schedule.rest,
+])
+func taskWithAScheduleAndDaysRoundTrips(schedule: Schedule) throws {
+    var task = try Fixtures.laundry()
+    task.schedule = schedule
+    task.requirements.weekdays = [.tuesday, .saturday]
+
+    try expectRoundTrip(task)
+}
+
+@Test func requirementsWithDaysRoundTrip() throws {
+    try expectRoundTrip(Requirements(location: .home, windows: [.evening], weekdays: [.monday, .sunday], neededWeather: [.rain]))
 }
 
 @Test(arguments: Completion.Outcome.allCases)
@@ -64,6 +84,12 @@ func completionRoundTrips(outcome: Completion.Outcome) throws {
 }
 
 /// Also saved with the budget flag, which is no longer read.
+@Test func requirementsSavedBeforeDaysExistedReadAsAnyDay() throws {
+    let saved = Data(#"{"windows":["morning"],"neededWeather":[]}"#.utf8)
+
+    #expect(try JSONDecoder().decode(Requirements.self, from: saved) == Requirements(windows: [.morning]))
+}
+
 @Test func requirementsSavedBeforeNeededWeatherReadAsAnyWeather() throws {
     let saved = Data(#"{"windows":["morning"],"avoidedWeather":["rain"],"costsMoney":false}"#.utf8)
 
