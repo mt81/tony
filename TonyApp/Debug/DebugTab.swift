@@ -30,7 +30,7 @@ struct DebugTab: View {
                         Text(verbatim: "Plan check")
                     }
                     NavigationLink {
-                        NotificationCheckView(coordinator: stores.coordinator)
+                        NotificationCheckView(feed: stores.notifications)
                     } label: {
                         Text(verbatim: "Notification check")
                     }
