@@ -11,7 +11,7 @@ enum ModelExtensionCheck {
         case backgroundTask = "Background task"
     }
 
-    static let backgroundTaskIdentifier = "com.mt81.tony.refresh"
+    static let backgroundTaskIdentifier = "net.matteougolini.tony.refresh"
 
     static var availability: String {
         switch SystemLanguageModel.default.availability {

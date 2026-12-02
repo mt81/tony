@@ -5,5 +5,5 @@
 /// (`make check-imports` enforces it).
 public enum TonyCore {
     /// App group shared by the app and the widget extension.
-    public static let appGroupIdentifier = "group.com.mt81.tony"
+    public static let appGroupIdentifier = "group.net.matteougolini.tony"
 }
