@@ -41,6 +41,9 @@ public enum TaskEditor {
         public var isCustom: Bool
         public var hasDeadline: Bool
         public var deadline: Date
+        /// The weather switch is on, so its conditions show, even while none is picked.
+        public var picksWeather: Bool
+        public var isMoreExpanded: Bool
         /// The steps the task started with, which the catalogue may replace while they are untouched.
         public var initialSteps: [Step]
         public var suggestedSteps: [Step]?
@@ -58,6 +61,8 @@ public enum TaskEditor {
             sentence = ""
             hasDeadline = task.mustHappenBy != nil
             deadline = task.mustHappenBy ?? today
+            picksWeather = false
+            isMoreExpanded = false
             initialSteps = task.steps
             suggestedSteps = nil
             readEffort = EffortReading()
@@ -181,8 +186,10 @@ public enum TaskEditor {
         case locationChanged(Location?)
         /// A time of day turned on or off; nil is "Any time", which clears them.
         case windowToggled(Window?, isOn: Bool)
-        /// Weather the task needs turned on or off; nil is "Any weather", which clears it.
-        case weatherToggled(WeatherCondition?, isOn: Bool)
+        /// The weather switch: off clears the conditions.
+        case weatherSwitched(Bool)
+        case weatherToggled(WeatherCondition, isOn: Bool)
+        case moreExpandedChanged(Bool)
         case stepNameChanged(id: UUID, name: String)
         case stepMinutesChanged(id: UUID, minutes: Int)
         case stepAdded(id: UUID)
@@ -270,12 +277,10 @@ public enum TaskEditor {
             } else if isOn {
                 state.task.requirements.windows = []
             }
+        case .weatherSwitched, .moreExpandedChanged:
+            break
         case .weatherToggled(let condition, let isOn):
-            if let condition {
-                state.task.requirements.neededWeather.set(condition, isOn)
-            } else if isOn {
-                state.task.requirements.neededWeather = []
-            }
+            state.task.requirements.neededWeather.set(condition, isOn)
         case .stepNameChanged(let id, let name):
             state.updateStep(id) { $0.name = name }
         case .stepMinutesChanged(let id, let minutes):

@@ -70,7 +70,7 @@ struct TaskComposerView: View {
     }
 }
 
-/// The task as Tony read it, to review: every value opens a page to change it.
+/// The task as Tony read it, to review. The inline controls are not built yet.
 struct TaskFormView: View {
     private let model: TaskFormDataModel
 
@@ -85,33 +85,10 @@ struct TaskFormView: View {
                     .frame(maxWidth: .infinity)
                     .listRowBackground(Color.clear)
             }
-            .listSectionSpacing(TonySpacing.inset)
             Section {
                 TextFieldView(model.name, axis: .vertical)
                     .tonyText(.title)
                     .foregroundStyle(TonyColor.ink)
-                    .lineLimit(1...4)
-                    .frame(minHeight: TonySize.touchTarget)
-            }
-            .glassRow()
-            Section {
-                repeatsRow
-                deadlineRow
-            } header: {
-                FormSectionHeader(model.scheduleHeader)
-            }
-            .glassRow()
-            Section {
-                choiceRow(model.location)
-                checklistRow(model.timeOfDay)
-                weatherRow
-            } header: {
-                FormSectionHeader(model.whenItFitsHeader)
-            }
-            .glassRow()
-            subtasksSection
-            Section {
-                advancedRow
             }
             .glassRow()
             if let delete = model.delete {
@@ -123,197 +100,6 @@ struct TaskFormView: View {
         }
         .scrollContentBackground(.hidden)
         .background(TonyColor.surface)
-    }
-
-    private var repeatsRow: some View {
-        let repeats = model.repeats
-        return NavigationLink {
-            FormPage(title: repeats.row.title) {
-                Section {
-                    PickerView(repeats.choices)
-                        .pickerStyle(.inline)
-                        .labelsHidden()
-                }
-                .glassRow()
-                if let timesPerWeek = repeats.timesPerWeek {
-                    Section {
-                        StepperView(timesPerWeek)
-                    }
-                    .glassRow()
-                }
-                if let custom = repeats.custom {
-                    Section {
-                        PickerView(custom.frequency)
-                        if let count = custom.count {
-                            StepperView(count)
-                        }
-                        ForEach(custom.weekdays) { CheckmarkRow($0) }
-                    } header: {
-                        FormSectionHeader(custom.header)
-                    }
-                    .glassRow()
-                }
-            }
-        } label: {
-            DetailRow(repeats.row)
-        }
-        .accessibilityIdentifier(ifPresent: repeats.row.accessibilityIdentifier)
-    }
-
-    private func countedFromRow(_ countedFrom: CountedFromDataModel) -> some View {
-        NavigationLink {
-            FormPage(title: countedFrom.row.title) {
-                Section {
-                    PickerView(countedFrom.choices)
-                        .pickerStyle(.inline)
-                        .labelsHidden()
-                }
-                .glassRow()
-                if let start = countedFrom.start {
-                    Section {
-                        DatePickerView(start)
-                    }
-                    .glassRow()
-                }
-            }
-        } label: {
-            DetailRow(countedFrom.row)
-        }
-        .accessibilityIdentifier(ifPresent: countedFrom.row.accessibilityIdentifier)
-    }
-
-    private var advancedRow: some View {
-        let advanced = model.advanced
-        return NavigationLink {
-            FormPage(title: advanced.row.title) {
-                if let countedFrom = advanced.countedFrom {
-                    Section {
-                        countedFromRow(countedFrom)
-                    } header: {
-                        FormSectionHeader(advanced.scheduleHeader)
-                    }
-                    .glassRow()
-                }
-                Section {
-                    choiceRow(advanced.physical)
-                    choiceRow(advanced.mental)
-                    choiceRow(advanced.feeling)
-                } header: {
-                    FormSectionHeader(advanced.effortHeader)
-                } footer: {
-                    if let footer = advanced.footer {
-                        Text(footer)
-                            .tonyText(.bodySmall)
-                            .foregroundStyle(TonyColor.muted)
-                    }
-                }
-                .glassRow()
-            }
-        } label: {
-            DetailRow(advanced.row)
-        }
-        .accessibilityIdentifier(ifPresent: advanced.row.accessibilityIdentifier)
-    }
-
-    private var deadlineRow: some View {
-        let deadline = model.deadline
-        return NavigationLink {
-            FormPage(title: deadline.row.title) {
-                Section {
-                    ToggleView(deadline.toggle)
-                    if let date = deadline.date {
-                        DatePickerView(date)
-                    }
-                }
-                .glassRow()
-            }
-        } label: {
-            DetailRow(deadline.row)
-        }
-        .accessibilityIdentifier(ifPresent: deadline.row.accessibilityIdentifier)
-    }
-
-    private func choiceRow(_ choice: ChoiceDataModel) -> some View {
-        NavigationLink {
-            FormPage(title: choice.row.title) {
-                Section {
-                    PickerView(choice.choices)
-                        .pickerStyle(.inline)
-                        .labelsHidden()
-                }
-                .glassRow()
-            }
-        } label: {
-            DetailRow(choice.row)
-        }
-        .accessibilityIdentifier(ifPresent: choice.row.accessibilityIdentifier)
-    }
-
-    private func checklistRow(_ checklist: ChecklistDataModel) -> some View {
-        NavigationLink {
-            FormPage(title: checklist.row.title) {
-                Section {
-                    ForEach(checklist.items) { CheckmarkRow($0) }
-                }
-                .glassRow()
-            }
-        } label: {
-            DetailRow(checklist.row)
-        }
-        .accessibilityIdentifier(ifPresent: checklist.row.accessibilityIdentifier)
-    }
-
-    private var weatherRow: some View {
-        let weather = model.weather
-        return NavigationLink {
-            FormPage(title: weather.row.title) {
-                Section {
-                    CheckmarkRow(weather.any)
-                }
-                .glassRow()
-                Section {
-                    ToggleSegments(weather.conditions)
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
-                } header: {
-                    FormSectionHeader(weather.header)
-                } footer: {
-                    Text(weather.footer)
-                        .tonyText(.bodySmall)
-                        .foregroundStyle(TonyColor.muted)
-                }
-            }
-        } label: {
-            DetailRow(weather.row)
-        }
-        .accessibilityIdentifier(ifPresent: weather.row.accessibilityIdentifier)
-    }
-
-    private var subtasksSection: some View {
-        let subtasks = model.subtasks
-        return Section {
-            ForEach(subtasks.subtasks) { subtask in
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: TonySpacing.medium) {
-                        TextFieldView(subtask.name)
-                            .tonyText(.bodyLarge)
-                            .foregroundStyle(TonyColor.ink)
-                        DurationPicker(subtask.duration)
-                    }
-                    .frame(minHeight: TonySize.touchTarget)
-                    if let wait = subtask.wait {
-                        WaitLine(wait)
-                    }
-                }
-            }
-            .onMove { subtasks.move.execute(Move(source: $0, destination: $1)) }
-            .onDelete { subtasks.delete.execute($0) }
-            .deleteDisabled(!subtasks.canDelete)
-            ButtonView(subtasks.add)
-        } header: {
-            FormSectionHeader(subtasks.header)
-        }
-        .glassRow()
     }
 }
 
@@ -358,22 +144,6 @@ private struct DurationPicker: View {
             .pickerStyle(.menu)
             .labelsHidden()
             .fixedSize()
-    }
-}
-
-/// A page the form opens to change one value, on the same background as the form.
-private struct FormPage<Content: View>: View {
-    let title: String
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        List {
-            content
-        }
-        .scrollContentBackground(.hidden)
-        .background(TonyColor.surface)
-        .navigationTitle(title)
-        .toolbarTitleDisplayMode(.inline)
     }
 }
 

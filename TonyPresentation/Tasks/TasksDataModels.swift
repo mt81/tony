@@ -48,88 +48,76 @@ public struct TaskFormDataModel: Equatable {
     public var repeats: RepeatsDataModel
     public var deadline: DeadlineDataModel
     public var whenItFitsHeader: String
-    public var location: ChoiceDataModel
-    public var timeOfDay: ChecklistDataModel
-    public var weather: WeatherPickerDataModel
+    public var location: MenuRowDataModel
+    public var timeOfDay: MultiMenuRowDataModel
+    public var weather: WeatherDataModel
     public var subtasks: SubtasksSectionDataModel
-    public var advanced: AdvancedDataModel
+    public var more: MoreDataModel
     /// Nil for a task that is not saved yet.
     public var delete: ButtonDataModel? = nil
 }
 
-/// The Repeats row and its page.
+/// The Repeats menu, and what opens under it for some of its choices.
 @MemberwiseInit(.public)
 public struct RepeatsDataModel: Equatable {
-    public var row: DetailRowDataModel
-    public var choices: PickerDataModel
-    /// Nil unless the task is a number of times a week.
-    public var timesPerWeek: StepperDataModel? = nil
+    public var menu: MenuRowDataModel
+    /// The "Target" row; nil unless the task is a number of times a week.
+    public var target: StepperDataModel? = nil
     /// Nil unless Custom is picked.
     public var custom: CustomRepeatDataModel? = nil
 }
 
 @MemberwiseInit(.public)
 public struct CustomRepeatDataModel: Equatable {
-    public var header: String
-    public var frequency: PickerDataModel
+    public var frequency: MenuRowDataModel
     /// Nil once weekdays are picked: they repeat every week.
     public var count: StepperDataModel?
-    /// One toggle per weekday for a weekly frequency; empty otherwise.
-    public var weekdays: [ToggleDataModel]
+    /// One chip per weekday for a weekly frequency; empty otherwise.
+    public var weekdays: [LabelToggleDataModel]
 }
 
+/// The Counted from row, and the start of a fixed schedule under it.
 @MemberwiseInit(.public)
 public struct CountedFromDataModel: Equatable {
-    public var row: DetailRowDataModel
-    public var choices: PickerDataModel
+    public var menu: MenuRowDataModel
     /// Nil unless the task is on a fixed schedule.
     public var start: DatePickerDataModel? = nil
 }
 
-/// The Advanced row, and its page: Counted from and the effort.
+/// The More row, collapsed until the user opens it.
 @MemberwiseInit(.public)
-public struct AdvancedDataModel: Equatable {
-    public var row: DetailRowDataModel
-    public var scheduleHeader: String
+public struct MoreDataModel: Equatable {
+    public var disclosure: DisclosureDataModel
+    /// Nil while it is collapsed.
+    public var details: MoreDetailsDataModel? = nil
+}
+
+/// What More holds: Counted from and the effort.
+@MemberwiseInit(.public)
+public struct MoreDetailsDataModel: Equatable {
     /// Nil unless the task repeats at an interval.
     public var countedFrom: CountedFromDataModel? = nil
-    public var effortHeader: String
-    public var physical: ChoiceDataModel
-    public var mental: ChoiceDataModel
-    public var feeling: ChoiceDataModel
+    public var physical: MenuRowDataModel
+    public var mental: MenuRowDataModel
+    public var feeling: MenuRowDataModel
     /// Says Tony filled the effort in; nil otherwise.
     public var footer: String? = nil
 }
 
+/// The Deadline switch, with the date on its row, and the calendar under it while it is on.
 @MemberwiseInit(.public)
 public struct DeadlineDataModel: Equatable {
-    public var row: DetailRowDataModel
     public var toggle: ToggleDataModel
     public var date: DatePickerDataModel? = nil
 }
 
-/// A row whose page picks one value.
+/// The Weather switch, and the conditions under it while it is on.
 @MemberwiseInit(.public)
-public struct ChoiceDataModel: Equatable {
-    public var row: DetailRowDataModel
-    public var choices: PickerDataModel
-}
-
-/// A row whose page checks any number of values.
-@MemberwiseInit(.public)
-public struct ChecklistDataModel: Equatable {
-    public var row: DetailRowDataModel
-    public var items: [ToggleDataModel]
-}
-
-/// A row whose page picks the weather a task needs: any weather, or some of the tiles.
-@MemberwiseInit(.public)
-public struct WeatherPickerDataModel: Equatable {
-    public var row: DetailRowDataModel
-    public var any: ToggleDataModel
-    public var header: String
+public struct WeatherDataModel: Equatable {
+    public var toggle: ToggleDataModel
     public var conditions: [IconToggleDataModel]
-    public var footer: String
+    /// Nil while the switch is off.
+    public var footer: String? = nil
 }
 
 @MemberwiseInit(.public)

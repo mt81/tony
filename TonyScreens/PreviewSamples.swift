@@ -60,16 +60,12 @@ enum PreviewSamples {
 
     static let noAction = Action(id: "preview") { (_: Void) in }
 
-    static func row(_ systemImage: String, _ title: String, _ value: String) -> DetailRowDataModel {
-        DetailRowDataModel(systemImage: systemImage, title: title, value: value)
+    static func menuRow(_ title: String, _ value: String) -> MenuRowDataModel {
+        MenuRowDataModel(title: title, value: value, choices: picker(title, [value], selected: value))
     }
 
     static func picker(_ title: String, _ options: [String], selected: String) -> PickerDataModel {
         PickerDataModel(title: title, options: options.map { .init(id: $0, title: $0) }, selectedID: selected, onSelect: Action(id: "preview") { _ in })
-    }
-
-    static func checklist(_ titles: [String], on: Set<String>) -> [ToggleDataModel] {
-        titles.map { ToggleDataModel(id: $0, title: $0, isOn: on.contains($0), onChange: Action(id: "preview") { _ in }) }
     }
 
     /// The last sub task has no wait picker: leave `waitMinutes` nil for it.
@@ -112,26 +108,12 @@ enum PreviewSamples {
                 icon: TextFieldDataModel(title: "Icon", text: "🧺", onChange: Action(id: "preview") { _ in }),
                 name: TextFieldDataModel(title: "Name", text: "Dark clothes laundry", onChange: Action(id: "preview") { _ in }),
                 scheduleHeader: "Schedule",
-                repeats: RepeatsDataModel(
-                    row: row("repeat", "Repeats", "Every 2 weeks"),
-                    choices: picker("Repeats", ["Never", "Every day", "Weekdays", "Every week", "Every 2 weeks", "Every month", "Every year", "Times a week", "Custom"], selected: "Every 2 weeks")
-                ),
-                deadline: DeadlineDataModel(
-                    row: row("calendar", "Deadline", "None"),
-                    toggle: ToggleDataModel(id: "deadline", title: "Must happen by a date", isOn: false, onChange: Action(id: "preview") { _ in })
-                ),
+                repeats: RepeatsDataModel(menu: menuRow("Repeats", "Every 2 weeks")),
+                deadline: DeadlineDataModel(toggle: ToggleDataModel(id: "deadline", title: "Deadline", isOn: false, onChange: Action(id: "preview") { _ in })),
                 whenItFitsHeader: "When it fits",
-                location: ChoiceDataModel(row: row("location", "Where", "At home"), choices: picker("Where", ["Anywhere", "At home", "At the office"], selected: "At home")),
-                timeOfDay: ChecklistDataModel(row: row("clock", "Time of day", "Any time"), items: checklist(["Any time", "Morning", "Work hours", "Evening"], on: ["Any time"])),
-                weather: WeatherPickerDataModel(
-                    row: row("cloud.sun", "Weather", "Clear or fair"),
-                    any: ToggleDataModel(id: "any", title: "Any weather", isOn: false, onChange: Action(id: "preview") { _ in }),
-                    header: "Can happen in",
-                    conditions: [("sun.max", "Clear", true), ("sun.haze", "Fair", true), ("cloud.sun", "Partly cloudy", false), ("cloud", "Cloudy", false), ("cloud.fog", "Fog", false), ("cloud.rain", "Rain", false), ("cloud.sleet", "Sleet", false), ("cloud.snow", "Snow", false), ("cloud.bolt", "Thunder", false)].map { systemImage, title, isOn in
-                        IconToggleDataModel(id: title, systemImage: systemImage, title: title, isOn: isOn, onChange: Action(id: "preview") { _ in })
-                    },
-                    footer: "Tony plans it only on days with this weather. When there’s no forecast, any day works."
-                ),
+                location: menuRow("Where", "At home"),
+                timeOfDay: MultiMenuRowDataModel(title: "Time of day", value: "Any time", none: ToggleDataModel(id: "any", title: "Any time", isOn: true, onChange: Action(id: "preview") { _ in }), items: []),
+                weather: WeatherDataModel(toggle: ToggleDataModel(id: "weather", title: "Weather", isOn: false, onChange: Action(id: "preview") { _ in }), conditions: []),
                 subtasks: SubtasksSectionDataModel(
                     header: "Sub tasks",
                     subtasks: [
@@ -144,19 +126,7 @@ enum PreviewSamples {
                     move: Action(id: "preview") { _ in },
                     delete: Action(id: "preview") { _ in }
                 ),
-                advanced: AdvancedDataModel(
-                    row: row("slider.horizontal.3", "Advanced", "Light · Tedious"),
-                    scheduleHeader: "Schedule",
-                    countedFrom: CountedFromDataModel(
-                        row: row("checkmark.circle", "Counted from", "Last time done"),
-                        choices: picker("Counted from", ["Last time done", "Fixed schedule"], selected: "Last time done")
-                    ),
-                    effortHeader: "Effort",
-                    physical: ChoiceDataModel(row: row("figure.walk", "Physical effort", "Light"), choices: picker("Physical effort", ["None", "Light", "Moderate", "Hard"], selected: "Light")),
-                    mental: ChoiceDataModel(row: row("brain", "Mental effort", "None"), choices: picker("Mental effort", ["None", "Light", "Focused", "Demanding"], selected: "None")),
-                    feeling: ChoiceDataModel(row: row("face.smiling", "Feeling", "Tedious"), choices: picker("Feeling", ["Neutral", "Tedious", "Stressful", "Enjoyable"], selected: "Tedious")),
-                    footer: "Tony read these from what you wrote. Change them if they’re off."
-                )
+                more: MoreDataModel(disclosure: DisclosureDataModel(title: "More", value: "Light · Tedious", isExpanded: false, toggle: Action(id: "preview") { _ in }))
             ),
             cancel: ButtonDataModel(title: "Cancel", systemImage: "xmark", role: .cancel, action: noAction),
             save: ButtonDataModel(title: "Save", systemImage: "checkmark", action: noAction)

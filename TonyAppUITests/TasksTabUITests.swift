@@ -25,6 +25,12 @@ final class TasksTabUITests: XCTestCase {
         continueAfterFailure = false
         TasksScreen().runComposer()
     }
+
+    @MainActor
+    func testTheTaskFormChangesItsValuesInPlace() {
+        continueAfterFailure = false
+        TasksScreen().runInlineControls()
+    }
 }
 
 @MainActor
@@ -115,11 +121,29 @@ struct TasksScreen {
         icon.typeText("🪴")
         XCTAssertEqual(icon.value as? String, "🪴")
 
+        app.buttons["Cancel"].tap()
+        XCTAssertFalse(row("UITest plants").exists)
+    }
+
+    func runInlineControls() {
+        app.launch()
+        openTasks()
+        tapAdd()
+        compose("UITest plants every 5 days")
+
         app.buttons["repeats"].tap()
         app.buttons["Every week"].tap()
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.staticTexts["Every week"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["repeats"].staticTexts["Every week"].waitForExistence(timeout: 5))
 
+        XCTAssertFalse(app.datePickers.firstMatch.exists)
+        app.switches["deadline"].tap()
+        XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout: 5))
+
+        XCTAssertFalse(app.buttons["Fixed schedule"].exists)
+        app.buttons["more"].tap()
+        XCTAssertTrue(app.buttons["countedFrom"].waitForExistence(timeout: 5))
+
+        XCTAssertEqual(app.navigationBars.count, 1)
         app.buttons["Cancel"].tap()
         XCTAssertFalse(row("UITest plants").exists)
     }

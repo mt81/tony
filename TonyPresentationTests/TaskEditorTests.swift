@@ -316,19 +316,70 @@ func eachRepeatsChoiceSetsItsCadence(repeats: TaskEditor.Repeats, cadence: Caden
 
 // MARK: When it fits
 
-@Test func anyTimeAndAnyWeatherClearTheirChoices() throws {
+@Test func anyTimeClearsTheTimesOfDay() throws {
     var state = try reviewing()
     _ = TaskEditor.reduce(&state, .windowToggled(.morning, isOn: true))
     _ = TaskEditor.reduce(&state, .windowToggled(.evening, isOn: true))
-    _ = TaskEditor.reduce(&state, .weatherToggled(.rain, isOn: true))
     #expect(state.task.requirements.windows == [.morning, .evening])
-    #expect(state.task.requirements.neededWeather == [.rain])
 
     _ = TaskEditor.reduce(&state, .windowToggled(nil, isOn: true))
-    _ = TaskEditor.reduce(&state, .weatherToggled(nil, isOn: true))
 
     #expect(state.task.requirements.windows.isEmpty)
+}
+
+@Test func theWeatherSwitchShowsTheConditionsAndOffClearsThem() throws {
+    var state = try reviewing()
+    #expect(!state.picksWeather)
+
+    _ = TaskEditor.reduce(&state, .weatherSwitched(true))
+    _ = TaskEditor.reduce(&state, .weatherToggled(.rain, isOn: true))
+    _ = TaskEditor.reduce(&state, .weatherToggled(.snow, isOn: true))
+    #expect(state.picksWeather)
+    #expect(state.task.requirements.neededWeather == [.rain, .snow])
+
+    _ = TaskEditor.reduce(&state, .weatherSwitched(false))
+    #expect(!state.picksWeather)
     #expect(state.task.requirements.neededWeather.isEmpty)
+}
+
+@Test func untickingLastConditionKeepsTheSwitchOn() throws {
+    var state = try reviewing()
+    _ = TaskEditor.reduce(&state, .weatherSwitched(true))
+    _ = TaskEditor.reduce(&state, .weatherToggled(.rain, isOn: true))
+
+    _ = TaskEditor.reduce(&state, .weatherToggled(.rain, isOn: false))
+
+    #expect(state.picksWeather)
+    #expect(state.task.requirements.neededWeather.isEmpty)
+}
+
+@Test func aTaskWithWeatherOpensWithTheSwitchOn() throws {
+    var task = try Sample.task(3, "Vacuum")
+    task.requirements.neededWeather = [.clear]
+    let existing = TaskEditor.State(task: task, isNew: false, today: try Sample.november(10))
+
+    #expect(existing.picksWeather)
+}
+
+@Test func weatherReadInTheSentenceTurnsTheSwitchOn() throws {
+    var state = try newEditor()
+    _ = TaskEditor.reduce(&state, .sentenceChanged("Wash the car when it is sunny"))
+    _ = TaskEditor.reduce(&state, .sentenceSent)
+
+    _ = TaskEditor.reduce(&state, .sentenceRead(TaskDraft(name: "Wash the car", cadence: nil, requirements: Requirements(neededWeather: [.clear])), stepIDs: []))
+
+    #expect(state.picksWeather)
+}
+
+@Test func theMoreRowStartsCollapsedAndOpensAndClosesInPlace() throws {
+    var state = try reviewing()
+    #expect(!state.isMoreExpanded)
+
+    _ = TaskEditor.reduce(&state, .moreExpandedChanged(true))
+    #expect(state.isMoreExpanded)
+
+    _ = TaskEditor.reduce(&state, .moreExpandedChanged(false))
+    #expect(!state.isMoreExpanded)
 }
 
 // MARK: Saving
@@ -451,37 +502,4 @@ private func read(effort: EffortReading) throws -> TaskEditor.State {
 
     #expect(state.task.effort == Effort())
     #expect(!state.effortWasRead)
-}
-
-@MainActor
-@Test func theAdvancedRowShowsTheEffortAndItsPageHoldsCountedFromInBothLanguages() throws {
-    var state = try read(effort: EffortReading(physical: .light, mental: Effort.Mental.none, feeling: .tedious))
-    _ = TaskEditor.reduce(&state, .repeatsChanged(.everyTwoWeeks))
-    func advanced(_ language: String) throws -> AdvancedDataModel {
-        let model = TaskEditor.dataModel(for: state, context: try Sample.context(language: language), edit: { _ in }, cancel: TonyUIModels.Action(id: "x") { _ in }, save: TonyUIModels.Action(id: "x") { _ in }, delete: TonyUIModels.Action(id: "x") { _ in })
-        return try #require(model.form).advanced
-    }
-
-    let english = try advanced("en")
-    let french = try advanced("fr")
-
-    #expect(english.row.title == "Advanced")
-    #expect(english.row.value == "Light · Tedious")
-    #expect(english.countedFrom?.row.value == "Last time done")
-    #expect(english.physical.row.value == "Light")
-    #expect(english.mental.row.value == "None")
-    #expect(english.feeling.choices.options.map(\.title) == ["Neutral", "Tedious", "Stressful", "Enjoyable"])
-    #expect(english.footer == "Tony read these from what you wrote. Change them if they’re off.")
-    #expect(french.row.value == "Léger · Fastidieux")
-    #expect(french.mental.row.value == "Aucun")
-    #expect(french.countedFrom != nil)
-}
-
-@MainActor
-@Test func countedFromIsOnlyThereForAnInterval() throws {
-    var state = try reviewing()
-    _ = TaskEditor.reduce(&state, .repeatsChanged(.timesAWeek))
-    let model = TaskEditor.dataModel(for: state, context: try Sample.context(), edit: { _ in }, cancel: TonyUIModels.Action(id: "x") { _ in }, save: TonyUIModels.Action(id: "x") { _ in }, delete: TonyUIModels.Action(id: "x") { _ in })
-
-    #expect(try #require(model.form).advanced.countedFrom == nil)
 }
