@@ -1,11 +1,12 @@
 #if DEBUG
 import SwiftUI
 import TonyCore
+import TonyPresentation
 import UserNotifications
 
 /// Debug builds only: what the system will really deliver, read from the notification center.
 struct NotificationCheckView: View {
-    let coordinator: PlanCoordinator
+    let feed: NotificationFeed
     @State private var access: PermissionStatus?
     @State private var pending: [UNNotificationRequest] = []
 
@@ -44,9 +45,9 @@ struct NotificationCheckView: View {
             ?? (request.trigger as? UNTimeIntervalNotificationTrigger)?.nextTriggerDate()
     }
 
+    /// Sets up the notifications of the current plan, then shows what the system holds.
     private func reschedule() async {
-        await coordinator.refresh()
-        try? await Task.sleep(for: .milliseconds(500))
+        await feed.reschedule()
         await load()
     }
 
