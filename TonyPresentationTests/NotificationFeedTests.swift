@@ -62,3 +62,95 @@ func notificationsAreWordedInTheLanguageOfTheLocale(language: String, morning: S
     #expect(replacements[1] == expectedSecond)
     #expect(replacements[1] != replacements[0])
 }
+
+@Test func aTaskNotificationCarriesItsStepAndTheMorningSummaryNone() async throws {
+    let planned = try await plannedDay(tasks: [try Sample.task(1, "Plants"), try Sample.task(2, "Dishes")]).planned
+
+    let notifications = NotificationFeed.notifications(for: planned, calendar: Sample.calendar, locale: Locale(identifier: "en"))
+
+    let items = planned.week.days.prefix(2).flatMap(\.plan.items)
+    let steps = notifications.compactMap(\.step)
+    #expect(!steps.isEmpty)
+    #expect(steps.allSatisfy { items.contains($0) })
+    #expect(notifications.filter { $0.body == "Check your plan today" }.allSatisfy { $0.step == nil })
+    #expect(notifications.filter { $0.body != "Check your plan today" }.allSatisfy { $0.step != nil })
+}
+
+@Test func rescheduleReplacesTheNotificationsWithThoseOfTheCurrentPlan() async throws {
+    let (coordinator, planned) = try await plannedDay(tasks: [try Sample.task(1, "Plants"), try Sample.task(2, "Dishes")])
+    let scheduler = FakeNotificationScheduler()
+    let locale = Locale(identifier: "en")
+    let feed = NotificationFeed(coordinator: coordinator, scheduler: scheduler, calendar: Sample.calendar, locale: locale)
+
+    await feed.reschedule()
+
+    let expected = NotificationFeed.notifications(for: planned, calendar: Sample.calendar, locale: locale)
+    #expect(!expected.isEmpty)
+    #expect(await scheduler.replacements == [expected])
+}
+
+@Test func aPlanOlderThanTheOneAlreadyScheduledIsNotScheduled() async throws {
+    let (coordinator, newer) = try await plannedDay(tasks: [try Sample.task(1, "Plants")])
+    var older = newer
+    older.plannedAt = newer.plannedAt.addingTimeInterval(-60)
+    let scheduler = FakeNotificationScheduler()
+    let feed = NotificationFeed(coordinator: coordinator, scheduler: scheduler, calendar: Sample.calendar, locale: Locale(identifier: "en"))
+
+    await feed.schedule(newer)
+    await feed.schedule(older)
+
+    #expect(await scheduler.replacements.count == 1)
+}
+
+/// Holds its first replacement until released, as a slow system call would.
+private actor HoldingNotificationScheduler: NotificationScheduler {
+    private(set) var started: [[LocalNotification]] = []
+    private(set) var finished: [[LocalNotification]] = []
+    private var release: CheckedContinuation<Void, Never>?
+
+    func replace(with notifications: [LocalNotification]) async {
+        started.append(notifications)
+        if started.count == 1 {
+            await withCheckedContinuation { release = $0 }
+        }
+        finished.append(notifications)
+    }
+
+    func releaseFirst() {
+        release?.resume()
+        release = nil
+    }
+
+    /// Waits until `count` replacements have started, at most 2 seconds, so a missing one ends a test instead of hanging it.
+    func untilStarted(_ count: Int) async throws {
+        let deadline = ContinuousClock.now + .seconds(2)
+        while started.count < count, ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        try #require(started.count >= count)
+    }
+}
+
+@Test func aReplacementWaitsForThePreviousOneAndTheNewestPlanIsTheLast() async throws {
+    let (coordinator, first) = try await plannedDay(tasks: [try Sample.task(1, "Plants"), try Sample.task(2, "Dishes")])
+    var second = first
+    second.plannedAt = first.plannedAt.addingTimeInterval(8 * 3600)
+    let locale = Locale(identifier: "en")
+    let expectedFirst = NotificationFeed.notifications(for: first, calendar: Sample.calendar, locale: locale)
+    let expectedSecond = NotificationFeed.notifications(for: second, calendar: Sample.calendar, locale: locale)
+    try #require(expectedFirst != expectedSecond)
+    let scheduler = HoldingNotificationScheduler()
+    let feed = NotificationFeed(coordinator: coordinator, scheduler: scheduler, calendar: Sample.calendar, locale: locale)
+
+    let scheduling = [Task { await feed.schedule(first) }]
+    try await scheduler.untilStarted(1)
+    let later = Task { await feed.schedule(second) }
+    try? await Task.sleep(for: .milliseconds(100))
+    #expect(await scheduler.started.count == 1)
+    await scheduler.releaseFirst()
+    for task in scheduling + [later] {
+        await task.value
+    }
+
+    #expect(await scheduler.finished == [expectedFirst, expectedSecond])
+}

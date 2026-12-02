@@ -1,12 +1,14 @@
 import Foundation
 import TonyCore
 
-/// Hands the notification scheduler the worded notifications of each new plan.
-public struct NotificationFeed: Sendable {
+/// Hands the notification scheduler the worded notifications of each new plan. The one owner of the scheduler, so plans reach it one at a time.
+public actor NotificationFeed {
     private let coordinator: PlanCoordinator
     private let scheduler: any NotificationScheduler
     private let calendar: Calendar
     private let locale: Locale
+    private var scheduledPlanAt: Date?
+    private var replacing: Task<Void, Never>?
 
     public init(coordinator: PlanCoordinator, scheduler: any NotificationScheduler, calendar: Calendar, locale: Locale) {
         self.coordinator = coordinator
@@ -18,23 +20,50 @@ public struct NotificationFeed: Sendable {
     /// Schedules the notifications of each new plan for as long as the caller waits.
     public func follow() async {
         for await planned in await coordinator.plans() {
-            await scheduler.replace(with: Self.notifications(for: planned, calendar: calendar, locale: locale))
+            await schedule(planned)
         }
+    }
+
+    /// Schedules the notifications of the current plan, for a launch that follows no plans.
+    public func reschedule() async {
+        guard let planned = await coordinator.current else { return }
+        await schedule(planned)
+    }
+
+    /// Waits for the replacement before it, which the system may take a while over, and skips a plan older than the last one
+    /// scheduled, which would bring back notifications already answered.
+    func schedule(_ planned: PlannedDay) async {
+        let previous = replacing
+        let replacement = Task {
+            await previous?.value
+            await replace(with: planned)
+        }
+        replacing = replacement
+        await replacement.value
+    }
+
+    private func replace(with planned: PlannedDay) async {
+        if let scheduledPlanAt, planned.plannedAt < scheduledPlanAt { return }
+        scheduledPlanAt = planned.plannedAt
+        await scheduler.replace(with: Self.notifications(for: planned, calendar: calendar, locale: locale))
     }
 
     static func notifications(for planned: PlannedDay, calendar: Calendar, locale: Locale) -> [LocalNotification] {
         let tasks = Dictionary(planned.tasks.map { ($0.id, $0) }) { first, _ in first }
+        let items = planned.week.days.prefix(2).flatMap(\.plan.items)
         return PlannedNotification.schedule(for: planned, calendar: calendar).compactMap { notification in
             let body: String
+            var step: DayPlan.Item?
             switch notification.kind {
             case .morningSummary:
                 body = localized("Check your plan today", locale)
             case let .step(taskID, stepID):
-                guard let task = tasks[taskID], let step = task.steps.first(where: { $0.id == stepID }) else { return nil }
-                let name = task.steps.count > 1 ? step.name : task.name
+                guard let task = tasks[taskID], let taskStep = task.steps.first(where: { $0.id == stepID }) else { return nil }
+                step = items.first { $0.stepID == stepID && $0.interval.start == notification.date }
+                let name = task.steps.count > 1 ? taskStep.name : task.name
                 body = localized("Hey, it’s time to \(name)", locale)
             }
-            return LocalNotification(id: notification.id, date: notification.date, body: body)
+            return LocalNotification(id: notification.id, date: notification.date, body: body, step: step)
         }
     }
 }
