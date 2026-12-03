@@ -29,15 +29,14 @@ public final class Logger: Sendable {
     }
 
     public func log(_ level: Level, _ subjects: Set<Subject>, _ message: @autoclosure () -> String) {
-        registrations.withLock { registrations in
-            let receivers = registrations.values.filter {
-                $0.destination.levels.contains(level) && !$0.subjects.isDisjoint(with: subjects)
-            }
-            guard !receivers.isEmpty else { return }
-            let entry = Entry(date: now(), level: level, subjects: subjects, message: message())
-            for receiver in receivers {
-                receiver.destination.receive(entry)
-            }
+        // Delivered outside the lock, so a destination may log in turn.
+        let receivers = registrations.withLock { registrations in
+            registrations.values.filter { $0.destination.levels.contains(level) && !$0.subjects.isDisjoint(with: subjects) }
+        }
+        guard !receivers.isEmpty else { return }
+        let entry = Entry(date: now(), level: level, subjects: subjects, message: message())
+        for receiver in receivers {
+            receiver.destination.receive(entry)
         }
     }
 
