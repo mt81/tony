@@ -1,0 +1,2 @@
+# .swiftlint.yml
+implicit_optional_initialization: warning
