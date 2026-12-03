@@ -13,7 +13,7 @@ public actor EventKitCalendarSource: CalendarSource {
         return store.events(matching: predicate).map(CalendarEvent.init)
     }
 
-    public nonisolated func changes() -> AsyncStream<Void> {
+    nonisolated public func changes() -> AsyncStream<Void> {
         AsyncStream { continuation in
             let listening = Task {
                 for await _ in NotificationCenter.default.notifications(named: .EKEventStoreChanged).map({ _ in }) {

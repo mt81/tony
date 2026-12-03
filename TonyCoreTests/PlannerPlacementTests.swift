@@ -20,7 +20,7 @@ private struct LaundryDay {
             DateInterval(start: try Fixtures.november(2, hour: 10), duration: 20 * 60),
             DateInterval(start: try Fixtures.november(2, hour: 10, minute: 20), duration: 20 * 60),
             DateInterval(start: try Fixtures.november(2, hour: 10, minute: 40), duration: 20 * 60),
-            DateInterval(start: try Fixtures.november(2, hour: 13), duration: 30 * 60),
+            DateInterval(start: try Fixtures.november(2, hour: 13), duration: 30 * 60)
         ]
         context = try Fixtures.dayContext(day: 2, routine: routine, busyIntervals: busyIntervals)
     }
@@ -159,7 +159,7 @@ private func time(_ hour: Int, _ minute: Int = 0) throws -> Date {
     let doneEarly = eight.addingTimeInterval(5 * 60)
     let done = [
         Completion(id: UUID(), taskID: first.taskID, stepID: first.stepID, date: doneEarly, outcome: .done),
-        Completion(id: UUID(), taskID: first.taskID, date: doneEarly, outcome: .done),
+        Completion(id: UUID(), taskID: first.taskID, date: doneEarly, outcome: .done)
     ]
 
     let after = Planner.plan(try input(completions: done, today: SavedPlan(day: try Fixtures.november(7), madeAt: eight, pinned: planned.pinned)))

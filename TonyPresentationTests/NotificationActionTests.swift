@@ -8,7 +8,7 @@ import Testing
     (.notToday, "en", "Not today"),
     (.doingItNow, "fr", "J’y vais"),
     (.remindMeLater, "fr", "Plus tard"),
-    (.notToday, "fr", "Pas aujourd’hui"),
+    (.notToday, "fr", "Pas aujourd’hui")
 ])
 func eachActionIsTitledInTheLanguageOfTheLocale(action: NotificationAction, language: String, title: String) {
     #expect(action.title(locale: Locale(identifier: language)) == title)

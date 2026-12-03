@@ -8,7 +8,7 @@ extension TaskEditor {
         let options: [PickerDataModel.Option] = [
             .init(id: anywhere, title: localized("Anywhere", locale), isNone: true),
             .init(id: Location.home.rawValue, title: localized("At home", locale)),
-            .init(id: Location.office.rawValue, title: localized("At the office", locale)),
+            .init(id: Location.office.rawValue, title: localized("At the office", locale))
         ]
         let selectedID = requirements.location.map(\.rawValue).flatMap { id in options.contains { $0.id == id } ? id : nil } ?? anywhere
 
@@ -45,7 +45,7 @@ extension TaskEditor {
         let windows: [(Window, String)] = [
             (.morning, localized("Morning", locale)),
             (.workday, localized("Work hours", locale)),
-            (.evening, localized("Evening", locale)),
+            (.evening, localized("Evening", locale))
         ]
         let anyTime = localized("Any time", locale)
         let chosen = windows.filter { requirements.windows.contains($0.0) }.map(\.1)

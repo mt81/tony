@@ -32,7 +32,7 @@ public enum CalendarDebugFeature: Feature {
     static let sampleCities = [
         Place(name: "Paris", latitude: 48.86, longitude: 2.35),
         Place(name: "Toronto", latitude: 43.65, longitude: -79.38),
-        Place(name: "Oslo", latitude: 59.91, longitude: 10.75),
+        Place(name: "Oslo", latitude: 59.91, longitude: 10.75)
     ]
 
     @MemberwiseInit(.public)

@@ -64,7 +64,7 @@ public struct AreasChart: View {
         ("AreaSupplements", CGRect(x: 208.88, y: 168, width: 125.534, height: 124.288)),
         ("AreaSleep", CGRect(x: 104.19, y: 209.16, width: 136.719, height: 116.84)),
         ("AreaHome", CGRect(x: 15.64, y: 168, width: 125.534, height: 124.288)),
-        ("AreaBedSheets", CGRect(x: 15.64, y: 31.85, width: 125.534, height: 124.693)),
+        ("AreaBedSheets", CGRect(x: 15.64, y: 31.85, width: 125.534, height: 124.693))
     ]
     private static let drawing = CGSize(width: 353, height: 328)
 

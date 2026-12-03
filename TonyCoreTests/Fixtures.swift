@@ -49,7 +49,7 @@ enum Fixtures {
                     name: "Fold",
                     duration: 15 * 60,
                     requirements: Requirements(windows: [.evening])
-                ),
+                )
             ],
             createdAt: try november(1)
         )

@@ -4,7 +4,7 @@ import TonyCore
 /// Read access to sleep, workouts, heart rate and steps. Health never says whether reading was refused,
 /// so once its prompt has been answered, access counts as granted.
 public actor HealthKitPermission: PermissionProvider {
-    public nonisolated let permission = Permission.health
+    nonisolated public let permission = Permission.health
     private let store: HKHealthStore
 
     public init(store: HKHealthStore) {

@@ -150,7 +150,7 @@ struct FakeCatalog: TaskCatalog {
         return TaskTemplate(
             steps: [
                 StepTemplate(name: "Load", duration: 600, minimumGapToNextStep: 2700),
-                StepTemplate(name: "Fold", duration: 900),
+                StepTemplate(name: "Fold", duration: 900)
             ],
             effort: Effort(physical: .light, mental: .none, feeling: .tedious)
         )

@@ -281,7 +281,7 @@ public struct IconToggleChips: View {
                     none: ToggleDataModel(id: "any", title: "Any time", isOn: false, onChange: toggle),
                     items: [
                         ToggleDataModel(id: "morning", title: "Morning", isOn: true, onChange: toggle),
-                        ToggleDataModel(id: "evening", title: "Evening", isOn: true, onChange: toggle),
+                        ToggleDataModel(id: "evening", title: "Evening", isOn: true, onChange: toggle)
                     ]
                 )
             )

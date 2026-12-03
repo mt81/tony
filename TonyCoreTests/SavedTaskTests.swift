@@ -40,7 +40,7 @@ struct SavedTaskCase: Sendable, CustomTestStringConvertible {
             mustHappenBy.map { #""mustHappenBy":\#($0)"# },
             #""requirements":{"neededWeather":[],"windows":\#(windows)}"#,
             #""steps":[],"createdAt":815184000"#,
-            #""effort":{"feeling":"neutral","mental":"light","physical":"light"}"#,
+            #""effort":{"feeling":"neutral","mental":"light","physical":"light"}"#
         ]
         return Data("{\(fields.compactMap { $0 }.joined(separator: ","))}".utf8)
     }
@@ -89,7 +89,7 @@ private let savedTaskCases: [SavedTaskCase] = [
     SavedTaskCase("the deadline of a goal is dropped", kind: "goal", cadence: threeAWeek, mustHappenBy: deadlineSeconds, becomes: .goal(Goal(target: 3, period: .week))),
     SavedTaskCase("a one-time task keeps its deadline", kind: "oneTime", mustHappenBy: deadlineSeconds, becomes: .once(deadline: deadline)),
     SavedTaskCase("a one-time task without a deadline", kind: "oneTime", becomes: .once(deadline: nil)),
-    SavedTaskCase("a nap", kind: "rest", becomes: .rest),
+    SavedTaskCase("a nap", kind: "rest", becomes: .rest)
 ]
 
 @Test(arguments: savedTaskCases)

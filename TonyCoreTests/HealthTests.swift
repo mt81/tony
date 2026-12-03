@@ -35,7 +35,7 @@ private let nightCases: [NightCase] = {
                 sleep: [
                     sample(.asleep, try at(6, 23), try at(7, 3)),
                     sample(.awake, try at(7, 3), try at(7, 3, 10)),
-                    sample(.asleep, try at(7, 3, 10), try at(7, 7)),
+                    sample(.asleep, try at(7, 3, 10), try at(7, 7))
                 ],
                 night: Night(day: day, interval: span(try at(6, 23), try at(7, 7)), minutesAsleep: 470, awakenings: 1, source: .sleepTracker)
             ),
@@ -60,7 +60,7 @@ private let nightCases: [NightCase] = {
                     sample(.asleep, try at(6, 23), try at(7, 7)),
                     sample(.asleep, try at(7, 14), try at(7, 14, 20)),
                     sample(.awake, try at(7, 14, 20), try at(7, 14, 25)),
-                    sample(.asleep, try at(7, 14, 25), try at(7, 15)),
+                    sample(.asleep, try at(7, 14, 25), try at(7, 15))
                 ],
                 night: Night(day: day, interval: span(try at(6, 23), try at(7, 7)), minutesAsleep: 480, awakenings: 0, source: .sleepTracker)
             ),
@@ -84,7 +84,7 @@ private let nightCases: [NightCase] = {
                 sleep: [sample(.inBed, try at(6, 22), try at(7, 8)), sample(.asleep, try at(6, 23), try at(7, 7))],
                 night: Night(day: day, interval: span(try at(6, 23), try at(7, 7)), minutesAsleep: 480, awakenings: 0, source: .sleepTracker)
             ),
-            NightCase(name: "no sleep in Health", sleep: [], night: nil),
+            NightCase(name: "no sleep in Health", sleep: [], night: nil)
         ]
     } catch {
         return []
@@ -110,11 +110,11 @@ func theNightIsTheLongestStretchOfSleepEndingThatDay(_ night: NightCase) throws 
             // Walking to the bathroom.
             HeartRateSample(date: try at(7, 5), beatsPerMinute: 95),
             // After the night.
-            HeartRateSample(date: try at(7, 8), beatsPerMinute: 100),
+            HeartRateSample(date: try at(7, 8), beatsPerMinute: 100)
         ],
         steps: [
             StepSample(interval: span(try at(7, 2), try at(7, 2, 30)), count: 0),
-            StepSample(interval: span(try at(7, 4, 55), try at(7, 5, 5)), count: 20),
+            StepSample(interval: span(try at(7, 4, 55), try at(7, 5, 5)), count: 20)
         ]
     )
 
@@ -144,7 +144,7 @@ func theNightIsTheLongestStretchOfSleepEndingThatDay(_ night: NightCase) throws 
     (mets: 2.9, intensity: .light),
     (mets: 3, intensity: .moderate),
     (mets: 5.9, intensity: .moderate),
-    (mets: 6, intensity: .vigorous),
+    (mets: 6, intensity: .vigorous)
 ] as [(mets: Double?, intensity: EnergyActivity.WorkoutIntensity)])
 func aWorkoutsIntensityComesFromItsAverageMETs(mets: Double?, intensity: EnergyActivity.WorkoutIntensity) throws {
     #expect(try Fixtures.configuration().energy.intensity(averageMETs: mets) == intensity)
@@ -154,14 +154,14 @@ func aWorkoutsIntensityComesFromItsAverageMETs(mets: Double?, intensity: EnergyA
     let samples = HealthSamples(workouts: [
         WorkoutSample(interval: span(try at(6, 23, 30), try at(7, 0, 30)), averageMETs: 7),
         WorkoutSample(interval: span(try at(7, 7), try at(7, 8)), averageMETs: 8),
-        WorkoutSample(interval: span(try at(7, 18), try at(7, 18, 30)), averageMETs: 2),
+        WorkoutSample(interval: span(try at(7, 18), try at(7, 18, 30)), averageMETs: 2)
     ])
 
     let day = WorkoutDay.on(try at(7, 12), from: samples, calendar: Fixtures.calendar, configuration: try Fixtures.configuration().energy)
 
     #expect(day == WorkoutDay(day: try at(7, 0), workouts: [
         Workout(interval: span(try at(7, 7), try at(7, 8)), intensity: .vigorous),
-        Workout(interval: span(try at(7, 18), try at(7, 18, 30)), intensity: .light),
+        Workout(interval: span(try at(7, 18), try at(7, 18, 30)), intensity: .light)
     ]))
 }
 

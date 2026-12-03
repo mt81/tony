@@ -334,7 +334,7 @@ func aDoneStepSaysItCanBeUnchecked(language: String, title: String) async throws
     let items = viewModel.taskItems + viewModel.nextDays.flatMap(\.items).compactMap { item in
         if case .task(let task) = item { task } else { nil }
     }
-    let colours = Dictionary(items.map { ($0.title, $0.colour) }, uniquingKeysWith: { first, _ in first })
+    let colours = Dictionary(items.map { ($0.title, $0.colour) }) { first, _ in first }
 
     #expect(colours.count == 7)
     #expect((1...7).map { colours["Task \($0)"] } == [.yellow, .green, .blue, .orange, .teal, .indigo, .yellow])
@@ -345,7 +345,7 @@ func aDoneStepSaysItCanBeUnchecked(language: String, title: String) async throws
     var laundry = try Sample.task(1, "Laundry")
     laundry.steps = [
         Step(id: try Sample.identifier(100), name: "Load the washer", duration: 10 * 60),
-        Step(id: try Sample.identifier(101), name: "Hang the laundry", duration: 15 * 60),
+        Step(id: try Sample.identifier(101), name: "Hang the laundry", duration: 15 * 60)
     ]
     let day = try Day(hour: 8, tasks: [laundry])
     let viewModel = await day.open()
@@ -854,7 +854,7 @@ private func laundry() throws -> TonyTask {
     var laundry = try Sample.task(1, "Laundry")
     laundry.steps = [
         Step(id: try Sample.identifier(100), name: "Load", duration: 10 * 60, minimumGapToNextStep: 45 * 60),
-        Step(id: try Sample.identifier(101), name: "Wash", duration: 10 * 60),
+        Step(id: try Sample.identifier(101), name: "Wash", duration: 10 * 60)
     ]
     return laundry
 }
@@ -1180,7 +1180,7 @@ extension AgendaItemDataModel {
         ["Nothing planned · Rest day"],
         ["Gym · 7:00"],
         ["Plants · 7:00"],
-        ["Nothing planned · Rest day"],
+        ["Nothing planned · Rest day"]
     ])
 }
 
@@ -1648,7 +1648,6 @@ extension TodayViewModel {
     fileprivate var todayOutline: [String] {
         Self.outline(timeline)
     }
-
 }
 
 private func time(_ date: Date, language: String = "en_GB") -> String {

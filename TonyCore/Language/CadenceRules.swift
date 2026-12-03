@@ -9,12 +9,12 @@ public enum CadenceRules {
         let language = Language.rules(for: locale)
         var draft = TaskDraft(name: "", cadence: nil)
 
-        draft.goal = reader.take(language.goals, where: { $0.isSensible })
+        draft.goal = reader.take(language.goals) { $0.isSensible }
         if let days = reader.take(language.days, where: { !$0.isEmpty }) {
             draft.requirements.weekdays = days
         }
         if draft.goal == nil {
-            draft.cadence = reader.take(language.cadences, where: { $0.isSensible })
+            draft.cadence = reader.take(language.cadences) { $0.isSensible }
         }
         if draft.goal == nil, draft.cadence == nil, !draft.requirements.weekdays.isEmpty {
             draft.cadence = .every(1, .day)
@@ -77,7 +77,7 @@ public enum CadenceRules {
                     builder.goal(number + " times (?:a|per) week", .week),
                     builder.fixedGoal("once (?:a|per) week", 1, .week),
                     builder.fixedGoal("twice (?:a|per) week", 2, .week),
-                    builder.fixedGoal("once (?:a|per) day", 1, .day),
+                    builder.fixedGoal("once (?:a|per) day", 1, .day)
                 ],
                 cadences: [
                     builder.every("every " + number + " days", .day),
@@ -89,11 +89,11 @@ public enum CadenceRules {
                     builder.fixed("(?:every day|each day|daily)", 1, .day),
                     builder.fixed("(?:every week|each week|weekly)", 1, .week),
                     builder.fixed("(?:every month|each month|monthly)", 1, .month),
-                    builder.fixed("(?:every year|each year|yearly|annually)", 1, .year),
+                    builder.fixed("(?:every year|each year|yearly|annually)", 1, .year)
                 ],
                 days: [
                     builder.workweek("(?:every weekday|on weekdays|weekdays)"),
-                    builder.named("(?:every|each|on) " + day + "(?:(?:,| and|, and) " + day + ")*"),
+                    builder.named("(?:every|each|on) " + day + "(?:(?:,| and|, and) " + day + ")*")
                 ]
             )
         }
@@ -104,7 +104,7 @@ public enum CadenceRules {
             return Language(
                 goals: [
                     builder.goal(number + " fois par semaine", .week),
-                    builder.fixedGoal("une fois par jour", 1, .day),
+                    builder.fixedGoal("une fois par jour", 1, .day)
                 ],
                 cadences: [
                     builder.every("tou(?:s|tes) les " + number + " jours", .day),
@@ -114,11 +114,11 @@ public enum CadenceRules {
                     builder.fixed("(?:tous les jours|chaque jour)", 1, .day),
                     builder.fixed("(?:chaque semaine|toutes les semaines)", 1, .week),
                     builder.fixed("(?:chaque mois|tous les mois)", 1, .month),
-                    builder.fixed("(?:chaque annee|tous les ans)", 1, .year),
+                    builder.fixed("(?:chaque annee|tous les ans)", 1, .year)
                 ],
                 days: [
                     builder.workweek("(?:en semaine|chaque jour de (?:la )?semaine|du lundi au vendredi)"),
-                    builder.named("(?:chaque|tous les|les|le) " + day + "(?:(?:,| et|, et) (?:le |les )?" + day + ")*"),
+                    builder.named("(?:chaque|tous les|les|le) " + day + "(?:(?:,| et|, et) (?:le |les )?" + day + ")*")
                 ]
             )
         }

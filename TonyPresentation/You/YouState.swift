@@ -36,7 +36,6 @@ final class YouState {
         var trimmedName: String {
             name.trimmingCharacters(in: .whitespacesAndNewlines)
         }
-
     }
 
     var name = ""

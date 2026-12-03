@@ -71,7 +71,7 @@ public struct YouViewModel {
                 places.isEmpty ? localized("No working days", locale) : places.joined(separator: " · "),
                 localized("Workday \(time(routine.workStart)) to \(time(routine.workEnd))", locale),
                 localized("Lunch \(time(routine.lunchStart)) to \(time(routine.lunchEnd))", locale),
-                localized("Up around \(time(routine.wakeTime)) · bed around \(time(routine.bedtime))", locale),
+                localized("Up around \(time(routine.wakeTime)) · bed around \(time(routine.bedtime))", locale)
             ]
         )
     }
@@ -142,7 +142,7 @@ public struct YouViewModel {
         let kinds: [PickerDataModel.Option] = [
             .init(id: YouState.DayKind.home.rawValue, title: localized("At home", locale)),
             .init(id: YouState.DayKind.office.rawValue, title: localized("At the office", locale)),
-            .init(id: YouState.DayKind.off.rawValue, title: localized("Day off", locale)),
+            .init(id: YouState.DayKind.off.rawValue, title: localized("Day off", locale))
         ]
         func timePicker(_ title: String, _ field: YouState.TimeField, _ components: DateComponents) -> TimePickerDataModel {
             TimePickerDataModel(

@@ -58,7 +58,7 @@ extension TodayViewModel {
             permissions: PermissionStore(providers: [
                 PreviewPermissionProvider(fixedStatus: access),
                 PreviewPermissionProvider(permission: .health, fixedStatus: canAllowHealth ? .notDetermined : .granted),
-                PreviewPermissionProvider(permission: .notifications, fixedStatus: .granted),
+                PreviewPermissionProvider(permission: .notifications, fixedStatus: .granted)
             ]) {},
             briefingWriter: BriefingWriter(service: nil),
             repository: repository,

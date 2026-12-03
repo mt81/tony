@@ -62,7 +62,7 @@ private func dailyCharges(bedHour: Int, wakeHour: Int) throws -> [(lowest: Doubl
 
     #expect(evening == [
         DateInterval(start: try Fixtures.november(6, hour: 23), end: try Fixtures.november(7, hour: 7)),
-        DateInterval(start: try Fixtures.november(7, hour: 23), end: try Fixtures.november(8, hour: 7)),
+        DateInterval(start: try Fixtures.november(7, hour: 23), end: try Fixtures.november(8, hour: 7))
     ])
     // The next night starts at 0:30 on the 8th, after the day.
     #expect(afterMidnight == [DateInterval(start: try Fixtures.november(7, minute: 30), end: try Fixtures.november(7, hour: 7))])
@@ -98,7 +98,7 @@ private let drainCases: [DrainCase] = [
     DrainCase(name: "two steps with a break", activities: [(.task(neutral), 0, 30), (.task(neutral), 40, 30)], cost: 2 * (0.25 + 0.25) - 5),
     DrainCase(name: "a vigorous workout", activities: [(.workout(.vigorous), 0, 60)], cost: 15),
     DrainCase(name: "a light workout", activities: [(.workout(.light), 0, 60)], cost: -5),
-    DrainCase(name: "a walk", activities: [(.walk, 0, 20)], cost: -7),
+    DrainCase(name: "a walk", activities: [(.walk, 0, 20)], cost: -7)
 ]
 
 @Test(arguments: drainCases)
@@ -139,7 +139,7 @@ func eachInputDrainsOrRechargesItsShare(_ drainCase: DrainCase) throws {
 
 /// A 30-minute task: unchanged at full charge, barely longer at 50%, slower below 25%, up to 3× near 0%.
 @Test(arguments: [
-    (104.0, 30.0), (100, 30), (50, 30.4), (25, 34.9), (10, 52.1), (0, 90),
+    (104.0, 30.0), (100, 30), (50, 30.4), (25, 34.9), (10, 52.1), (0, 90)
 ])
 func lowChargeSlowsATaskExponentially(charge: Double, minutes: Double) throws {
     let configuration = try Fixtures.configuration().energy

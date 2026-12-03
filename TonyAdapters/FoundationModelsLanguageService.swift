@@ -146,7 +146,7 @@ public struct FoundationModelsLanguageService: LanguageService {
     private static func weekdays(_ names: [String]) -> Set<Locale.Weekday> {
         let weekdays: [String: Locale.Weekday] = [
             "monday": .monday, "tuesday": .tuesday, "wednesday": .wednesday, "thursday": .thursday,
-            "friday": .friday, "saturday": .saturday, "sunday": .sunday,
+            "friday": .friday, "saturday": .saturday, "sunday": .sunday
         ]
         return Set(names.compactMap { weekdays[$0.lowercased()] })
     }

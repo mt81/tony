@@ -59,7 +59,7 @@ public struct ComponentGallery: View {
                         text: "Tick what got done.",
                         items: [
                             ToggleDataModel(id: "plants", title: "Water the plants", isOn: true, onChange: Action(id: "preview") { _ in }),
-                            ToggleDataModel(id: "laundry", title: "Fold the laundry", isOn: false, onChange: Action(id: "preview") { _ in }),
+                            ToggleDataModel(id: "laundry", title: "Fold the laundry", isOn: false, onChange: Action(id: "preview") { _ in })
                         ],
                         plan: ButtonDataModel(title: "Plan today", action: Action(id: "preview") { _ in })
                     )
@@ -76,7 +76,7 @@ public struct ComponentGallery: View {
                         systemImage: "ellipsis",
                         items: [
                             .init(button: ButtonDataModel(title: "Skip today", systemImage: "pause", action: Action(id: "preview") { _ in })),
-                            .init(button: ButtonDataModel(title: "Keep today lighter", systemImage: "circle.lefthalf.filled", action: Action(id: "preview") { _ in }), isChecked: true),
+                            .init(button: ButtonDataModel(title: "Keep today lighter", systemImage: "circle.lefthalf.filled", action: Action(id: "preview") { _ in }), isChecked: true)
                         ]
                     )
                 )

@@ -282,7 +282,7 @@ struct TasksScreen {
 
     private func deleteLeftovers() {
         let leftovers = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'task-UITest'"))
-        while leftovers.count > 0 {
+        while !leftovers.isEmpty {
             let name = String(leftovers.firstMatch.identifier.dropFirst("task-".count))
             delete(name)
         }

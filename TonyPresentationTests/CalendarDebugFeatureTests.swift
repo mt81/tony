@@ -35,7 +35,7 @@ private func environment(
 @Test func eachMeetingShowsAsItsOwnBusyRow() async throws {
     let meetings = [
         DateInterval(start: try Sample.november(2, hour: 10), duration: 1800),
-        DateInterval(start: try Sample.november(2, hour: 10).addingTimeInterval(1800), duration: 1800),
+        DateInterval(start: try Sample.november(2, hour: 10).addingTimeInterval(1800), duration: 1800)
     ]
     var state = CalendarDebugFeature.State()
     let loaded = try #require(await CalendarDebugFeature.run(.load, in: try environment(access: .granted, busy: meetings)))

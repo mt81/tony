@@ -19,13 +19,12 @@ extension YouViewModel {
             repository: repository,
             permissions: PermissionStore(providers: [
                 PreviewPermissionProvider(fixedStatus: access),
-                PreviewPermissionProvider(permission: .health, fixedStatus: healthAccess),
+                PreviewPermissionProvider(permission: .health, fixedStatus: healthAccess)
             ]) {},
             coordinator: PlanCoordinator(repository: repository, calendarSource: PreviewCalendarSource(), weatherSource: PreviewWeatherSource(), healthSource: PreviewHealthSource(), calendar: .current) { .now },
             calendar: .current,
-            locale: .current,
-            now: { .now }
-        )
+            locale: .current
+        )            { .now }
         store.state.name = name
         store.state.routine = routine
         store.state.calendarAccess = access

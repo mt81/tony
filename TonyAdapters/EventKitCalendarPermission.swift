@@ -3,7 +3,7 @@ import TonyCore
 
 /// Full access to the user's calendars, which Tony needs to read when they are busy.
 public actor EventKitCalendarPermission: PermissionProvider {
-    public nonisolated let permission = Permission.calendar
+    nonisolated public let permission = Permission.calendar
     private let store = EKEventStore()
 
     public init() {}

@@ -10,7 +10,7 @@ private let catalog = TableTaskCatalog(entries: [
         keywords: ["en": ["laundry"], "fr": ["lessive"]],
         steps: [
             TableTaskCatalog.StepEntry(name: ["en": "Load", "fr": "Remplir"], minutes: 10, gapMinutes: 45),
-            TableTaskCatalog.StepEntry(name: ["en": "Fold", "fr": "Plier"], minutes: 15),
+            TableTaskCatalog.StepEntry(name: ["en": "Fold", "fr": "Plier"], minutes: 15)
         ]
     ),
     TableTaskCatalog.Entry(
@@ -24,7 +24,7 @@ private let catalog = TableTaskCatalog(entries: [
     TableTaskCatalog.Entry(
         keywords: ["en": ["bed sheets"], "fr": []],
         steps: [TableTaskCatalog.StepEntry(name: ["en": "Strip and remake the bed"], minutes: 25)]
-    ),
+    )
 ])
 
 private func stepNames(_ name: String, _ locale: Locale = english) -> [String]? {
@@ -36,7 +36,7 @@ private func stepNames(_ name: String, _ locale: Locale = english) -> [String]? 
 
     #expect(steps == [
         StepTemplate(name: "Load", duration: 10 * 60, minimumGapToNextStep: 45 * 60),
-        StepTemplate(name: "Fold", duration: 15 * 60),
+        StepTemplate(name: "Fold", duration: 15 * 60)
     ])
 }
 
@@ -47,7 +47,7 @@ private func stepNames(_ name: String, _ locale: Locale = english) -> [String]? 
     (name: "Running", expected: ["Run"]),
     (name: "Brunch with Sam", expected: nil),
     (name: "Renew the passport", expected: nil),
-    (name: "", expected: nil),
+    (name: "", expected: nil)
 ])
 func keywordsMatchAtTheStartOfAWord(name: String, expected: [String]?) {
     #expect(stepNames(name) == expected)

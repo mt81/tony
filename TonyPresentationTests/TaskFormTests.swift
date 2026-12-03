@@ -32,7 +32,7 @@ private let allDays: [Locale.Weekday] = [.monday, .tuesday, .wednesday, .thursda
 @MainActor
 @Test(arguments: [
     ("en", "Type", ["Task", "Goal"], "Task"),
-    ("fr", "Type", ["Tâche", "Objectif"], "Tâche"),
+    ("fr", "Type", ["Tâche", "Objectif"], "Tâche")
 ])
 func typeIsAMenuRowOfTaskAndGoal(language: String, title: String, titles: [String], value: String) throws {
     let type = try form(try existing(), language: language).form.type
@@ -80,7 +80,7 @@ func aGoalShowsGoalAsItsType(language: String, value: String) throws {
 @MainActor
 @Test(arguments: [
     ("en", "Target", "3"),
-    ("fr", "Cible", "3"),
+    ("fr", "Cible", "3")
 ])
 func aGoalShowsATargetRowWithItsValue(language: String, title: String, value: String) throws {
     let state = try existing([.typeChanged(.goal), .targetChanged(3)])
@@ -98,7 +98,7 @@ func aGoalShowsATargetRowWithItsValue(language: String, title: String, value: St
     (turnedOff: [Locale.Weekday](), period: Goal.Period.week, range: 1...7),
     (turnedOff: [.saturday, .sunday], period: .week, range: 1...5),
     (turnedOff: [.tuesday, .wednesday, .thursday, .friday, .saturday, .sunday], period: .week, range: 1...1),
-    (turnedOff: [], period: .day, range: 1...1),
+    (turnedOff: [], period: .day, range: 1...1)
 ])
 func theTargetRangeFollowsThePeriodAndTheAllowedDays(turnedOff: [Locale.Weekday], period: Goal.Period, range: ClosedRange<Int>) throws {
     let edits: [TaskEditor.Action] = [.typeChanged(.goal), .periodChanged(period)] + turnedOff.map { .dayToggled($0, isOn: false) }
@@ -111,7 +111,7 @@ func theTargetRangeFollowsThePeriodAndTheAllowedDays(turnedOff: [Locale.Weekday]
 @MainActor
 @Test(arguments: [
     ("en", "Frequency", ["Daily", "Weekly"], "Weekly"),
-    ("fr", "Fréquence", ["Tous les jours", "Toutes les semaines"], "Toutes les semaines"),
+    ("fr", "Fréquence", ["Tous les jours", "Toutes les semaines"], "Toutes les semaines")
 ])
 func aGoalsFrequencyIsDailyOrWeekly(language: String, title: String, titles: [String], value: String) throws {
     let state = try existing([.typeChanged(.goal), .periodChanged(.week)])
@@ -140,7 +140,7 @@ func aGoalsFrequencyIsDailyOrWeekly(language: String, title: String, titles: [St
 @MainActor
 @Test(arguments: [
     ("en", ["Never", "Every day", "Weekdays", "Every week", "Every 2 weeks", "Every month", "Every year", "Custom"]),
-    ("fr", ["Jamais", "Tous les jours", "En semaine", "Toutes les semaines", "Toutes les 2 semaines", "Tous les mois", "Tous les ans", "Personnalisé"]),
+    ("fr", ["Jamais", "Tous les jours", "En semaine", "Toutes les semaines", "Toutes les 2 semaines", "Tous les mois", "Tous les ans", "Personnalisé"])
 ])
 func repeatsIsAMenuRowWithTheSeparatorAfterNever(language: String, titles: [String]) throws {
     let menu = try #require(try form(try existing(), language: language).form.repeats).menu
@@ -154,7 +154,7 @@ func repeatsIsAMenuRowWithTheSeparatorAfterNever(language: String, titles: [Stri
 @MainActor
 @Test(arguments: [
     ("en", "Every 5 days"),
-    ("fr", "Tous les 5 jours"),
+    ("fr", "Tous les 5 jours")
 ])
 func theRepeatsRowShowsItsValue(language: String, value: String) throws {
     let menu = try #require(try form(try existing(), language: language).form.repeats).menu
@@ -171,7 +171,7 @@ func theRepeatsRowShowsItsValue(language: String, value: String) throws {
     ("en", [.monday, .tuesday, .wednesday, .thursday, .friday], "Weekdays"),
     ("fr", [], "Tous les jours"),
     ("fr", [.tuesday], "Tous les jours"),
-    ("fr", [.monday, .tuesday, .wednesday, .thursday, .friday], "En semaine"),
+    ("fr", [.monday, .tuesday, .wednesday, .thursday, .friday], "En semaine")
 ])
 func theRepeatsRowDoesNotNameTheDays(language: String, days: [Locale.Weekday], value: String) throws {
     let state = try existing([.repeatsChanged(.everyDay)] + allDays.filter { !days.isEmpty && !days.contains($0) }.map { .dayToggled($0, isOn: false) })
@@ -241,7 +241,7 @@ func customWeeklyIsEveryNWeeksWhateverTheDays(language: String, title: String) t
 @MainActor
 @Test(arguments: [
     ("en", "Days", ["M", "T", "W", "T", "F", "S", "S"], "Monday"),
-    ("fr", "Jours", ["L", "M", "M", "J", "V", "S", "D"], "Lundi"),
+    ("fr", "Jours", ["L", "M", "M", "J", "V", "S", "D"], "Lundi")
 ])
 func daysAreSevenCirclesAllOnForAnyDay(language: String, title: String, labels: [String], first: String) throws {
     let days = try form(try existing(), language: language).form.days
@@ -255,7 +255,7 @@ func daysAreSevenCirclesAllOnForAnyDay(language: String, title: String, labels: 
 @MainActor
 @Test(arguments: [
     ("en", ["Monday", "Thursday"]),
-    ("fr", ["Lundi", "Jeudi"]),
+    ("fr", ["Lundi", "Jeudi"])
 ])
 func daysShowTheOnesThatAreOn(language: String, titles: [String]) throws {
     let off: [Locale.Weekday] = [.tuesday, .wednesday, .friday, .saturday, .sunday]
@@ -309,7 +309,7 @@ func theDeadlineIsASwitchWithoutADateWhileOff(language: String) throws {
 @MainActor
 @Test(arguments: [
     ("en", "Nov 20"),
-    ("fr", "20 nov."),
+    ("fr", "20 nov.")
 ])
 func theDeadlineShowsItsDateOnItsRowAndTheCalendarUnderIt(language: String, value: String) throws {
     let state = try existing([.deadlineToggled(true), .deadlineChanged(try Sample.november(20))], cadence: nil)
@@ -344,7 +344,7 @@ func onlyANeverRepeatingTaskHasADeadline(cadence: Cadence) throws {
 @MainActor
 @Test(arguments: [
     ("en", "Where", "Anywhere", ["Anywhere", "At home", "At the office"]),
-    ("fr", "Où", "N’importe où", ["N’importe où", "À la maison", "Au bureau"]),
+    ("fr", "Où", "N’importe où", ["N’importe où", "À la maison", "Au bureau"])
 ])
 func whereIsAMenuRowWithTheSeparatorAfterAnywhere(language: String, title: String, value: String, titles: [String]) throws {
     let location = try form(try existing(), language: language).form.location
@@ -368,7 +368,7 @@ func whereIsAMenuRowWithTheSeparatorAfterAnywhere(language: String, title: Strin
 @MainActor
 @Test(arguments: [
     ("en", "Any time", ["Any time", "Morning", "Work hours", "Evening"]),
-    ("fr", "N’importe quand", ["N’importe quand", "Matin", "Heures de travail", "Soir"]),
+    ("fr", "N’importe quand", ["N’importe quand", "Matin", "Heures de travail", "Soir"])
 ])
 func timeOfDayIsAMultiSelectMenuWithAnyTimeFirst(language: String, value: String, titles: [String]) throws {
     let timeOfDay = try form(try existing(), language: language).form.timeOfDay
@@ -382,7 +382,7 @@ func timeOfDayIsAMultiSelectMenuWithAnyTimeFirst(language: String, value: String
 @MainActor
 @Test(arguments: [
     ("en", "Morning and evening"),
-    ("fr", "Matin et soir"),
+    ("fr", "Matin et soir")
 ])
 func timeOfDayListsTheTickedOnesAndUnticksAnyTime(language: String, value: String) throws {
     let state = try existing([.windowToggled(.morning, isOn: true), .windowToggled(.evening, isOn: true)])
@@ -422,7 +422,7 @@ func theWeatherSwitchIsOffWithNoConditionsForAnyWeather(language: String) throws
 @MainActor
 @Test(arguments: [
     ("en", "Rain or snow", "Tony plans it only on days with this weather. When there’s no forecast, any day works."),
-    ("fr", "Pluie ou neige", "Tony ne le planifie que les jours avec ce temps. Sans prévision, n’importe quel jour convient."),
+    ("fr", "Pluie ou neige", "Tony ne le planifie que les jours avec ce temps. Sans prévision, n’importe quel jour convient.")
 ])
 func withTheWeatherSwitchOnTheConditionsShowInPlace(language: String, value: String, footer: String) throws {
     let state = try existing([.weatherSwitched(true), .weatherToggled(.rain, isOn: true), .weatherToggled(.snow, isOn: true)])
@@ -492,7 +492,7 @@ func withTheWeatherSwitchOnTheConditionsShowInPlace(language: String, value: Str
 @MainActor
 @Test(arguments: [
     ("en", "More", "Light · Tedious"),
-    ("fr", "Plus", "Léger · Fastidieux"),
+    ("fr", "Plus", "Léger · Fastidieux")
 ])
 func moreIsCollapsedByDefaultAndSaysWhatIsInside(language: String, title: String, value: String) throws {
     var state = try existing()
@@ -518,7 +518,7 @@ func moreIsCollapsedByDefaultAndSaysWhatIsInside(language: String, title: String
 @MainActor
 @Test(arguments: [
     ("en", "Counted from", "Last time done", "Physical effort", "Light", "Mental effort", "None", "Feeling", "Tedious"),
-    ("fr", "Compté depuis", "La dernière fois", "Effort physique", "Léger", "Effort mental", "Aucun", "Ressenti", "Fastidieux"),
+    ("fr", "Compté depuis", "La dernière fois", "Effort physique", "Léger", "Effort mental", "Aucun", "Ressenti", "Fastidieux")
 ])
 func openingMoreShowsCountedFromAndTheEffortMenusInPlace(
     language: String,
@@ -597,6 +597,6 @@ func openingMoreShowsCountedFromAndTheEffortMenusInPlace(
         .scheduleStartChanged(try Sample.november(18)),
         .physicalEffortChanged(.hard),
         .mentalEffortChanged(.focused),
-        .feelingChanged(.enjoyable),
+        .feelingChanged(.enjoyable)
     ])
 }

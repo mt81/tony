@@ -10,7 +10,7 @@ private func loadedState() throws -> TasksFeature.State {
         try Sample.task(1, "Laundry"),
         try Sample.task(2, "Gym", cadence: nil, goal: Goal(target: 4, period: .week)),
         try Sample.task(3, "Plants"),
-        try Sample.task(4, "Vacuum"),
+        try Sample.task(4, "Vacuum")
     ]
     _ = TasksFeature.reduce(&state, .loaded(tasks: tasks, completions: []))
     return state
@@ -154,7 +154,7 @@ struct RowCase: Sendable, CustomTestStringConvertible {
     RowCase("one-time, no date", "No date", "Sans date"),
     RowCase("one-time, a day", weekdays: [.saturday], "No date · Sat", "Sans date · sam."),
     RowCase("one-time, a deadline", deadline: 20, "By Friday, November 20", "D’ici vendredi 20 novembre"),
-    RowCase("one-time, a deadline and a day", weekdays: [.saturday], deadline: 20, "By Friday, November 20 · Sat", "D’ici vendredi 20 novembre · sam."),
+    RowCase("one-time, a deadline and a day", weekdays: [.saturday], deadline: 20, "By Friday, November 20 · Sat", "D’ici vendredi 20 novembre · sam.")
 ])
 func theRowTextJoinsTheScheduleAndTheDays(rowCase: RowCase) throws {
     let task = try Sample.task(
@@ -183,7 +183,7 @@ func theRowTextJoinsTheScheduleAndTheDays(rowCase: RowCase) throws {
         try Sample.task(1, "Sheets", cadence: .every(2, .week)),
         try Sample.task(2, "Kettle", cadence: .every(3, .month)),
         try Sample.task(3, "Boiler", cadence: .every(1, .year)),
-        try Sample.task(4, "Rent", cadence: fixedMonthly),
+        try Sample.task(4, "Rent", cadence: fixedMonthly)
     ]
     _ = TasksFeature.reduce(&state, .loaded(tasks: tasks, completions: []))
 
@@ -191,10 +191,10 @@ func theRowTextJoinsTheScheduleAndTheDays(rowCase: RowCase) throws {
     let (french, _) = try dataModel(state, language: "fr")
 
     #expect(english.sections[0].rows.map(\.subtitle) == [
-        "Every 2 weeks after last time", "Every 3 months after last time", "Every year after last time", "Every month",
+        "Every 2 weeks after last time", "Every 3 months after last time", "Every year after last time", "Every month"
     ])
     #expect(french.sections[0].rows.map(\.subtitle) == [
-        "Toutes les 2 semaines après la dernière fois", "Tous les 3 mois après la dernière fois", "Chaque année après la dernière fois", "Tous les mois",
+        "Toutes les 2 semaines après la dernière fois", "Tous les 3 mois après la dernière fois", "Chaque année après la dernière fois", "Tous les mois"
     ])
 }
 
@@ -224,7 +224,7 @@ func theRowTextJoinsTheScheduleAndTheDays(rowCase: RowCase) throws {
         .appeared,
         .doneTapped(id: row.id),
         .deleteTapped(id: row.id),
-        .moved(kind: .recurring, from: [0], to: 2),
+        .moved(kind: .recurring, from: [0], to: 2)
     ])
 }
 
@@ -293,7 +293,7 @@ private func laundryWithAWait() throws -> TasksFeature.State {
 
     #expect(sent.actions == [
         .editor(.waitMinutesChanged(id: try Sample.identifier(100), minutes: 60)),
-        .editor(.waitMinutesChanged(id: try Sample.identifier(100), minutes: 0)),
+        .editor(.waitMinutesChanged(id: try Sample.identifier(100), minutes: 0))
     ])
 }
 
@@ -465,7 +465,7 @@ private func compose(_ sentence: String, language: String = "en", languageServic
 @MainActor
 @Test(arguments: [
     ("en", "Gym 3 times a week on Monday, Wednesday and Friday", "Goal", "3", ["Monday", "Wednesday", "Friday"]),
-    ("fr", "Salle de sport 3 fois par semaine le lundi, le mercredi et le vendredi", "Objectif", "3", ["Lundi", "Mercredi", "Vendredi"]),
+    ("fr", "Salle de sport 3 fois par semaine le lundi, le mercredi et le vendredi", "Objectif", "3", ["Lundi", "Mercredi", "Vendredi"])
 ])
 func aSentenceCanGiveAGoalAndItsDays(language: String, sentence: String, type: String, target: String, days: [String]) async throws {
     let (store, form) = try await compose(sentence, language: language)
@@ -479,7 +479,7 @@ func aSentenceCanGiveAGoalAndItsDays(language: String, sentence: String, type: S
 @MainActor
 @Test(arguments: [
     ("en", "Vacuum every 2 weeks on Saturday", "Every 2 weeks", "Saturday"),
-    ("fr", "Balayer toutes les 2 semaines le samedi", "Toutes les 2 semaines", "Samedi"),
+    ("fr", "Balayer toutes les 2 semaines le samedi", "Toutes les 2 semaines", "Samedi")
 ])
 func aSentenceCanGiveARepeatAndItsDays(language: String, sentence: String, repeats: String, day: String) async throws {
     let (_, form) = try await compose(sentence, language: language)

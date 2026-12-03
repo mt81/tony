@@ -16,7 +16,7 @@ private func planned(
     let week = emptyWeek ? WeekPlan(days: []) : WeekPlan(days: [
         WeekPlan.Day(date: try Fixtures.november(10), plan: DayPlan(items: today, rests: todayRests)),
         WeekPlan.Day(date: try Fixtures.november(11), plan: DayPlan(items: tomorrow)),
-        WeekPlan.Day(date: try Fixtures.november(12), plan: DayPlan(items: afterTomorrow)),
+        WeekPlan.Day(date: try Fixtures.november(12), plan: DayPlan(items: afterTomorrow))
     ])
     return PlannedDay(
         plannedAt: now,
@@ -66,7 +66,7 @@ private func stepNotifications(_ notifications: [PlannedNotification]) -> [Plann
 @Test(arguments: [
     (nowHour: 8, nowMinute: 0, expected: [(9, 0), (10, 30), (14, 0)]),
     (nowHour: 9, nowMinute: 30, expected: [(10, 30), (14, 0)]),
-    (nowHour: 14, nowMinute: 30, expected: []),
+    (nowHour: 14, nowMinute: 30, expected: [])
 ])
 func eachStepStillToStartGetsANotificationAtItsStart(nowHour: Int, nowMinute: Int, expected: [(Int, Int)]) throws {
     let day = try planned(
@@ -137,7 +137,7 @@ func eachStepStillToStartGetsANotificationAtItsStart(nowHour: Int, nowMinute: In
 
     #expect(notifications.map(\.date) == [
         try Fixtures.november(10, hour: 7), try Fixtures.november(10, hour: 9),
-        try Fixtures.november(11, hour: 7), try Fixtures.november(11, hour: 9),
+        try Fixtures.november(11, hour: 7), try Fixtures.november(11, hour: 9)
     ])
     #expect(stepNotifications(notifications).count == 2)
 }

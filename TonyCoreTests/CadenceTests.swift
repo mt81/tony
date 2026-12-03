@@ -104,7 +104,7 @@ private let cadenceCases: [CadenceCase] = [
     CadenceCase("migrated weekdays, skipped", everyDay, days: mondayAndThursday, unfinished: [2], on: 4, isDue: true, neglect: expm1(2.0 / 3.5)),
 
     CadenceCase("one-time, never done", nil, on: 20, isDue: true),
-    CadenceCase("one-time, done", nil, done: [3], on: 20, isDue: false),
+    CadenceCase("one-time, done", nil, done: [3], on: 20, isDue: false)
 ]
 
 /// A fixed schedule, starting on a day of November 2026.
@@ -147,7 +147,7 @@ private let scheduleCases: [ScheduleCase] = [
     ScheduleCase("fixed, on the 31st, falls on the 30th in November", oneMonth, from: 0, done: [1], on: 29, isDue: false),
     ScheduleCase("fixed, on the 31st, the 30th in November", oneMonth, from: 0, done: [1], on: 30, isDue: true),
     ScheduleCase("fixed, on the 31st, back to the 31st in December", oneMonth, from: 0, done: [30], on: 60, isDue: false),
-    ScheduleCase("fixed, on the 31st, the 31st in December", oneMonth, from: 0, done: [30], on: 61, isDue: true),
+    ScheduleCase("fixed, on the 31st, the 31st in December", oneMonth, from: 0, done: [30], on: 61, isDue: true)
 ]
 
 @Test(arguments: scheduleCases)
@@ -172,7 +172,7 @@ func dueAndNeglect(cadenceCase: CadenceCase) throws {
     let weekly = try CadenceCase("weekly", .every(1, .week), done: [1], on: 18, isDue: true).task()
     let monthly = try CadenceCase("monthly", .every(1, .month), on: 11, isDue: true).task()
     let doneOnTheFirst = [
-        Completion(id: UUID(), taskID: weekly.id, date: try Fixtures.november(1), outcome: .done),
+        Completion(id: UUID(), taskID: weekly.id, date: try Fixtures.november(1), outcome: .done)
     ]
 
     let weeklyNeglect = weekly.neglect(completions: doneOnTheFirst, on: day, calendar: Fixtures.calendar)
@@ -189,7 +189,7 @@ func dueAndNeglect(cadenceCase: CadenceCase) throws {
         Completion(id: UUID(), taskID: task.id, date: try Fixtures.november(2), outcome: .done),
         Completion(id: UUID(), taskID: task.id, stepID: try Fixtures.identifier(2), date: try Fixtures.november(6), outcome: .done),
         Completion(id: UUID(), taskID: try Fixtures.identifier(9), date: try Fixtures.november(6), outcome: .done),
-        Completion(id: UUID(), taskID: task.id, date: try Fixtures.november(8), outcome: .done),
+        Completion(id: UUID(), taskID: task.id, date: try Fixtures.november(8), outcome: .done)
     ]
 
     #expect(task.isDue(completions: completions, on: try Fixtures.november(7), calendar: Fixtures.calendar))

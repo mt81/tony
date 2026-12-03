@@ -150,7 +150,7 @@ private struct Setup {
     ) throws {
         tasks = [
             try Fixtures.task(1, "Plants", rank: 0, requirements: Requirements(neededWeather: plantsNeed)),
-            try Fixtures.task(2, "Vacuum", rank: 1),
+            try Fixtures.task(2, "Vacuum", rank: 1)
         ]
         let clock = TestClock(try Fixtures.november(day, hour: 8))
         self.clock = clock
@@ -489,7 +489,7 @@ extension PlanCoordinator {
     (.thunder, false),
     (.clear, true),
     (.fair, true),
-    (nil, true),
+    (nil, true)
 ])
 func theDaysWeatherDecidesWhetherATaskThatNeedsSomeIsPlanned(forecast: WeatherCondition?, isPlanned: Bool) async throws {
     let setup = try Setup(routine: Fixtures.routineWithPlace, forecast: forecast, plantsNeed: [.clear, .fair])
@@ -932,7 +932,7 @@ private func tiredSaturday() async throws -> (setup: Setup, taxReturn: TonyTask)
 private func bedSheets() throws -> TonyTask {
     try Fixtures.task(7, "Bed sheets", rank: 2, steps: [
         Step(id: try Fixtures.identifier(701), name: "Strip the bed", duration: 15 * 60, minimumGapToNextStep: 60 * 60),
-        Step(id: try Fixtures.identifier(702), name: "Make the bed", duration: 15 * 60),
+        Step(id: try Fixtures.identifier(702), name: "Make the bed", duration: 15 * 60)
     ])
 }
 
@@ -1067,7 +1067,7 @@ private func isAsleep(atHour hour: Int, in setup: Setup) async throws -> Bool {
         sleep: [
             asleep(try Fixtures.november(6, hour: 23), try Fixtures.november(7, hour: 7)),
             // Before the 7 warm-up days.
-            asleep(try Fixtures.november(4, hour: 23) - 6 * 86_400, try Fixtures.november(5, hour: 7) - 6 * 86_400),
+            asleep(try Fixtures.november(4, hour: 23) - 6 * 86_400, try Fixtures.november(5, hour: 7) - 6 * 86_400)
         ],
         workouts: [WorkoutSample(interval: DateInterval(start: try Fixtures.november(6, hour: 18), duration: 3600), averageMETs: 7)]
     )

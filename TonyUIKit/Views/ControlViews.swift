@@ -14,9 +14,9 @@ public struct ButtonView: View {
     public var body: some View {
         Group {
             if let systemImage = model.systemImage {
-                Button(model.title, systemImage: systemImage, role: model.role.buttonRole, action: { model.action.execute() })
+                Button(model.title, systemImage: systemImage, role: model.role.buttonRole) { model.action.execute() }
             } else {
-                Button(model.title, role: model.role.buttonRole, action: { model.action.execute() })
+                Button(model.title, role: model.role.buttonRole) { model.action.execute() }
             }
         }
         .disabled(!model.isEnabled)

@@ -64,7 +64,7 @@ private func monday() throws -> DateInterval {
     (showsAs: .free, isAllDay: false, isCancelled: false, isDeclined: false, isBusy: false),
     (showsAs: .busy, isAllDay: true, isCancelled: false, isDeclined: false, isBusy: false),
     (showsAs: .busy, isAllDay: false, isCancelled: true, isDeclined: false, isBusy: false),
-    (showsAs: .busy, isAllDay: false, isCancelled: false, isDeclined: true, isBusy: false),
+    (showsAs: .busy, isAllDay: false, isCancelled: false, isDeclined: true, isBusy: false)
 ])
 func onlyTimedEventsTheUserKeepsAreBusy(showsAs: CalendarEvent.ShowsAs, isAllDay: Bool, isCancelled: Bool, isDeclined: Bool, isBusy: Bool) throws {
     let event = try event(10, isAllDay: isAllDay, showsAs: showsAs, isCancelled: isCancelled, isDeclined: isDeclined)
@@ -77,7 +77,7 @@ func onlyTimedEventsTheUserKeepsAreBusy(showsAs: CalendarEvent.ShowsAs, isAllDay
         try event(13, minutes: 30),
         try event(23, minutes: 120),
         try event(9, day: 3),
-        try event(10, minutes: 20),
+        try event(10, minutes: 20)
     ])
 
     let intervals = try await source.busyIntervals(in: try monday())
@@ -85,7 +85,7 @@ func onlyTimedEventsTheUserKeepsAreBusy(showsAs: CalendarEvent.ShowsAs, isAllDay
     #expect(intervals == [
         DateInterval(start: try Fixtures.november(2, hour: 10), duration: 20 * 60),
         DateInterval(start: try Fixtures.november(2, hour: 13), duration: 30 * 60),
-        DateInterval(start: try Fixtures.november(2, hour: 23), end: try Fixtures.november(3)),
+        DateInterval(start: try Fixtures.november(2, hour: 23), end: try Fixtures.november(3))
     ])
 }
 
@@ -96,7 +96,7 @@ func onlyTimedEventsTheUserKeepsAreBusy(showsAs: CalendarEvent.ShowsAs, isAllDay
         try event(10, 40, minutes: 20),
         try event(13, minutes: 30),
         try event(15, showsAs: .free),
-        try event(0, minutes: 24 * 60, isAllDay: true),
+        try event(0, minutes: 24 * 60, isAllDay: true)
     ])
 
     let context = try Fixtures.dayContext(day: 2, busyIntervals: try await source.busyIntervals(in: try monday()))
@@ -107,7 +107,7 @@ func onlyTimedEventsTheUserKeepsAreBusy(showsAs: CalendarEvent.ShowsAs, isAllDay
         DateInterval(start: try Fixtures.november(2, hour: 10), duration: 20 * 60),
         DateInterval(start: try Fixtures.november(2, hour: 10, minute: 20), duration: 20 * 60),
         DateInterval(start: try Fixtures.november(2, hour: 10, minute: 40), duration: 20 * 60),
-        DateInterval(start: try Fixtures.november(2, hour: 13), duration: 30 * 60),
+        DateInterval(start: try Fixtures.november(2, hour: 13), duration: 30 * 60)
     ])
     #expect(busyBlocks.map(\.eventCount) == [1, 1, 1, 1])
 }

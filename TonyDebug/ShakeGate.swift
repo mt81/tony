@@ -7,7 +7,7 @@ extension Notification.Name {
 
 extension UIWindow {
     // SwiftUI offers no shake event: the window, first in the responder chain, is where UIKit reports it.
-    open override func motionEnded(_ motion: UIEvent.EventSubtype, with event: UIEvent?) {
+    override open func motionEnded(_ motion: UIEvent.EventSubtype, with event: UIEvent?) {
         super.motionEnded(motion, with: event)
         guard motion == .motionShake else { return }
         NotificationCenter.default.post(name: .deviceDidShake, object: nil)

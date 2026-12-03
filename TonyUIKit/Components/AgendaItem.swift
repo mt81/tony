@@ -217,7 +217,7 @@ public enum AgendaSamples {
         ),
         .task(.init(title: "Water the plants", time: "3:30", reason: "Its turn today", colour: .green, state: .neglected, check: check)),
         .task(.init(title: "Gym", time: "Evening", reason: "2 of 4 this week, your call", colour: .orange, check: check)),
-        .now(text: "Now"),
+        .now(text: "Now")
     ]
 }
 

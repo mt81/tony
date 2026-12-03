@@ -73,7 +73,7 @@ public struct NoticeLine: View {
             systemImage: "ellipsis",
             items: [
                 .init(button: ButtonDataModel(title: "Skip today", systemImage: "pause", action: action)),
-                .init(button: ButtonDataModel(title: "Keep today lighter", systemImage: "circle.lefthalf.filled", action: action), isChecked: true),
+                .init(button: ButtonDataModel(title: "Keep today lighter", systemImage: "circle.lefthalf.filled", action: action), isChecked: true)
             ]
         )
     )

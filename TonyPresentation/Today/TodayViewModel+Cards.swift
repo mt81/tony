@@ -26,7 +26,7 @@ extension TodayViewModel {
             systemImage: "ellipsis",
             items: [
                 item(.skip, title: localized("Skip today", locale), systemImage: "pause"),
-                item(.lighter, title: localized("Keep today lighter", locale), systemImage: "circle.lefthalf.filled"),
+                item(.lighter, title: localized("Keep today lighter", locale), systemImage: "circle.lefthalf.filled")
             ],
             accessibilityIdentifier: "dayMenu"
         )
