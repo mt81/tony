@@ -102,6 +102,10 @@ actor FakeRepository: Repository {
         if failsOnSave { throw CocoaError(.fileWriteUnknown) }
         storedCompletions.append(completion)
     }
+    func deleteCompletions(ids: Set<UUID>) throws {
+        if failsOnSave { throw CocoaError(.fileWriteUnknown) }
+        storedCompletions.removeAll { ids.contains($0.id) }
+    }
     private var storedRoutine: Routine?
     private var storedPreferences: [Preference] = []
 

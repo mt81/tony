@@ -126,6 +126,9 @@ public actor PlanCoordinator {
         await update()
     }
 
+    /// Takes back a step checked as done: its done goes, with the task's done recorded with it, and the step is planned again.
+    public func uncheck(_ completion: Completion) async throws {}
+
     /// Puts an existing task in today's plan, even over budget.
     public func addToToday(_ taskID: UUID) async {
         await editDecisions { today in

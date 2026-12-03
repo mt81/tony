@@ -60,6 +60,7 @@ private actor InMemoryRepository: Repository {
     func reorderTasks(_ orderedIDs: [UUID]) {}
     func completions() -> [Completion] { storedCompletions }
     func save(_ completion: Completion) { storedCompletions.append(completion) }
+    func deleteCompletions(ids: Set<UUID>) { storedCompletions.removeAll { ids.contains($0.id) } }
     func routine() -> Routine? { storedRoutine }
     func save(_ routine: Routine) { storedRoutine = routine }
     func preferences() -> [Preference] { [] }
@@ -212,6 +213,33 @@ private struct Setup {
 
     #expect(try await setup.current().plan.items.map(\.taskID) == [setup.tasks[1].id])
     #expect(try await setup.current().completions.contains { $0.taskID == first.taskID && $0.outcome == .done })
+}
+
+@Test func uncheckingTheLastStepTakesBackItsDoneAndTheTasksAndPlansItAgain() async throws {
+    let setup = try Setup()
+    await setup.coordinator.start()
+    let first = try #require(try await setup.current().plan.items.first)
+    try await setup.coordinator.record(.done, on: first)
+    let stepDone = try #require(try await setup.current().completions.first { $0.stepID == first.stepID })
+
+    try await setup.coordinator.uncheck(stepDone)
+
+    #expect(try await setup.current().completions.isEmpty)
+    #expect(try await setup.current().plan.items.map(\.stepID).contains(first.stepID))
+}
+
+@Test func uncheckingAStepLeavesTheOtherAnswersOfTheTask() async throws {
+    let setup = try Setup()
+    await setup.coordinator.start()
+    let first = try #require(try await setup.current().plan.items.first)
+    let second = try #require(try await setup.current().plan.items.first { $0.taskID != first.taskID })
+    try await setup.coordinator.record(.done, on: first)
+    try await setup.coordinator.record(.done, on: second)
+    let firstDone = try #require(try await setup.current().completions.first { $0.stepID == first.stepID })
+
+    try await setup.coordinator.uncheck(firstDone)
+
+    #expect(try await setup.current().completions.map(\.taskID) == [second.taskID, second.taskID])
 }
 
 @Test func aCalendarChangeYieldsANewPlan() async throws {

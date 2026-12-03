@@ -79,6 +79,8 @@ public final class TodayStore {
         await record(.done, on: item)
     }
 
+    func uncheck(_ completion: Completion) async {}
+
     func postpone(_ item: DayPlan.Item) async {
         await record(.later, on: item)
     }

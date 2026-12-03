@@ -86,6 +86,19 @@ private func repository(with names: [String]) async throws -> (SwiftDataReposito
     #expect(try await repository.completions().map(\.taskID) == [tasks[1].id])
 }
 
+@Test func deletingCompletionsRemovesOnlyThose() async throws {
+    let (repository, tasks) = try await repository(with: ["Laundry", "Plants"])
+    let kept = completion(of: tasks[1])
+    let deleted = [completion(of: tasks[0]), completion(of: tasks[0], after: 60)]
+    for completion in deleted + [kept] {
+        try await repository.save(completion)
+    }
+
+    try await repository.deleteCompletions(ids: Set(deleted.map(\.id)))
+
+    #expect(try await repository.completions() == [kept])
+}
+
 @Test func reorderingPutsTheTasksInTheGivenOrder() async throws {
     let (repository, tasks) = try await repository(with: ["A", "B", "C"])
 

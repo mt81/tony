@@ -26,6 +26,7 @@ actor PreviewRepository: Repository {
     func reorderTasks(_ orderedIDs: [UUID]) {}
     func completions() -> [Completion] { storedCompletions }
     func save(_ completion: Completion) { storedCompletions.append(completion) }
+    func deleteCompletions(ids: Set<UUID>) { storedCompletions.removeAll { ids.contains($0.id) } }
     func routine() -> Routine? { storedRoutine }
     func save(_ routine: Routine) { storedRoutine = routine }
     func preferences() -> [Preference] { storedPreferences }

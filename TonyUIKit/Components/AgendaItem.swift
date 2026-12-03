@@ -194,7 +194,7 @@ enum AgendaSamples {
                 accessibilityLabel: "7:15, Sync with the Paris team, over"
             )
         ),
-        .done(.init(title: "Empty the dishwasher", accessibilityLabel: "7:40, Empty the dishwasher, done")),
+        .done(.init(title: "Empty the dishwasher", accessibilityLabel: "7:40, Empty the dishwasher, done", uncheck: ButtonDataModel(title: "Mark Empty the dishwasher as not done", action: Action(id: "preview") { _ in }))),
         .task(.init(title: "Start a load of laundry", time: "8:30", colour: .blue, state: .now, check: check)),
         .event(.init(title: "Daily scrum", time: "10:00 – 10:15", colour: CalendarColour(red: 0.11, green: 0.68, blue: 0.97))),
         .event(.init(title: "Weekly sync", time: "10:15 – 10:45", colour: CalendarColour(red: 0.69, green: 0.32, blue: 0.87))),

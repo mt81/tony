@@ -270,6 +270,48 @@ private func morningMeetings() throws -> [CalendarEvent] {
 }
 
 @MainActor
+@Test(arguments: [("en_GB", "Mark Plants as not done"), ("fr_FR", "Marquer Plants comme non fait")])
+func aDoneStepSaysItCanBeUnchecked(language: String, title: String) async throws {
+    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")])
+    _ = await day.open()
+    await day.store.check(try day.items()[0])
+
+    let done = try #require(day.viewModel(language: language).done.first)
+
+    #expect(done.uncheck.title == title)
+}
+
+@MainActor
+@Test func uncheckingADoneStepPutsItBackAsATask() async throws {
+    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants"), try Sample.task(2, "Vacuum")])
+    let viewModel = await day.open()
+    await day.store.check(try day.items()[0])
+
+    let done = try #require(await day.repository.completions().first { $0.stepID != nil })
+
+    await day.store.uncheck(done)
+
+    #expect(viewModel.done.isEmpty)
+    #expect(viewModel.taskItems.map(\.title).contains("Plants"))
+    #expect(await day.repository.completions().isEmpty)
+}
+
+@MainActor
+@Test func theUncheckButtonUnchecksItsStep() async throws {
+    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")])
+    let viewModel = await day.open()
+    await day.store.check(try day.items()[0])
+
+    try #require(viewModel.done.first).uncheck.action.execute()
+    // The button starts the store's work without waiting for it; sleeping lets that work run.
+    for _ in 0..<200 where !(await day.repository.completions().isEmpty) {
+        try await Task.sleep(for: .milliseconds(10))
+    }
+
+    #expect(await day.repository.completions().isEmpty)
+}
+
+@MainActor
 @Test func theCheckButtonChecksItsItem() async throws {
     let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")])
     let viewModel = await day.open()

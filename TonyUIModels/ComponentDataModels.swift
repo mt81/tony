@@ -103,6 +103,8 @@ public enum AgendaItemDataModel: Equatable {
         public var title: String
         /// Its time, its title and that it is done.
         public var accessibilityLabel: String
+        /// Takes the check back.
+        public var uncheck: ButtonDataModel
     }
 
     case done(DoneItem)
