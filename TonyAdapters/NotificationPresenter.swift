@@ -9,13 +9,29 @@ public final class NotificationPresenter: NSObject, UNUserNotificationCenterDele
         self.onButton = onButton
     }
 
-    public func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        [.banner, .sound]
+    public func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping @Sendable (UNNotificationPresentationOptions) -> Void
+    ) {
+        completionHandler([.banner, .sound])
     }
 
     /// Tapping the notification only opens the app; the buttons of a task notification answer it.
-    public func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        guard let stepID = (response.notification.request.content.userInfo[UserNotificationsScheduler.stepIDKey] as? String).flatMap(UUID.init) else { return }
-        await onButton(response.actionIdentifier, stepID)
+    // The completion handler goes back on the main thread: UIKit stops the app when the system finishes a tap anywhere else.
+    public func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping @Sendable () -> Void
+    ) {
+        let identifier = response.actionIdentifier
+        let stepID = (response.notification.request.content.userInfo[UserNotificationsScheduler.stepIDKey] as? String).flatMap(UUID.init)
+        let onButton = onButton
+        Task {
+            if let stepID {
+                await onButton(identifier, stepID)
+            }
+            await MainActor.run { completionHandler() }
+        }
     }
 }

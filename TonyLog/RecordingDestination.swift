@@ -19,17 +19,22 @@ public final class RecordingDestination: LogDestination {
     }
 
     public func receive(_ entry: Entry) {
-        withMutation(keyPath: \.entries) {
-            storage.withLock { entries in
-                entries.append(entry)
-                entries.removeFirst(max(0, entries.count - capacity))
-            }
+        storage.withLock { entries in
+            entries.append(entry)
+            entries.removeFirst(max(0, entries.count - capacity))
         }
+        announceChange()
     }
 
     public func clear() {
-        withMutation(keyPath: \.entries) {
-            storage.withLock { $0.removeAll() }
+        storage.withLock { $0.removeAll() }
+        announceChange()
+    }
+
+    // Entries arrive from any thread, but SwiftUI must hear of a change on the main thread, or UIKit stops the app.
+    private func announceChange() {
+        Task { @MainActor in
+            withMutation(keyPath: \.entries) {}
         }
     }
 }
