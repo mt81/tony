@@ -567,6 +567,7 @@ extension PlanCoordinator {
         }
 
         var start = energy.morning
+        var previousBedtimeCharge: Double?
         for (index, context) in days.enumerated() {
             let day = context.interval
             let from = index == 0 ? min(max(now, day.start), day.end) : day.start
@@ -574,22 +575,35 @@ extension PlanCoordinator {
             let bedtime = sleep.map(\.interval.start).filter { $0 > from && $0 < day.end }.min() ?? day.end
             let planned = index < week.count ? week[index].plan.items : []
             let fixedLoad = energy.activities.filter { $0.interval.end > day.start && $0.interval.start < day.end }
-            func forecast(_ items: [DayPlan.Item]) -> EnergyForecast {
-                EnergyModel.forecast(
-                    from: start,
-                    at: day.start,
-                    until: day.end,
-                    inputs: EnergyInputs(sleep: sleep, activities: fixedLoad + items.compactMap { Planner.activity(of: $0, in: tasks) }),
-                    calendar: calendar,
-                    configuration: configuration.energy
-                )
-            }
-            let withPlan = forecast(planned)
-            let busyMinutes = context.blocks.filter { $0.availability == .busy }.reduce(0) { $0 + $1.interval.duration } / 60
-            let atHour = { (hour: Int) in percent(withPlan.charge(at: calendar.date(byAdding: .hour, value: hour, to: day.start) ?? day.start)) }
+            let inputs = EnergyInputs(sleep: sleep, activities: fixedLoad + planned.compactMap { Planner.activity(of: $0, in: tasks) })
+            let withPlan = EnergyModel.forecast(from: start, at: day.start, until: day.end, inputs: inputs, calendar: calendar, configuration: configuration.energy)
+            let wake = sleep.map(\.interval.end).filter { $0 > day.start && $0 <= day.end }.max() ?? day.start
+            let ledger = EnergyModel.ledger(
+                over: DateInterval(start: wake, end: max(wake, bedtime)),
+                from: start,
+                at: day.start,
+                until: day.end,
+                inputs: inputs,
+                calendar: calendar,
+                configuration: configuration.energy
+            )
             lines.append("")
-            lines.append("\(day.start.formatted(weekday)): \(Int(busyMinutes)) min of meetings, bed \(bedtime.formatted(time)).")
-            lines.append("With its plan: 7:00 \(atHour(7)), 12:00 \(atHour(12)), 17:00 \(atHour(17)), bedtime \(percent(withPlan.charge(at: bedtime.addingTimeInterval(-60)))), lowest \(percent(withPlan.lowestCharge(in: DateInterval(start: from, end: max(from, bedtime))))).")
+            let text = PlanCheckText(
+                day: day,
+                wake: wake,
+                bedtime: bedtime,
+                ledger: ledger,
+                lastNight: nights.first { calendar.isDate($0.day, inSameDayAs: wake) },
+                previousBedtimeCharge: previousBedtimeCharge,
+                activityNames: Dictionary(planned.compactMap { item in Planner.activity(of: item, in: tasks).map { ($0, tasks.first { $0.id == item.taskID }?.name ?? "") } }) { first, _ in first },
+                floor: floor,
+                bedtimeMinimum: bedtimeMinimum,
+                peakHour: configuration.energy.safte.circadianPeakHour,
+                time: time,
+                weekday: weekday
+            )
+            lines += text.lines
+            previousBedtimeCharge = ledger.end
             let checks = Planner.check(
                 tasks: tasks,
                 completions: completions,
@@ -601,20 +615,7 @@ extension PlanCoordinator {
                 calendar: calendar,
                 configuration: configuration
             )
-            for (task, check) in checks {
-                let line: String
-                switch check {
-                case .planned(let date): line = "planned \(date.formatted(time))."
-                case .doneToday: line = "done today."
-                case .refusedToday: line = "refused today (Not today)."
-                case .notDue: line = "not due."
-                case .noBlock: line = "a step fits no block (place, window or weather)."
-                case .noRoom: line = "no room in the day's free time."
-                case .fits(let at, let lowest, let atBedtime): line = "would go \(at.formatted(time)); lowest \(percent(lowest)), bedtime \(percent(atBedtime)) → fits."
-                case .overBudget(let at, let lowest, let atBedtime): line = "would go \(at.formatted(time)); lowest \(percent(lowest)), bedtime \(percent(atBedtime)) → over budget."
-                }
-                lines.append("• \(task.name): \(line)")
-            }
+            lines += ["TASKS"] + checks.map { text.taskLine(task: $0.task, check: $0.check) }
             start = withPlan.end
         }
         return lines
