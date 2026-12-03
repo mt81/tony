@@ -42,6 +42,20 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "2757BD1B0D3F92F1DA6823C5"
+               BuildableName = "TonyLogTests.xctest"
+               BlueprintName = "TonyLogTests"
+               ReferencedContainer = "container:Tony.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "0FB1DFDBD6FA441BE3F08422"
                BuildableName = "TonyPresentationTests.xctest"
                BlueprintName = "TonyPresentationTests"
@@ -75,6 +89,17 @@
                BlueprintIdentifier = "B80CD593C4C1052D84BDBE26"
                BuildableName = "TonyStoreTests.xctest"
                BlueprintName = "TonyStoreTests"
+               ReferencedContainer = "container:Tony.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "2757BD1B0D3F92F1DA6823C5"
+               BuildableName = "TonyLogTests.xctest"
+               BlueprintName = "TonyLogTests"
                ReferencedContainer = "container:Tony.xcodeproj">
             </BuildableReference>
          </TestableReference>
