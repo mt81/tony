@@ -2,6 +2,7 @@
   "sourceLanguage" : "en",
   "strings" : {
     "%@ are good ones for today." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -18,6 +19,7 @@
       }
     },
     "%@ is a good one for today." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -50,6 +52,7 @@
       }
     },
     "%@ moves to %@ to save your energy." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -240,6 +243,7 @@
       }
     },
     "A %lld min nap before %@? Tony thinks it will feel easier after." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -256,6 +260,7 @@
       }
     },
     "A day off" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -272,6 +277,7 @@
       }
     },
     "A few more like it and you're back in rhythm." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -339,6 +345,7 @@
       }
     },
     "A lighter day" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -355,6 +362,7 @@
       }
     },
     "A short nap before %@ would save your energy." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -388,6 +396,7 @@
       }
     },
     "Add" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -404,6 +413,7 @@
       }
     },
     "Add %@ to today" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -437,6 +447,7 @@
       }
     },
     "Add a task" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -453,6 +464,7 @@
       }
     },
     "Add an existing task" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -469,6 +481,7 @@
       }
     },
     "Add to today" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -501,7 +514,25 @@
         }
       }
     },
+    "Allow Health access" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow Health access"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser l’accès à Santé"
+          }
+        }
+      }
+    },
     "Already done?" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -518,6 +549,7 @@
       }
     },
     "Already today" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -745,6 +777,7 @@
       }
     },
     "Calendar access is off. Turn it on in Settings and Tony will plan around your events." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -773,6 +806,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’accès au calendrier est désactivé. Active-le dans Réglages pour que Tony planifie autour de tes réunions."
+          }
+        }
+      }
+    },
+    "Can happen in" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can happen in"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Possible par ce temps"
           }
         }
       }
@@ -812,6 +862,7 @@
       }
     },
     "Clear" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -828,6 +879,7 @@
       }
     },
     "Close" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -844,6 +896,7 @@
       }
     },
     "Cloudy" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -877,6 +930,7 @@
       }
     },
     "Continue" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -995,6 +1049,7 @@
       }
     },
     "Day options" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1678,6 +1733,7 @@
       }
     },
     "Fair" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1745,6 +1801,7 @@
       }
     },
     "Fog" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1828,6 +1885,7 @@
       }
     },
     "Good job, today you already did %@." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1894,7 +1952,25 @@
         }
       }
     },
+    "Health access is off. Turn it on in Settings so Tony can read your sleep and workouts." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health access is off. Turn it on in Settings so Tony can read your sleep and workouts."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’accès à Santé est désactivé. Active-le dans Réglages pour que Tony lise ton sommeil et tes entraînements."
+          }
+        }
+      }
+    },
     "Hey, it’s time to %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2020,6 +2096,7 @@
       }
     },
     "Its turn today" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2036,6 +2113,7 @@
       }
     },
     "Keep today lighter" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2052,6 +2130,7 @@
       }
     },
     "Keep today lighter is on." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2305,6 +2384,7 @@
       }
     },
     "Move earlier" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2321,6 +2401,7 @@
       }
     },
     "Move later" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2354,6 +2435,7 @@
       }
     },
     "Nap" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2438,6 +2520,7 @@
       }
     },
     "No wait" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2466,6 +2549,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun jour de travail"
+          }
+        }
+      }
+    },
+    "none" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "none"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aucun"
           }
         }
       }
@@ -2505,6 +2605,7 @@
       }
     },
     "Not planned today" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2521,6 +2622,7 @@
       }
     },
     "Not that day" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2554,6 +2656,7 @@
       }
     },
     "Not yet" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2604,6 +2707,7 @@
       }
     },
     "Nothing planned" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2653,23 +2757,6 @@
         }
       }
     },
-    "OK" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OK"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OK"
-          }
-        }
-      }
-    },
     "Office days: %@" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2700,6 +2787,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bureau : %@"
+          }
+        }
+      }
+    },
+    "OK" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
           }
         }
       }
@@ -2738,6 +2842,7 @@
       }
     },
     "Open Settings" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2754,6 +2859,7 @@
       }
     },
     "Partly cloudy" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2786,7 +2892,25 @@
         }
       }
     },
+    "Plan around your energy" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan around your energy"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planifier autour de ton énergie"
+          }
+        }
+      }
+    },
     "Plan around your events" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2819,7 +2943,25 @@
         }
       }
     },
+    "Plan with your sleep" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan with your sleep"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planifier avec ton sommeil"
+          }
+        }
+      }
+    },
     "Rain" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2938,6 +3080,7 @@
       }
     },
     "Search" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2971,6 +3114,7 @@
       }
     },
     "Skip today" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2987,6 +3131,7 @@
       }
     },
     "Skip today is on." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3019,7 +3164,25 @@
         }
       }
     },
+    "Sleep and workouts" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep and workouts"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sommeil et entraînements"
+          }
+        }
+      }
+    },
     "Sleet" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3036,6 +3199,7 @@
       }
     },
     "Snow" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3220,6 +3384,7 @@
       }
     },
     "then wait" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3236,6 +3401,7 @@
       }
     },
     "Thunder" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3302,6 +3468,23 @@
         }
       }
     },
+    "Tony can plan around how you slept and how your days go. He reads sleep, workouts, heart rate at night and steps." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tony can plan around how you slept and how your days go. He reads sleep, workouts, heart rate at night and steps."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tony peut planifier selon ton sommeil et le rythme de tes journées. Il lit ton sommeil, tes entraînements, ton rythme cardiaque la nuit et tes pas."
+          }
+        }
+      }
+    },
     "Tony can remind you when it’s time for a task." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3337,6 +3520,7 @@
       }
     },
     "Tony doesn’t see your calendar yet, so he can’t plan around your meetings." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3404,6 +3588,7 @@
       }
     },
     "Tony plans it only on days with this weather. When there’s no forecast, any day works." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3436,7 +3621,42 @@
         }
       }
     },
+    "Tony reads how long you slept, your workouts, your heart rate at night and your steps. He keeps only daily totals, and nothing leaves your iPhone." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tony reads how long you slept, your workouts, your heart rate at night and your steps. He keeps only daily totals, and nothing leaves your iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tony lit combien de temps tu as dormi, tes entraînements, ton rythme cardiaque la nuit et tes pas. Il ne garde que des totaux par jour, et rien ne quitte ton iPhone."
+          }
+        }
+      }
+    },
+    "Tony reads the Health data you allowed. You can change it in Settings › Privacy & Security › Health." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tony reads the Health data you allowed. You can change it in Settings › Privacy & Security › Health."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tony lit les données Santé que tu as autorisées. Tu peux changer ça dans Réglages › Confidentialité et sécurité › Santé."
+          }
+        }
+      }
+    },
     "Tony reads when you’re busy, never what your events are about, and fits your tasks in the gaps. Nothing leaves your iPhone." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3520,6 +3740,7 @@
       }
     },
     "Undo" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3808,6 +4029,7 @@
       }
     },
     "You added %@ to today, at %@. Did you already do it?" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3877,6 +4099,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ta réponse n'a pas pu être enregistrée"
+          }
+        }
+      }
+    },
+    "Your energy" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your energy"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton énergie"
           }
         }
       }
@@ -3962,167 +4201,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ta semaine"
-          }
-        }
-      }
-    },
-    "none" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "none"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "aucun"
-          }
-        }
-      }
-    },
-    "Your energy" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your energy"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ton énergie"
-          }
-        }
-      }
-    },
-    "Tony can plan around how you slept and how your days go. He reads sleep, workouts, heart rate at night and steps." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tony can plan around how you slept and how your days go. He reads sleep, workouts, heart rate at night and steps."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tony peut planifier selon ton sommeil et le rythme de tes journées. Il lit ton sommeil, tes entraînements, ton rythme cardiaque la nuit et tes pas."
-          }
-        }
-      }
-    },
-    "Plan with your sleep" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plan with your sleep"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Planifier avec ton sommeil"
-          }
-        }
-      }
-    },
-    "Plan around your energy" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plan around your energy"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Planifier autour de ton énergie"
-          }
-        }
-      }
-    },
-    "Tony reads how long you slept, your workouts, your heart rate at night and your steps. He keeps only daily totals, and nothing leaves your iPhone." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tony reads how long you slept, your workouts, your heart rate at night and your steps. He keeps only daily totals, and nothing leaves your iPhone."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tony lit combien de temps tu as dormi, tes entraînements, ton rythme cardiaque la nuit et tes pas. Il ne garde que des totaux par jour, et rien ne quitte ton iPhone."
-          }
-        }
-      }
-    },
-    "Sleep and workouts" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sleep and workouts"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sommeil et entraînements"
-          }
-        }
-      }
-    },
-    "Allow Health access" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allow Health access"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Autoriser l’accès à Santé"
-          }
-        }
-      }
-    },
-    "Tony reads the Health data you allowed. You can change it in Settings › Privacy & Security › Health." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tony reads the Health data you allowed. You can change it in Settings › Privacy & Security › Health."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tony lit les données Santé que tu as autorisées. Tu peux changer ça dans Réglages › Confidentialité et sécurité › Santé."
-          }
-        }
-      }
-    },
-    "Health access is off. Turn it on in Settings so Tony can read your sleep and workouts." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Health access is off. Turn it on in Settings so Tony can read your sleep and workouts."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’accès à Santé est désactivé. Active-le dans Réglages pour que Tony lise ton sommeil et tes entraînements."
           }
         }
       }
