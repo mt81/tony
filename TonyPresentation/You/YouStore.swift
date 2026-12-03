@@ -57,13 +57,7 @@ public final class YouStore {
     }
 
     func changeDay(_ weekday: Locale.Weekday, to kind: YouState.DayKind) {
-        state.editor?.routine.homeDays.remove(weekday)
-        state.editor?.routine.officeDays.remove(weekday)
-        switch kind {
-        case .home: state.editor?.routine.homeDays.insert(weekday)
-        case .office: state.editor?.routine.officeDays.insert(weekday)
-        case .off: break
-        }
+        state.editor?.routine.setDayType(kind, for: weekday)
     }
 
     func changeTime(_ field: YouState.TimeField, to date: Date) {
@@ -97,12 +91,8 @@ public final class YouStore {
         )
         guard state.editor?.reading == .inProgress else { return }
         state.editor?.reading = routine == nil ? .notUnderstood : .filled
-        if var routine {
-            // The model reads neither the place nor lunch, so they stay as they were.
-            routine.place = editor.routine.place
-            routine.lunchStart = editor.routine.lunchStart
-            routine.lunchEnd = editor.routine.lunchEnd
-            state.editor?.routine = routine
+        if let routine {
+            state.editor?.routine = routine.keepingPlaceAndLunch(of: editor.routine)
         }
     }
 
@@ -111,7 +101,7 @@ public final class YouStore {
     }
 
     func save() async {
-        guard let editor = state.editor, editor.isValid else { return }
+        guard let editor = state.editor, editor.routine.isValid else { return }
         state.name = editor.trimmedName
         state.routine = editor.routine
         state.editor = nil

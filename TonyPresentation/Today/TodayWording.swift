@@ -73,7 +73,7 @@ struct TodayWording {
     /// The overdue tasks on today, suggested without guilt; when other tasks are overdue too, that a few more bring the rhythm back.
     var overdueSentences: [String] {
         let locale = context.locale
-        let overdue = planned?.overdueTasks(on: context.now, calendar: context.calendar) ?? ([], [])
+        let overdue = planned?.overdueTasks(on: context.now, calendar: context.calendar) ?? (planned: [], others: [])
         guard !overdue.planned.isEmpty else { return [] }
         let names = overdue.planned.map(\.name).formatted(.list(type: .and).locale(locale))
         var sentences = [

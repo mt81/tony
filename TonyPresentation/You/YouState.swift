@@ -6,11 +6,7 @@ import TonyCore
 @MainActor
 @Observable
 final class YouState {
-    enum DayKind: String, Sendable, CaseIterable {
-        case home
-        case office
-        case off
-    }
+    typealias DayKind = Routine.DayType
 
     /// What happened to the description of the week.
     enum Reading: Sendable, Equatable {
@@ -41,22 +37,6 @@ final class YouState {
             name.trimmingCharacters(in: .whitespacesAndNewlines)
         }
 
-        /// Work has to end after it starts, or the day has no work hours to plan around.
-        var hasValidWorkHours: Bool {
-            routine.workStart.minutesIntoDay < routine.workEnd.minutesIntoDay
-        }
-
-        var hasValidLunch: Bool {
-            routine.lunchStart.minutesIntoDay < routine.lunchEnd.minutesIntoDay
-        }
-
-        var isValid: Bool {
-            hasValidWorkHours && hasValidLunch
-        }
-
-        func kind(of weekday: Locale.Weekday) -> DayKind {
-            if routine.officeDays.contains(weekday) { .office } else if routine.homeDays.contains(weekday) { .home } else { .off }
-        }
     }
 
     var name = ""
@@ -67,10 +47,4 @@ final class YouState {
     var healthAccess: PermissionStatus?
     var editor: Editor?
     var hasFailed = false
-}
-
-extension DateComponents {
-    fileprivate var minutesIntoDay: Int {
-        (hour ?? 0) * 60 + (minute ?? 0)
-    }
 }

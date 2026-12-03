@@ -139,8 +139,8 @@ extension TaskEditor.State {
     }
 
     mutating func setTarget(_ target: Int) {
-        guard case .goal(let goal) = task.schedule else { return }
-        let goal = goal.settingTarget(target, allowedDayCount: task.requirements.allowedDayCount)
+        guard case .goal(let current) = task.schedule else { return }
+        let goal = current.settingTarget(target, allowedDayCount: task.requirements.allowedDayCount)
         task.schedule = .goal(goal)
         if goal.period == .week {
             weeklyTarget = goal.target
