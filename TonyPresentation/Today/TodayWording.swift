@@ -152,7 +152,7 @@ struct TodayWording {
     }
 
     func title(of step: Step, in task: TonyTask) -> String {
-        task.steps.count > 1 ? "\(task.name) · \(step.name)" : task.name
+        task.hasSeveralSteps ? "\(task.name) · \(step.name)" : task.name
     }
 
     func isNeglected(_ task: TonyTask) -> Bool {

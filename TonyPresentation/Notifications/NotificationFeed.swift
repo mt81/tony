@@ -69,7 +69,7 @@ public actor NotificationFeed {
             case let .step(taskID, stepID):
                 guard let task = tasks[taskID], let taskStep = task.steps.first(where: { $0.id == stepID }) else { return nil }
                 step = items.first { $0.stepID == stepID && $0.interval.start == notification.date }
-                let name = task.steps.count > 1 ? taskStep.name : task.name
+                let name = task.hasSeveralSteps ? taskStep.name : task.name
                 body = localized("Hey, it’s time to \(name)", locale)
             }
             return LocalNotification(id: notification.id, date: notification.date, body: body, step: step)

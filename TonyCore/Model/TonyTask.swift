@@ -42,6 +42,25 @@ extension TonyTask {
     public var cadence: Cadence? {
         if case .repeating(let cadence) = schedule { cadence } else { nil }
     }
+
+    public var hasSeveralSteps: Bool {
+        steps.count > 1
+    }
+
+    /// A task with a deadline cannot be refused for the day.
+    public var canBeRefused: Bool {
+        mustHappenBy == nil
+    }
+
+    /// Rest tasks are not listed or picked.
+    public var isListed: Bool {
+        kind != .rest
+    }
+
+    /// The place of the task in the list by rank, from 0.
+    public func position(among tasks: [TonyTask]) -> Int {
+        tasks.sorted { $0.rank < $1.rank }.firstIndex { $0.id == id } ?? 0
+    }
 }
 
 extension TonyTask {

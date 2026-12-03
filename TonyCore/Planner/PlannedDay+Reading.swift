@@ -25,12 +25,46 @@ extension DayPlan {
     /// How soon before an item starts that the moment to do it is now.
     static let nowLeadTime: TimeInterval = 15 * 60
 
-    /// The first item not over yet, when it starts within a quarter of an hour.
+    /// The first item not over yet.
+    public func nextItem(at now: Date) -> Item? {
+        items.first { $0.interval.end > now }
+    }
+
+    /// The next item, when it starts within a quarter of an hour.
     public func nowItem(at now: Date) -> Item? {
-        guard let item = items.first(where: { $0.interval.end > now }), item.interval.start <= now.addingTimeInterval(Self.nowLeadTime) else {
+        guard let item = nextItem(at: now), item.interval.start <= now.addingTimeInterval(Self.nowLeadTime) else {
             return nil
         }
         return item
+    }
+
+    /// Started before now and is not the one to do now.
+    public func hasPassed(_ item: Item, at now: Date) -> Bool {
+        item.interval.start < now && item.id != nowItem(at: now)?.id
+    }
+
+    /// A later step of a task waits while an earlier one is still planned.
+    public func isWaiting(_ item: Item, in task: TonyTask) -> Bool {
+        let stepIndex = task.steps.firstIndex { $0.id == item.stepID } ?? 0
+        return items.contains { other in
+            other.taskID == task.id && (task.steps.firstIndex { $0.id == other.stepID } ?? stepIndex) < stepIndex
+        }
+    }
+
+    /// When the last planned step of the task ends.
+    public func end(ofTask taskID: UUID) -> Date? {
+        items.filter { $0.taskID == taskID }.map(\.interval.end).max()
+    }
+
+    /// Where a task dragged among entries starts: right after the entry above its new place, or now at the top.
+    /// `ends` holds when each entry ends, nil for one nothing can follow.
+    public static func startOfMovedEntry(ends: [Date?], from source: Int, to destination: Int, now: Date) -> Date? {
+        guard ends.indices.contains(source), destination <= ends.count else { return nil }
+        let place = destination > source ? destination - 1 : destination
+        guard place > 0 else { return now }
+        var others = ends
+        others.remove(at: source)
+        return others[place - 1]
     }
 }
 
@@ -48,6 +82,11 @@ extension PlannedDay {
         return plan.items.compactMap { item in
             seen.insert(item.taskID).inserted ? tasks.first { $0.id == item.taskID } : nil
         }
+    }
+
+    /// The steps done on the day, as they were checked.
+    public func stepsDone(on day: Date, calendar: Calendar) -> [Completion] {
+        completions.filter { $0.outcome == .done && $0.stepID != nil && calendar.isDate($0.date, inSameDayAs: day) }
     }
 
     public var kind: DayKind {

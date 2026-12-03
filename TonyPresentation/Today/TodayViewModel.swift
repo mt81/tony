@@ -63,14 +63,9 @@ public struct TodayViewModel {
             guard
                 let source = move.source.first,
                 timeline.indices.contains(source),
-                move.destination <= timeline.count,
-                let step = timeline[source].step
+                let step = timeline[source].step,
+                let start = DayPlan.startOfMovedEntry(ends: timeline.map(\.startAfter), from: source, to: move.destination, now: context.now)
             else { return }
-            var others = timeline
-            others.remove(at: source)
-            let place = move.destination > source ? move.destination - 1 : move.destination
-            let start = place == 0 ? context.now : others[place - 1].startAfter
-            guard let start else { return }
             store.perform { await $0.move(step, to: start) }
         }
     }
@@ -161,7 +156,7 @@ public struct TodayViewModel {
 
     static func calendar(_ state: TodayState, context: PresentationContext, store: TodayStore) -> QuestionDataModel? {
         guard let access = state.calendarAccess, access != .granted else { return nil }
-        guard isAsking(dismissed: state.calendarQuestionDismissed, context: context) else { return nil }
+        guard !isHidden(dismissedAt: state.calendarQuestionDismissed, context: context) else { return nil }
         let locale = context.locale
         return question(
             text: localized("Tony doesn’t see your calendar yet, so he can’t plan around your meetings.", locale),
@@ -178,7 +173,7 @@ public struct TodayViewModel {
 
     static func notifications(_ state: TodayState, context: PresentationContext, store: TodayStore) -> QuestionDataModel? {
         guard let access = state.notificationsAccess, access != .granted else { return nil }
-        guard isAsking(dismissed: state.notificationsQuestionDismissed, context: context) else { return nil }
+        guard !isHidden(dismissedAt: state.notificationsQuestionDismissed, context: context) else { return nil }
         let locale = context.locale
         return question(
             text: localized("Tony can remind you when it’s time for a task.", locale),
@@ -193,10 +188,8 @@ public struct TodayViewModel {
         )
     }
 
-    /// A question stays hidden for the rest of the day it was dismissed.
-    private static func isAsking(dismissed: Date?, context: PresentationContext) -> Bool {
-        guard let dismissed else { return true }
-        return !context.calendar.isDate(dismissed, inSameDayAs: context.now)
+    private static func isHidden(dismissedAt dismissed: Date?, context: PresentationContext) -> Bool {
+        Preference.isQuestionHidden(dismissedAt: dismissed, now: context.now, calendar: context.calendar)
     }
 
     private static func question(
@@ -243,7 +236,7 @@ public struct TodayViewModel {
         let wording = wording(state, context: context)
         guard let planned = state.planned, wording.unchecked.isEmpty else { return [] }
         let items = planned.plan.items
-        let firstItemID = items.first { $0.interval.end > context.now }?.id
+        let firstItemID = planned.plan.nextItem(at: context.now)?.id
         let nowItemID = wording.nowItem?.id
         // Tasks whose time has passed wait, without a time, just before now.
         let waiting = min(context.now, wording.nowItem?.interval.start ?? context.now)
@@ -252,10 +245,7 @@ public struct TodayViewModel {
         var entries: [(start: Date, order: Int, entry: TimelineEntry)] = []
 
         // Steps done today, where they were checked.
-        let doneToday = planned.completions.filter {
-            $0.outcome == .done && $0.stepID != nil && context.calendar.isDate($0.date, inSameDayAs: context.now)
-        }
-        for completion in doneToday {
+        for completion in planned.stepsDone(on: context.now, calendar: context.calendar) {
             guard
                 let task = planned.tasks.first(where: { $0.id == completion.taskID }),
                 let step = task.steps.first(where: { $0.id == completion.stepID })
@@ -328,7 +318,7 @@ public struct TodayViewModel {
                         action: Action(id: "postpone", parameters: item) { item, _ in Task { await store.postpone(item) } }
                     )
                 )
-                if task.mustHappenBy == nil {
+                if task.canBeRefused {
                     actions.append(
                         ButtonDataModel(
                             title: localized("Not today", locale),
@@ -338,16 +328,12 @@ public struct TodayViewModel {
                     )
                 }
             }
-            let hasPassed = item.interval.start < context.now && item.id != nowItemID
+            let hasPassed = planned.plan.hasPassed(item, at: context.now)
             var time = item.interval.start.formatted(context.timeStyle)
             if store.flags.showsCharge, let charge = item.charge {
                 time += " · " + percent(charge, locale: locale)
             }
-            // A later step of a task waits while an earlier one is still planned today.
-            let stepIndex = task.steps.firstIndex { $0.id == step.id } ?? 0
-            let isWaiting = items.contains { other in
-                other.taskID == task.id && (task.steps.firstIndex { $0.id == other.stepID } ?? stepIndex) < stepIndex
-            }
+            let isWaiting = planned.plan.isWaiting(item, in: task)
             let mood: AgendaItemDataModel.TaskItem.State =
                 if item.id == nowItemID { .now } else if isWaiting { .waiting } else if wording.isNeglected(task) { .neglected } else { .planned }
             let taskItem = AgendaItemDataModel.TaskItem(
@@ -424,12 +410,12 @@ public struct TodayViewModel {
             var seen: Set<UUID> = []
             for item in day.plan.items where seen.insert(item.taskID).inserted {
                 guard let task = planned.tasks.first(where: { $0.id == item.taskID }) else { continue }
-                let end = day.plan.items.filter { $0.taskID == task.id }.map(\.interval.end).max() ?? item.interval.end
+                let end = day.plan.end(ofTask: task.id) ?? item.interval.end
                 let row = AgendaItemDataModel.TaskItem(
                     title: task.name,
                     time: item.interval.start.formatted(context.timeStyle),
                     colour: colour(of: task, among: planned.tasks),
-                    actions: isEditable && task.mustHappenBy == nil
+                    actions: isEditable && task.canBeRefused
                         ? [
                             ButtonDataModel(
                                 title: localized("Not that day", locale),
@@ -477,8 +463,7 @@ public struct TodayViewModel {
     /// A task keeps an area colour by its place in the list.
     private static func colour(of task: TonyTask, among tasks: [TonyTask]) -> AreaColour {
         let colours = AreaColour.allCases
-        let index = tasks.sorted { $0.rank < $1.rank }.firstIndex { $0.id == task.id } ?? 0
-        return colours[index % colours.count]
+        return colours[task.position(among: tasks) % colours.count]
     }
 
     /// When an event starts and ends: 10:00 – 10:15.
@@ -605,7 +590,7 @@ public struct TodayViewModel {
         let todayItems = planned?.plan.items ?? []
         let laterDays = planned?.week.days.dropFirst() ?? []
         let tasks = (planned?.tasks ?? [])
-            .filter { $0.kind != .rest }
+            .filter(\.isListed)
             .filter { search.isEmpty || $0.name.range(of: search, options: [.caseInsensitive, .diacriticInsensitive], locale: locale) != nil }
             .sorted { $0.rank < $1.rank }
 

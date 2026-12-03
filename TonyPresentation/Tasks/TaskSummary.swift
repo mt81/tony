@@ -9,7 +9,7 @@ struct TaskSummary: Equatable {
 
     init(task: TonyTask, completions: [Completion], context: PresentationContext) {
         let locale = context.locale
-        let stepNames = task.steps.count > 1 ? task.steps.map { $0.name.lowercased(with: locale) } : []
+        let stepNames = task.hasSeveralSteps ? task.steps.map { $0.name.lowercased(with: locale) } : []
         let steps = stepNames.isEmpty ? [] : [stepNames.formatted(.list(type: .and, width: .narrow).locale(locale))]
         subtitle = ([Self.cadenceText(for: task, context: context)] + steps).joined(separator: " · ")
 
