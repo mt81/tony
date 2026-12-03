@@ -129,7 +129,7 @@ public final class TodayStore {
     }
 
     /// Opens the task form on the composer.
-    public func startAdding(id: UUID, stepID: UUID, now: Date) {
+    func startAdding(id: UUID, stepID: UUID, now: Date) {
         state.editor = .newTask(id: id, stepID: stepID, now: now)
     }
 

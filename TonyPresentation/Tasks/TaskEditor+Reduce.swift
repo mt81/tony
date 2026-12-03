@@ -3,7 +3,7 @@ import TonyCore
 
 /// What each kind of action does to the form.
 extension TaskEditor {
-    public static func reduce(_ state: inout State, _ action: Action) -> [Effect] {
+    static func reduce(_ state: inout State, _ action: Action) -> [Effect] {
         switch action {
         case .sentenceChanged, .sentenceSent, .sentenceRead, .nameChanged, .iconChanged:
             reduceSentence(&state, action)

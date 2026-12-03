@@ -4,7 +4,7 @@ import TonyCore
 extension TaskEditor {
     public struct State: Sendable, Equatable {
         public var task: TonyTask
-        public var isNew: Bool
+        var isNew: Bool
         public var stage: Stage
         /// The sentence typed in the composer.
         public var sentence: String
@@ -12,23 +12,23 @@ extension TaskEditor {
         /// What an interval counts from, kept while the user tries other choices.
         public var countedFrom: Cadence.Anchor
         /// The schedule of the type that is not showing, kept while the user tries the other.
-        public var otherSchedule: Schedule
+        var otherSchedule: Schedule
         /// The weekly target, kept while the goal is daily.
-        public var weeklyTarget: Int
+        var weeklyTarget: Int
         /// Custom was picked, so its choices show even when they match a preset.
-        public var isCustom: Bool
+        var isCustom: Bool
         public var hasDeadline: Bool
         public var deadline: Date
         /// The weather switch is on, so its conditions show, even while none is picked.
-        public var picksWeather: Bool
-        public var isMoreExpanded: Bool
+        var picksWeather: Bool
+        var isMoreExpanded: Bool
         /// The steps the task started with, which the catalogue may replace while they are untouched.
-        public var initialSteps: [Step]
-        public var suggestedSteps: [Step]?
+        var initialSteps: [Step]
+        var suggestedSteps: [Step]?
         /// The effort the sentence made clear, and the catalogue's, which fills in the rest while the user has not set it.
-        public var readEffort: EffortReading
-        public var catalogueEffort: Effort?
-        public var effortIsTouched: Bool
+        var readEffort: EffortReading
+        var catalogueEffort: Effort?
+        var effortIsTouched: Bool
 
         /// An existing task opens on the form.
         public init(task: TonyTask, isNew: Bool, today: Date) {
@@ -61,11 +61,11 @@ extension TaskEditor {
             State(task: .newTask(id: id, stepID: stepID, now: now), isNew: true, today: now)
         }
 
-        public var trimmedName: String {
+        var trimmedName: String {
             task.name.trimmingCharacters(in: .whitespacesAndNewlines)
         }
 
-        public var trimmedSentence: String {
+        var trimmedSentence: String {
             sentence.trimmingCharacters(in: .whitespacesAndNewlines)
         }
 
@@ -78,16 +78,16 @@ extension TaskEditor {
             if case .goal(let goal) = task.schedule { goal } else { nil }
         }
 
-        public var isValid: Bool {
+        var isValid: Bool {
             stage == .reviewing && !trimmedName.isEmpty
         }
 
-        public var stepsAreUntouched: Bool {
+        var stepsAreUntouched: Bool {
             task.steps == initialSteps || task.steps == suggestedSteps
         }
 
         /// Tony filled in the effort of a new task, from the sentence or the catalogue.
-        public var effortWasRead: Bool {
+        var effortWasRead: Bool {
             isNew && (!readEffort.isEmpty || catalogueEffort != nil)
         }
 
