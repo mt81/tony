@@ -1,45 +1,51 @@
 import Foundation
+import Synchronization
 
-// Stubs so the tests compile; the implementation replaces them.
+public final class Subscription: Sendable {
+    private let unsubscribe: @Sendable () -> Void
 
-public struct Subject: RawRepresentable, Hashable, Sendable, Codable {
-    public var rawValue: String
-    public init(rawValue: String) { self.rawValue = rawValue }
+    fileprivate init(unsubscribe: @escaping @Sendable () -> Void) {
+        self.unsubscribe = unsubscribe
+    }
+
+    deinit {
+        unsubscribe()
+    }
 }
-
-public enum Level: String, Sendable, Codable { case debug, info, error }
-
-public struct Entry: Sendable, Codable, Equatable {
-    public var date: Date
-    public var level: Level
-    public var subjects: Set<Subject>
-    public var message: String
-}
-
-public protocol LogDestination: Sendable {
-    var levels: Set<Level> { get }
-    func receive(_ entry: Entry)
-}
-
-public final class Subscription: Sendable {}
 
 public final class Logger: Sendable {
     public static let shared = Logger()
-    public init() {}
-    public func log(_ level: Level, _ subjects: Set<Subject>, _ message: @autoclosure () -> String) {}
-    public func subscribe(_ destination: any LogDestination, to subjects: Set<Subject>) -> Subscription { Subscription() }
-}
 
-public final class RecordingDestination: LogDestination {
-    public let levels: Set<Level>
-    public init(levels: Set<Level>, capacity: Int) { self.levels = levels }
-    public var entries: [Entry] { [] }
-    public func receive(_ entry: Entry) {}
-}
+    private struct Registration {
+        let destination: any LogDestination
+        let subjects: Set<Subject>
+    }
 
-public final class FileDestination: LogDestination {
-    public let levels: Set<Level>
-    public init(url: URL, levels: Set<Level>, capacity: Int) { self.levels = levels }
-    public func entries() -> [Entry] { [] }
-    public func receive(_ entry: Entry) {}
+    private let now: @Sendable () -> Date
+    private let registrations = Mutex<[UUID: Registration]>([:])
+
+    public init(now: @escaping @Sendable () -> Date = Date.init) {
+        self.now = now
+    }
+
+    public func log(_ level: Level, _ subjects: Set<Subject>, _ message: @autoclosure () -> String) {
+        registrations.withLock { registrations in
+            let receivers = registrations.values.filter {
+                $0.destination.levels.contains(level) && !$0.subjects.isDisjoint(with: subjects)
+            }
+            guard !receivers.isEmpty else { return }
+            let entry = Entry(date: now(), level: level, subjects: subjects, message: message())
+            for receiver in receivers {
+                receiver.destination.receive(entry)
+            }
+        }
+    }
+
+    public func subscribe(_ destination: any LogDestination, to subjects: Set<Subject>) -> Subscription {
+        let identifier = UUID()
+        registrations.withLock { $0[identifier] = Registration(destination: destination, subjects: subjects) }
+        return Subscription { [weak self] in
+            self?.registrations.withLock { $0[identifier] = nil }
+        }
+    }
 }
