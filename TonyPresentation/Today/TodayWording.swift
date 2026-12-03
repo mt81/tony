@@ -177,12 +177,11 @@ struct TodayWording {
     }
 
     func isNeglected(_ task: TonyTask) -> Bool {
-        task.neglect(completions: planned?.completions ?? [], on: context.now, calendar: context.calendar) > 0
+        task.isNeglected(completions: planned?.completions ?? [], on: context.now, calendar: context.calendar)
     }
 
-    /// Done before and past its due day. A task never done is not overdue, even when it is neglected.
     func isOverdue(_ task: TonyTask) -> Bool {
-        isNeglected(task) && (planned?.completions ?? []).contains { $0.taskID == task.id && $0.stepID == nil && $0.outcome == .done }
+        task.isOverdue(completions: planned?.completions ?? [], on: context.now, calendar: context.calendar)
     }
 
     /// The caption of an overdue task's line: it is suggested because its turn has come.
