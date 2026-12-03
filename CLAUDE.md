@@ -51,7 +51,7 @@ This file is how to work on Tony. General rules for design, code, tests, agents 
 
 - `main` is the only long-lived branch. Never commit or push to it; everything goes through a PR.
 - One chunk, one PR, closing its issue (`Closes #3`). Branch from an up-to-date `main`: `c03-cadence-and-neglect` for a chunk, plain kebab-case otherwise.
-- Each session works in its own worktree: `git worktree add worktrees/<branch> -b <branch> origin/main`. The next branch reuses it (`git switch -c <branch> origin/main`), so its build cache stays warm. Parallel test runs use different simulators (`SIMULATOR=`). Remove the worktree when the session's work is merged.
+- Work in the main checkout, never in a worktree, so Matteo sees the branch in his editor.
 - Catch up by rebasing onto `main`. Force-push only your own branch, `--force-with-lease`.
 - Merge with `gh pr merge --squash`, one brief subject, no body. Delete the branch after.
 - Small commits, imperative subject. Commit only source and the Xcode project, never build output or user files.
