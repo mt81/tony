@@ -39,7 +39,7 @@ public struct Workout: Codable, Sendable, Hashable {
 extension Night {
     /// The night that ends on the day of `day`: the longest stretch of asleep samples, those less than the sleep gap apart joined;
     /// without asleep samples, the same from the time in bed. Nil when Health has neither.
-    public static func ending(on day: Date, from samples: HealthSamples, calendar: Calendar, configuration: EnergyConfiguration) -> Night? {
+    static func ending(on day: Date, from samples: HealthSamples, calendar: Calendar, configuration: EnergyConfiguration) -> Night? {
         let start = calendar.startOfDay(for: day)
         guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return nil }
         let gap = configuration.sleepGapMinutes * 60
@@ -72,7 +72,7 @@ extension Night {
     }
 
     /// The night for the energy model, its awakenings spread evenly over it.
-    public var sleepPeriod: SleepPeriod {
+    var sleepPeriod: SleepPeriod {
         let step = interval.duration / Double(awakenings + 1)
         return SleepPeriod(interval: interval, awakenings: (0..<awakenings).map { interval.start.addingTimeInterval(step * Double($0 + 1)) })
     }

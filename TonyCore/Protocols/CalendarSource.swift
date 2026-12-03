@@ -60,7 +60,7 @@ extension Sequence<CalendarEvent> {
     }
 
     /// The busy events, cut to the interval, in start order.
-    public func busyEvents(in interval: DateInterval) -> [CalendarEvent] {
+    func busyEvents(in interval: DateInterval) -> [CalendarEvent] {
         filter(\.isBusy)
             .compactMap { event in
                 event.interval.intersection(with: interval).flatMap { cut in

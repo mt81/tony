@@ -2,21 +2,21 @@ import Foundation
 import MemberwiseInit
 
 /// The sleep reservoir at one moment (SAFTE, Hursh et al. 2004). One unit is one minute of effective sleep.
-@MemberwiseInit(.public)
+@MemberwiseInit
 public struct EnergyState: Codable, Sendable, Hashable {
-    public var reservoir: Double
+    var reservoir: Double
     /// The most the reservoir holds now; lasting sleep debt lowers it.
     public var capacity: Double
-    public var isAsleep: Bool = false
+    var isAsleep: Bool = false
     /// Minutes since waking up; grogginess fades with them.
-    public var minutesAwake: Int = 10_000
+    var minutesAwake: Int = 10_000
     /// How intense sleep was when it ended: deeper sleep leaves longer grogginess.
-    public var wakeIntensity: Double = 0
+    var wakeIntensity: Double = 0
     /// Minutes the refill still pauses after an awakening.
-    public var pauseMinutes: Int = 0
+    var pauseMinutes: Int = 0
 
     /// A full reservoir, long awake.
-    public static func rested(_ configuration: EnergyConfiguration) -> EnergyState {
+    static func rested(_ configuration: EnergyConfiguration) -> EnergyState {
         EnergyState(reservoir: configuration.safte.capacityMinutes, capacity: configuration.safte.capacityMinutes)
     }
 }
@@ -40,7 +40,7 @@ public struct EnergyForecast: Sendable, Hashable {
     }
 
     /// The lowest charge while awake inside the interval; nil when no awake minute is in it.
-    public func lowestCharge(in interval: DateInterval) -> Double? {
+    func lowestCharge(in interval: DateInterval) -> Double? {
         let first = max(Int((interval.start.timeIntervalSince(start) / 60).rounded()), 0)
         let last = min(Int((interval.end.timeIntervalSince(start) / 60).rounded()), charges.count)
         guard first < last else { return nil }

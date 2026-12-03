@@ -4,21 +4,21 @@ import MemberwiseInit
 /// Stands in for the catalogue service until it exists: answers from a fixed table, in the shape the service will use.
 @MemberwiseInit(.public)
 public struct TableTaskCatalog: TaskCatalog {
-    @MemberwiseInit(.public)
+    @MemberwiseInit
     public struct Entry: Codable, Sendable, Hashable {
         /// Words that identify the task, by language code. A keyword matches at the start of a word of the task's name.
-        public var keywords: [String: [String]]
+        var keywords: [String: [String]]
         public var steps: [StepEntry]
         public var effort: Effort? = nil
     }
 
-    @MemberwiseInit(.public)
+    @MemberwiseInit
     public struct StepEntry: Codable, Sendable, Hashable {
         /// The step's name, by language code.
         public var name: [String: String]
         public var minutes: Int
         /// The wait before the next step.
-        public var gapMinutes: Int = 0
+        var gapMinutes: Int = 0
         /// Nil when the step is as hard as its task.
         public var effort: Effort? = nil
     }

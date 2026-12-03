@@ -4,7 +4,7 @@ import Foundation
 extension Planner {
     /// Puts the step where the user put it, or at the first free minute after that is not past, on a meeting or on a step of
     /// another task. Its windows are not checked. The later steps of its task shift by as much, keeping their order and gaps.
-    public static func move(
+    static func move(
         _ item: DayPlan.Item,
         to start: Date,
         in plan: DayPlan,
@@ -35,7 +35,7 @@ extension Planner {
 
     /// The start of the nearest free slot, as long as the step, that ends by the time the step starts; nil when there is none
     /// between now and the step.
-    public static func earlierSlot(for item: DayPlan.Item, in plan: DayPlan, context: DayContext, now: Date) -> Date? {
+    static func earlierSlot(for item: DayPlan.Item, in plan: DayPlan, context: DayContext, now: Date) -> Date? {
         let blocked = blockedIntervals(for: item, in: plan, context: context)
         let duration = item.interval.duration
         let starts = ([item.interval.start] + blocked.map(\.start)).map { $0.addingTimeInterval(-duration) }
@@ -48,7 +48,7 @@ extension Planner {
     }
 
     /// The start of the nearest free slot, as long as the step, that starts once the step ends; nil when there is none before the day ends.
-    public static func laterSlot(for item: DayPlan.Item, in plan: DayPlan, context: DayContext, now: Date) -> Date? {
+    static func laterSlot(for item: DayPlan.Item, in plan: DayPlan, context: DayContext, now: Date) -> Date? {
         let blocked = blockedIntervals(for: item, in: plan, context: context)
         let duration = item.interval.duration
         let starts = [item.interval.end] + blocked.map(\.end)

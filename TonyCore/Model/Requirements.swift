@@ -14,7 +14,7 @@ public struct Requirements: Codable, Sendable, Hashable {
 
 extension Requirements {
     public static let workweek: Set<Locale.Weekday> = [.monday, .tuesday, .wednesday, .thursday, .friday]
-    public static let allWeekdays: Set<Locale.Weekday> = workweek.union([.saturday, .sunday])
+    static let allWeekdays: Set<Locale.Weekday> = workweek.union([.saturday, .sunday])
 
     /// The days it allows, seven when it has no limit.
     public var allowedDayCount: Int {

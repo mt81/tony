@@ -6,18 +6,18 @@ import MemberwiseInit
 @MemberwiseInit(.public)
 public struct SavedPlan: Codable, Sendable, Hashable {
     /// What the user did to a later day.
-    @MemberwiseInit(.public)
+    @MemberwiseInit
     public struct LaterDay: Codable, Sendable, Hashable {
         /// The start of the day it is about.
         public var day: Date
         /// When the user last changed it: a task done since leaves its pins.
-        public var changedAt: Date
+        var changedAt: Date
         /// The steps the user put on this day, where they put them.
         public var pinned: [DayPlan.Item] = []
         /// Not that day: these go to their next good day.
         public var refused: [UUID] = []
         /// Tasks the user moved from this day to another.
-        public var movedOff: [UUID] = []
+        var movedOff: [UUID] = []
     }
 
     /// The start of the day it is about.

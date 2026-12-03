@@ -2,7 +2,7 @@ import Foundation
 import MemberwiseInit
 
 /// Everything a plan is made from.
-@MemberwiseInit(.public)
+@MemberwiseInit
 public struct PlanInput: Sendable {
     public var tasks: [TonyTask]
     public var completions: [Completion]
@@ -24,7 +24,7 @@ extension Planner {
     /// afresh around what the user did to them: tasks by score while the charge stays within the budget; a task that does
     /// not fit slides to the next day that keeps it and goes first there. A task with a deadline is never dropped.
     /// Returns the week, and today's steps where they stand, to keep.
-    public static func plan(_ input: PlanInput) -> (week: WeekPlan, pinned: [DayPlan.Item]) {
+    static func plan(_ input: PlanInput) -> (week: WeekPlan, pinned: [DayPlan.Item]) {
         var state = WeekState(completions: input.completions, start: input.energy.morning)
         var days: [WeekPlan.Day] = []
         var pinned: [DayPlan.Item] = []
@@ -39,7 +39,7 @@ extension Planner {
     }
 
     /// The week planned afresh.
-    public static func planWeek(
+    static func planWeek(
         tasks: [TonyTask],
         completions: [Completion],
         days: [DayContext],
@@ -52,7 +52,7 @@ extension Planner {
     }
 
     /// One day planned on its own, as the first day of a week of one.
-    public static func plan(
+    static func plan(
         tasks: [TonyTask],
         completions: [Completion],
         context: DayContext,

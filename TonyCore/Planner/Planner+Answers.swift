@@ -3,7 +3,7 @@ import Foundation
 /// What to record when the user answers: an item of today's plan, or yesterday's list.
 extension Planner {
     /// The completions to record when the user answers an item. Plan again with them to get the new day.
-    public static func completions(for action: PlanAction, on item: DayPlan.Item, of task: TonyTask, at now: Date) -> [Completion] {
+    static func completions(for action: PlanAction, on item: DayPlan.Item, of task: TonyTask, at now: Date) -> [Completion] {
         switch action {
         case .done:
             let stepDone = Completion(id: UUID(), taskID: task.id, stepID: item.stepID, date: now, outcome: .done)
@@ -17,7 +17,7 @@ extension Planner {
     }
 
     /// Yesterday's planned tasks that were neither done nor refused, in the order of the plan.
-    public static func unchecked(in saved: SavedPlan?, yesterday: Date, tasks: [TonyTask], completions: [Completion], calendar: Calendar) -> [TonyTask] {
+    static func unchecked(in saved: SavedPlan?, yesterday: Date, tasks: [TonyTask], completions: [Completion], calendar: Calendar) -> [TonyTask] {
         guard let saved, calendar.isDate(saved.day, inSameDayAs: yesterday) else { return [] }
         let plan = DayPlan(items: saved.pinned)
         let answered = Set(
@@ -34,7 +34,7 @@ extension Planner {
 
     /// What to record for the tasks the user ticked in yesterday's list: each planned step done when it was planned to end,
     /// and the task done with its last one.
-    public static func completions(forTicked taskIDs: Set<UUID>, in saved: SavedPlan, completions: [Completion]) -> [Completion] {
+    static func completions(forTicked taskIDs: Set<UUID>, in saved: SavedPlan, completions: [Completion]) -> [Completion] {
         let plan = DayPlan(items: saved.pinned)
         let doneStepIDs = Set(completions.filter { $0.outcome == .done }.compactMap(\.stepID))
         return taskIDs.sorted { $0.uuidString < $1.uuidString }.flatMap { taskID -> [Completion] in

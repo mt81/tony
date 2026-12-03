@@ -3,11 +3,11 @@ import Yams
 
 /// Every tunable value of the planner, read from `PlannerConfiguration.yaml` so it can be changed without touching code.
 public struct PlannerConfiguration: Codable, Sendable, Hashable {
-    public var rankWeight: Double
-    public var neglectWeight: Double
-    public var goalPressureWeight: Double
+    var rankWeight: Double
+    var neglectWeight: Double
+    var goalPressureWeight: Double
     /// Neglect grows exponentially, so it is capped before it is weighed.
-    public var maximumNeglect: Double
+    var maximumNeglect: Double
 
     public var energy: EnergyConfiguration
 
