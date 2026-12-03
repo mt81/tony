@@ -67,7 +67,7 @@ Never push red.
 
 ## Code
 
-- Layers are targets: Core, Store, Presentation, UI models, UI components, screens, app. `make check-imports` enforces them.
+- Layers are targets: Core, Store, Adapters (system services), Presentation, UI models, UI components, screens, Debug (developer screens), Log, app. `make check-imports` and member import visibility enforce them: a module uses only what it imports.
 - `guard` with early returns. `@unchecked Sendable`, `nonisolated(unsafe)` or `@preconcurrency` only with a one-line reason.
 - No force unwraps, `try!` or `fatalError` in shipping code. Tests may `#require`.
 - Debug-only code is `#if DEBUG`. No `///` that restates a name or signature.
@@ -84,7 +84,7 @@ Never push red.
 
 - No hardcoded user-facing text: String Catalog, English and French together. A missing string is a bug.
 - Model prompts: one English text file per prompt, beside the others, answering in the passed locale's language. Parsing and prompts checked in both languages.
-- Debug-only text is English, not translated.
+- Developer screens' text is English, not translated. They ship: a Debug tab in Debug builds, a shake in Release.
 - No hardcoded colours, fonts, sizes or radii: tokens and components from Figma.
 - Shell scripts and Makefile: named variables, one action per line.
 - Flag misleading text instead of inventing fixes.
