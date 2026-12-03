@@ -1,4 +1,5 @@
 import Foundation
+import TonyLog
 
 /// A day as it was planned, with everything a screen needs to show it.
 public struct PlannedDay: Sendable, Hashable {
@@ -312,6 +313,7 @@ public actor PlanCoordinator {
             let completions = try? await repository.completions(),
             let yesterday = calendar.date(byAdding: .day, value: -1, to: today)
         else {
+            Logger.shared.log(.error, [.plan], "plan not made: the tasks cannot be read")
             return
         }
         let routine = (try? await repository.routine()) ?? .standard
@@ -442,6 +444,7 @@ public actor PlanCoordinator {
             minimumBedtimeCharge: configuration.energy.minimumBedtimeChargePercent
         )
         current = planned
+        logPlan(planned, nights: nights, calendar: calendar)
         for subscriber in subscribers.values {
             subscriber.yield(planned)
         }

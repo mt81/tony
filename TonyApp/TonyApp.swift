@@ -4,6 +4,7 @@ import UIKit
 import UserNotifications
 import WidgetKit
 import TonyCore
+import TonyLog
 import TonyUIKit
 import TonyPresentation
 import TonyStore
@@ -41,6 +42,7 @@ struct AppStores {
     let permissions: PermissionStore
     let today: TodayStore
     let notifications: NotificationFeed
+    let logging: [Subscription]
     private let healthSource: HealthKitSource
     private let notificationPresenter: NotificationPresenter
     let tasks: Store<TasksFeature>
@@ -50,6 +52,7 @@ struct AppStores {
     #endif
 
     init?() {
+        logging = AppLogging.start()
         let now = Self.clock()
         guard let repository = try? Self.repository(now: now()) else { return nil }
         // Stands in for the catalogue service (D14) until it exists.
@@ -137,8 +140,10 @@ struct AppStores {
         await notifications.reschedule()
         // Retries what failed to register.
         observeHealth()
+        let duration = (ContinuousClock.now - clock) / .seconds(1)
+        Logger.shared.log(.info, [.refresh], "refresh \(trigger.rawValue) took \(duration.formatted(.number.precision(.fractionLength(1)))) s")
         #if DEBUG
-        RefreshLogFile.record(trigger: trigger, started: started, duration: (ContinuousClock.now - clock) / .seconds(1))
+        RefreshLogFile.record(trigger: trigger, started: started, duration: duration)
         #endif
     }
 

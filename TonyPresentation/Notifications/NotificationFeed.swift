@@ -1,5 +1,6 @@
 import Foundation
 import TonyCore
+import TonyLog
 
 /// Hands the notification scheduler the worded notifications of each new plan. The one owner of the scheduler, so plans reach it one at a time.
 public actor NotificationFeed {
@@ -43,9 +44,17 @@ public actor NotificationFeed {
     }
 
     private func replace(with planned: PlannedDay) async {
-        if let scheduledPlanAt, planned.plannedAt < scheduledPlanAt { return }
+        if let scheduledPlanAt, planned.plannedAt < scheduledPlanAt {
+            Logger.shared.log(.debug, [.notifications], "plan skipped: older than the one scheduled")
+            return
+        }
         scheduledPlanAt = planned.plannedAt
-        await scheduler.replace(with: Self.notifications(for: planned, calendar: calendar, locale: locale))
+        let notifications = Self.notifications(for: planned, calendar: calendar, locale: locale)
+        for notification in notifications {
+            Logger.shared.log(.debug, [.notifications], "scheduled \(notification.id) at \(notification.date.formatted(.iso8601)): \(notification.body)")
+        }
+        Logger.shared.log(.info, [.notifications], "scheduling \(notifications.count) notifications")
+        await scheduler.replace(with: notifications)
     }
 
     static func notifications(for planned: PlannedDay, calendar: Calendar, locale: Locale) -> [LocalNotification] {

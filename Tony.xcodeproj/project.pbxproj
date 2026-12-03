@@ -386,6 +386,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				17C74DC10CDB15D3B4A77188 /* TonyLog.framework in Frameworks */,
 				A1B2C3D4E5F6071829304A73 /* MemberwiseInit in Frameworks */,
 				843158E1973F0EEF8E306D58 /* TonyCore.framework in Frameworks */,
 				41570366FB3A25A0D87F0DA9 /* TonyUIModels.framework in Frameworks */,
@@ -404,6 +405,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E268B54F96EBEC2650149B79 /* TonyLog.framework in Frameworks */,
 				A1B2C3D4E5F6071829304A71 /* MemberwiseInit in Frameworks */,
 				A1B2C3D4E5F6071829304A81 /* Yams in Frameworks */,
 			);
@@ -462,6 +464,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F0227E7666B2A274FAE19179 /* TonyLog.framework in Frameworks */,
 				43ABD19EB549AF8360328268 /* TonyCore.framework in Frameworks */,
 				1393EABD46EE25566826B396 /* TonyStore.framework in Frameworks */,
 			);
@@ -634,6 +637,7 @@
 			buildRules = (
 			);
 			dependencies = (
+				5384B752D71B9E58202BEFA5 /* PBXTargetDependency */,
 				D87E0CA9941A2E2C1436ECAF /* PBXTargetDependency */,
 				054720EF82403655D7133179 /* PBXTargetDependency */,
 			);
@@ -710,6 +714,7 @@
 			buildRules = (
 			);
 			dependencies = (
+				C0322CC0B8204AEFC991B4F1 /* PBXTargetDependency */,
 				8A45C01FC0B0C2945C143C39 /* PBXTargetDependency */,
 				FB4B1DFC55DFDB48826EE647 /* PBXTargetDependency */,
 			);
@@ -857,6 +862,7 @@
 			buildRules = (
 			);
 			dependencies = (
+				C6EDF9FD7C84EF1A59F1EF0D /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				98D113217DDD777DCD65B8B7 /* TonyCore */,
@@ -2770,6 +2776,48 @@
 			targetProxy = CCE22CB875D9D842727FA1EE /* PBXContainerItemProxy */;
 		};
 		90EE689A2C3130FE9C99D24E /* TonyLog.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 4AE7BB266777E6F6D3103EFD /* TonyLog.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		E268B54F96EBEC2650149B79 /* TonyLog.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4AE7BB266777E6F6D3103EFD /* TonyLog.framework */; };
+		7B40A0A98757F7DE38919D17 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 8E9307874BD7A55568573610 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 62C05F8EC2592ADEA3389999;
+			remoteInfo = TonyLog;
+		};
+		C6EDF9FD7C84EF1A59F1EF0D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = TonyLog;
+			target = 62C05F8EC2592ADEA3389999 /* TonyLog */;
+			targetProxy = 7B40A0A98757F7DE38919D17 /* PBXContainerItemProxy */;
+		};
+		17C74DC10CDB15D3B4A77188 /* TonyLog.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4AE7BB266777E6F6D3103EFD /* TonyLog.framework */; };
+		FC7410774A14AD8DFAA38161 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 8E9307874BD7A55568573610 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 62C05F8EC2592ADEA3389999;
+			remoteInfo = TonyLog;
+		};
+		5384B752D71B9E58202BEFA5 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = TonyLog;
+			target = 62C05F8EC2592ADEA3389999 /* TonyLog */;
+			targetProxy = FC7410774A14AD8DFAA38161 /* PBXContainerItemProxy */;
+		};
+		F0227E7666B2A274FAE19179 /* TonyLog.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4AE7BB266777E6F6D3103EFD /* TonyLog.framework */; };
+		E0F112E8945BAD7F70B0B9FE /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 8E9307874BD7A55568573610 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 62C05F8EC2592ADEA3389999;
+			remoteInfo = TonyLog;
+		};
+		C0322CC0B8204AEFC991B4F1 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = TonyLog;
+			target = 62C05F8EC2592ADEA3389999 /* TonyLog */;
+			targetProxy = E0F112E8945BAD7F70B0B9FE /* PBXContainerItemProxy */;
+		};
 	};
 	rootObject = 8E9307874BD7A55568573610 /* Project object */;
 }
