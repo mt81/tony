@@ -10,14 +10,12 @@ public struct DebugRoot: View {
         let plan: Subject
         let notifications: Subject
         let refresh: Subject
-        let model: Subject
 
-        public init(recording: RecordingDestination, plan: Subject, notifications: Subject, refresh: Subject, model: Subject) {
+        public init(recording: RecordingDestination, plan: Subject, notifications: Subject, refresh: Subject) {
             self.recording = recording
             self.plan = plan
             self.notifications = notifications
             self.refresh = refresh
-            self.model = model
         }
     }
 
@@ -70,7 +68,6 @@ public struct DebugRoot: View {
                         }
                 }
                 row("Refresh log") { log("Refresh log", logs.refresh) }
-                row("Widget model check") { log("Widget model check", logs.model) }
                 // Today shows the new plan through the plans it follows.
                 Button {
                     Task { await actions.replanToday() }

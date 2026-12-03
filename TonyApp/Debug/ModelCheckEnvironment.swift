@@ -18,7 +18,7 @@ enum ModelCheckEnvironment {
         )
     }
     private static func widgetChecks() -> [String] {
-        let messages = SharedLog.url
+        let messages = SharedLog.url(of: "widget")
             .map { FileDestination(url: $0, levels: [.info], capacity: 2000).entries() }?
             .filter { $0.subjects.contains(.model) }
             .map(\.message) ?? []

@@ -10,7 +10,7 @@ extension AppStores {
     /// The developer screens, on the app's stores and log.
     var debugRoot: DebugRoot {
         DebugRoot(
-            logs: DebugRoot.Logs(recording: logging.recording, plan: .plan, notifications: .notifications, refresh: .refresh, model: .model),
+            logs: DebugRoot.Logs(recording: logging.recording, plan: .plan, notifications: .notifications, refresh: .refresh),
             modelCheck: AnyView(StoreView(now: now, dataModel: modelCheck.dataModel, content: ModelCheckScreen.init)),
             calendarCheck: AnyView(StoreView(now: now, dataModel: calendarDebug.dataModel, content: CalendarDebugScreen.init)),
             actions: DebugRoot.Actions(

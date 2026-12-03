@@ -41,14 +41,15 @@ struct PlaceholderProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping @Sendable (Timeline<PlaceholderEntry>) -> Void) {
         Task {
-            let logging = SharedLog.url.map {
-                Logger.shared.subscribe(FileDestination(url: $0, levels: [.info], capacity: 2000), to: [.model])
-            }
-            await ModelProbe.run(from: "widget")
-            withExtendedLifetime(logging) {}
             let tasks = try? await SwiftDataRepository.appGroup().tasks()
             let entry = PlaceholderEntry(date: .now, taskCount: tasks?.count ?? 0)
             completion(Timeline(entries: [entry], policy: .never))
+            // After the timeline, so the probe never delays it.
+            let logging = SharedLog.url(of: "widget").map {
+                Logger.shared.subscribe(FileDestination(url: $0, levels: [.info], capacity: 200), to: [.model])
+            }
+            await ModelProbe.run(from: "widget")
+            withExtendedLifetime(logging) {}
         }
     }
 }

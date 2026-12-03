@@ -20,7 +20,7 @@ enum AppLogging {
         let levels: Set<Level> = [.debug, .info, .error]
         var subscriptions = [Logger.shared.subscribe(ConsoleDestination(levels: levels), to: subjects)]
         var past: [Entry] = []
-        if let file = SharedLog.url {
+        if let file = SharedLog.url(of: "app") {
             let destination = FileDestination(url: file, levels: levels, capacity: 2000)
             past = destination.entries()
             subscriptions.append(Logger.shared.subscribe(destination, to: subjects))
