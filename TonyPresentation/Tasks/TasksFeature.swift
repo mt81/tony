@@ -7,9 +7,9 @@ import TonyUIModels
 public enum TasksFeature: Feature {
     public struct State: Sendable, Equatable {
         public var tasks: [TonyTask] = []
-        public var completions: [Completion] = []
+        var completions: [Completion] = []
         public var editor: TaskEditor.State?
-        public var hasFailed = false
+        var hasFailed = false
 
         public init() {}
     }

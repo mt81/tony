@@ -4,7 +4,8 @@ import TonyCore
 
 extension PermissionViewModel {
     /// The permission sheet, for the calendar unless told otherwise, for previews.
-    public static func preview(_ permission: Permission = .calendar, isRefused: Bool = false) -> PermissionViewModel {
+    public static func preview(isHealth: Bool = false, isRefused: Bool = false) -> PermissionViewModel {
+        let permission: Permission = isHealth ? .health : .calendar
         let status: PermissionStatus = isRefused ? .denied : .notDetermined
         let store = PermissionStore(providers: [PreviewPermissionProvider(permission: permission, fixedStatus: status)]) {}
         store.state.permission = permission

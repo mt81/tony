@@ -202,45 +202,6 @@ enum PreviewSamples {
         )
     }
 
-    static var calendarDebug: CalendarDebugScreenDataModel {
-        let start = Date(timeIntervalSinceReferenceDate: 0)
-        return CalendarDebugScreenDataModel(
-            title: "Calendar check",
-            access: "Calendar access: not asked yet",
-            weather: "Weather today in Paris: rain",
-            places: [
-                ButtonDataModel(title: "Use Paris", accessibilityIdentifier: "placeParis", action: Action(id: "preview") { _ in }),
-                ButtonDataModel(title: "Clear the city", accessibilityIdentifier: "clearPlace", action: Action(id: "preview") { _ in }),
-            ],
-            requestAccess: ButtonDataModel(title: "Ask for calendar access", action: Action(id: "preview") { _ in }),
-            refresh: ButtonDataModel(title: "Read the calendar again", action: Action(id: "preview") { _ in }),
-            plannedAt: "Read at 8:00",
-            rows: [
-                .init(id: start, time: "0:00 to 7:00", detail: "Free · night · home", isBusy: false),
-                .init(id: start.addingTimeInterval(1), time: "10:00 to 11:00", detail: "Busy · 3 events merged · workday · home", isBusy: true),
-                .init(id: start.addingTimeInterval(2), time: "11:00 to 17:00", detail: "Partly available · workday · home", isBusy: false),
-            ],
-            onAppear: Action(id: "preview") { _ in }
-        )
-    }
-
-    static var modelCheck: ModelCheckScreenDataModel {
-        ModelCheckScreenDataModel(
-            title: "Model check",
-            availability: "Model: available",
-            run: ButtonDataModel(title: "Run the evaluation set", action: Action(id: "preview") { _ in }),
-            report: "Tony model evaluation\niOS 27.2 · iPhone · 2026-11-15\n\nBriefings (en): 9 of 10 pass · median 1.84 s · slowest 2.71 s\n\nTotal: 50 of 52 pass (96%)",
-            shareReport: "Share the report",
-            rows: [
-                .init(id: "B1 en", title: "B1 en", input: "Tuesday 10 November\n08:00 Water the plants. The first moment that fits.", output: "Start with the plants at 8:00.", verdict: "pass · 1.84 s", hasPassed: true),
-                .init(id: "T1 en", title: "T1 en", input: "Water the plants every 5 days", output: "Water · no cadence", verdict: "fail · 0.92 s · name has no \"plants\"", hasPassed: false),
-                .init(id: "R1 en", title: "R1 en", input: "I work at the office on Tuesdays and Thursdays", output: nil, verdict: "not run", hasPassed: nil),
-            ],
-            extensionChecks: ["Widget: has not run yet"],
-            onAppear: Action(id: "preview") { _ in }
-        )
-    }
-
     static func addToToday() -> AddToTodayDataModel {
         func row(_ icon: String, _ title: String, _ subtitle: String, _ chip: String) -> TaskPickRowDataModel {
             TaskPickRowDataModel(

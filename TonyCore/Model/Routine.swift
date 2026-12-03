@@ -41,3 +41,66 @@ extension Routine {
         )
     }
 }
+
+extension Routine {
+    /// Where the user spends a weekday.
+    public enum DayType: String, Sendable, CaseIterable {
+        case home
+        case office
+        case off
+    }
+
+    public func dayType(of weekday: Locale.Weekday) -> DayType {
+        if officeDays.contains(weekday) { .office } else if homeDays.contains(weekday) { .home } else { .off }
+    }
+
+    public mutating func setDayType(_ type: DayType, for weekday: Locale.Weekday) {
+        homeDays.remove(weekday)
+        officeDays.remove(weekday)
+        switch type {
+        case .home: homeDays.insert(weekday)
+        case .office: officeDays.insert(weekday)
+        case .off: break
+        }
+    }
+
+    /// Work has to end after it starts, or the day has no work hours to plan around.
+    public var hasValidWorkHours: Bool {
+        workStart.minutesIntoDay < workEnd.minutesIntoDay
+    }
+
+    public var hasValidLunch: Bool {
+        lunchStart.minutesIntoDay < lunchEnd.minutesIntoDay
+    }
+
+    public var isValid: Bool {
+        hasValidWorkHours && hasValidLunch
+    }
+
+    /// A routine read from the user's words keeps the place and lunch of the one it replaces: the words do not carry them.
+    public func keepingPlaceAndLunch(of previous: Routine) -> Routine {
+        var kept = self
+        kept.place = previous.place
+        kept.lunchStart = previous.lunchStart
+        kept.lunchEnd = previous.lunchEnd
+        return kept
+    }
+}
+
+extension DateComponents {
+    fileprivate var minutesIntoDay: Int {
+        (hour ?? 0) * 60 + (minute ?? 0)
+    }
+}
+
+extension Routine {
+    /// Used until the user has entered their own: up at 7:00, work at home 9:00 to 17:00 on weekdays, bed at 23:00.
+    public static let standard = Routine(
+        homeDays: [.monday, .tuesday, .wednesday, .thursday, .friday],
+        officeDays: [],
+        workStart: DateComponents(hour: 9, minute: 0),
+        workEnd: DateComponents(hour: 17, minute: 0),
+        wakeTime: DateComponents(hour: 7, minute: 0),
+        bedtime: DateComponents(hour: 23, minute: 0)
+    )
+}

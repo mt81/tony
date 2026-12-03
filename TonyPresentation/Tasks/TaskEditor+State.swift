@@ -4,7 +4,7 @@ import TonyCore
 extension TaskEditor {
     public struct State: Sendable, Equatable {
         public var task: TonyTask
-        public var isNew: Bool
+        var isNew: Bool
         public var stage: Stage
         /// The sentence typed in the composer.
         public var sentence: String
@@ -12,23 +12,23 @@ extension TaskEditor {
         /// What an interval counts from, kept while the user tries other choices.
         public var countedFrom: Cadence.Anchor
         /// The schedule of the type that is not showing, kept while the user tries the other.
-        public var otherSchedule: Schedule
+        var otherSchedule: Schedule
         /// The weekly target, kept while the goal is daily.
-        public var weeklyTarget: Int
+        var weeklyTarget: Int
         /// Custom was picked, so its choices show even when they match a preset.
-        public var isCustom: Bool
+        var isCustom: Bool
         public var hasDeadline: Bool
         public var deadline: Date
         /// The weather switch is on, so its conditions show, even while none is picked.
-        public var picksWeather: Bool
-        public var isMoreExpanded: Bool
+        var picksWeather: Bool
+        var isMoreExpanded: Bool
         /// The steps the task started with, which the catalogue may replace while they are untouched.
-        public var initialSteps: [Step]
-        public var suggestedSteps: [Step]?
+        var initialSteps: [Step]
+        var suggestedSteps: [Step]?
         /// The effort the sentence made clear, and the catalogue's, which fills in the rest while the user has not set it.
-        public var readEffort: EffortReading
-        public var catalogueEffort: Effort?
-        public var effortIsTouched: Bool
+        var readEffort: EffortReading
+        var catalogueEffort: Effort?
+        var effortIsTouched: Bool
 
         /// An existing task opens on the form.
         public init(task: TonyTask, isNew: Bool, today: Date) {
@@ -58,23 +58,14 @@ extension TaskEditor {
 
         /// A blank task with the one step every task has, opening on the composer.
         public static func newTask(id: UUID, stepID: UUID, now: Date) -> State {
-            let task = TonyTask(
-                id: id,
-                name: "",
-                icon: "✅",
-                schedule: .repeating(.every(1, .week)),
-                rank: 0,
-                steps: [Step(id: stepID, name: "", duration: 30 * 60)],
-                createdAt: now
-            )
-            return State(task: task, isNew: true, today: now)
+            State(task: .newTask(id: id, stepID: stepID, now: now), isNew: true, today: now)
         }
 
-        public var trimmedName: String {
+        var trimmedName: String {
             task.name.trimmingCharacters(in: .whitespacesAndNewlines)
         }
 
-        public var trimmedSentence: String {
+        var trimmedSentence: String {
             sentence.trimmingCharacters(in: .whitespacesAndNewlines)
         }
 
@@ -82,36 +73,21 @@ extension TaskEditor {
             task.kind == .goal ? .goal : .task
         }
 
-        /// The most a goal asks for in a period: once a day, or a session on each allowed day in a week.
-        public func maximumTarget(for period: Goal.Period) -> Int {
-            period == .day ? 1 : allowedDayCount
-        }
-
-        /// The days the task allows, seven when it has no limit.
-        public var allowedDayCount: Int {
-            task.requirements.weekdays.isEmpty ? 7 : task.requirements.weekdays.count
-        }
-
         /// The goal when the task is one.
         public var goal: Goal? {
             if case .goal(let goal) = task.schedule { goal } else { nil }
         }
 
-        /// Only a task that repeats never has a deadline.
-        public var canHaveDeadline: Bool {
-            if case .once = task.schedule { true } else { false }
-        }
-
-        public var isValid: Bool {
+        var isValid: Bool {
             stage == .reviewing && !trimmedName.isEmpty
         }
 
-        public var stepsAreUntouched: Bool {
+        var stepsAreUntouched: Bool {
             task.steps == initialSteps || task.steps == suggestedSteps
         }
 
         /// Tony filled in the effort of a new task, from the sentence or the catalogue.
-        public var effortWasRead: Bool {
+        var effortWasRead: Bool {
             isNew && (!readEffort.isEmpty || catalogueEffort != nil)
         }
 
@@ -131,7 +107,7 @@ extension TaskEditor {
             case .once, .rest, .goal: .never
             case .repeating(let cadence):
                 switch (cadence.interval.count, cadence.interval.unit) {
-                case (1, .day): task.requirements.weekdays == TaskEditor.workweek ? .weekdays : .everyDay
+                case (1, .day): task.requirements.weekdays == Requirements.workweek ? .weekdays : .everyDay
                 case (1, .week): .everyWeek
                 case (2, .week): .everyTwoWeeks
                 case (1, .month): .everyMonth
@@ -143,18 +119,7 @@ extension TaskEditor {
 
         /// The task as the form describes it: deadline folded in, unnamed steps named after the task, no wait after the last.
         public var editedTask: TonyTask {
-            var edited = task
-            edited.name = trimmedName
-            if case .once = task.schedule {
-                edited.schedule = .once(deadline: hasDeadline ? deadline : nil)
-            }
-            for index in edited.steps.indices where edited.steps[index].name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                edited.steps[index].name = trimmedName
-            }
-            if let last = edited.steps.indices.last {
-                edited.steps[last].minimumGapToNextStep = 0
-            }
-            return edited
+            task.finished(name: trimmedName, deadline: hasDeadline ? deadline : nil)
         }
 
         mutating func setInterval(_ interval: Cadence.Interval) {
@@ -174,11 +139,11 @@ extension TaskEditor.State {
     }
 
     mutating func setTarget(_ target: Int) {
-        guard case .goal(let goal) = task.schedule else { return }
-        let target = min(max(target, 1), maximumTarget(for: goal.period))
-        task.schedule = .goal(Goal(target: target, period: goal.period))
+        guard case .goal(let current) = task.schedule else { return }
+        let goal = current.settingTarget(target, allowedDayCount: task.requirements.allowedDayCount)
+        task.schedule = .goal(goal)
         if goal.period == .week {
-            weeklyTarget = target
+            weeklyTarget = goal.target
         }
     }
 
@@ -192,13 +157,7 @@ extension TaskEditor.State {
 
     /// Turning off the last day turns all on; all seven on is no limit.
     mutating func toggleDay(_ day: Locale.Weekday, isOn: Bool) {
-        var days = task.requirements.weekdays.isEmpty ? TaskEditor.allWeekdays : task.requirements.weekdays
-        if isOn {
-            days.insert(day)
-        } else {
-            days.remove(day)
-        }
-        task.requirements.weekdays = days.count == 7 ? [] : days
+        task.requirements.setWeekday(day, isOn: isOn)
         fitGoalsToDays()
     }
 
@@ -211,6 +170,6 @@ extension TaskEditor.State {
         if case .goal(let goal) = otherSchedule {
             otherSchedule = .goal(goal.lowered(toFit: days))
         }
-        weeklyTarget = min(weeklyTarget, allowedDayCount)
+        weeklyTarget = min(weeklyTarget, task.requirements.allowedDayCount)
     }
 }

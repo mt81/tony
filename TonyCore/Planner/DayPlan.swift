@@ -2,7 +2,7 @@ import Foundation
 import MemberwiseInit
 
 /// What the planner suggests for a day, in time order.
-@MemberwiseInit(.public)
+@MemberwiseInit
 public struct DayPlan: Codable, Sendable, Hashable {
     /// Why an item sits where it does. Tony puts this into words; the timeline shows it under the title.
     public enum Reason: String, Codable, Sendable, Hashable, CaseIterable {
@@ -26,7 +26,7 @@ public struct DayPlan: Codable, Sendable, Hashable {
     }
 
     /// A nap the planner finds better than going on tired, before a step.
-    @MemberwiseInit(.public)
+    @MemberwiseInit
     public struct Rest: Codable, Sendable, Hashable, Identifiable {
         public var interval: DateInterval
         public var beforeStepID: UUID
@@ -57,7 +57,7 @@ extension DayPlan {
 }
 
 /// Today planned to the minute, and the next days with the tasks the planner gave them.
-@MemberwiseInit(.public)
+@MemberwiseInit
 public struct WeekPlan: Codable, Sendable, Hashable {
     @MemberwiseInit(.public)
     public struct Day: Codable, Sendable, Hashable {

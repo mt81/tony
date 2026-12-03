@@ -1,6 +1,8 @@
 import SwiftUI
+import TonyAdapters
 import UIKit
 import TonyUIKit
+import TonyDebug
 import TonyPresentation
 import TonyScreens
 import TonyUIModels
@@ -11,6 +13,9 @@ struct RootView: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
     @State private var selection = RootTab.today
+    #if !DEBUG
+    @State private var showsDebug = false
+    #endif
 
     var body: some View {
         TabView(selection: $selection) {
@@ -45,13 +50,23 @@ struct RootView: View {
             }
             #if DEBUG
             Tab(value: RootTab.debug) {
-                DebugTab(stores: stores)
-                    .floatingButton(add)
+                if let stores {
+                    stores.debugRoot
+                        .floatingButton(add)
+                } else {
+                    unavailable
+                }
             } label: {
                 Label { Text(verbatim: "Debug") } icon: { Image(systemName: "ladybug") }
             }
             #endif
         }
+        #if !DEBUG
+        .onShake { showsDebug = true }
+        .sheet(isPresented: $showsDebug) {
+            stores?.debugRoot
+        }
+        #endif
         .task {
             guard let stores else { return }
             await stores.today.followPlans()

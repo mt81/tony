@@ -1,5 +1,6 @@
 import Foundation
 import TonyCore
+import TonyLog
 
 /// Hands the notification scheduler the worded notifications of each new plan. The one owner of the scheduler, so plans reach it one at a time.
 public actor NotificationFeed {
@@ -43,9 +44,17 @@ public actor NotificationFeed {
     }
 
     private func replace(with planned: PlannedDay) async {
-        if let scheduledPlanAt, planned.plannedAt < scheduledPlanAt { return }
+        if let scheduledPlanAt, planned.plannedAt < scheduledPlanAt {
+            Logger.shared.log(.debug, [.notifications], "plan skipped: older than the one scheduled")
+            return
+        }
         scheduledPlanAt = planned.plannedAt
-        await scheduler.replace(with: Self.notifications(for: planned, calendar: calendar, locale: locale))
+        let notifications = Self.notifications(for: planned, calendar: calendar, locale: locale)
+        for notification in notifications {
+            Logger.shared.log(.debug, [.notifications], "scheduled \(notification.id) at \(notification.date.formatted(.iso8601)): \(notification.body)")
+        }
+        Logger.shared.log(.info, [.notifications], "scheduling \(notifications.count) notifications")
+        await scheduler.replace(with: notifications)
     }
 
     static func notifications(for planned: PlannedDay, calendar: Calendar, locale: Locale) -> [LocalNotification] {
@@ -60,7 +69,7 @@ public actor NotificationFeed {
             case let .step(taskID, stepID):
                 guard let task = tasks[taskID], let taskStep = task.steps.first(where: { $0.id == stepID }) else { return nil }
                 step = items.first { $0.stepID == stepID && $0.interval.start == notification.date }
-                let name = task.steps.count > 1 ? taskStep.name : task.name
+                let name = task.hasSeveralSteps ? taskStep.name : task.name
                 body = localized("Hey, it’s time to \(name)", locale)
             }
             return LocalNotification(id: notification.id, date: notification.date, body: body, step: step)

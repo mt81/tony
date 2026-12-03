@@ -193,7 +193,7 @@ private struct TodayNextDays: View {
 }
 
 #Preview("Today, keep today lighter") {
-    TodayScreen(.preview(mode: .lighter))
+    TodayScreen(.preview(isLighter: true))
         .tonyPreview(padding: 0)
 }
 

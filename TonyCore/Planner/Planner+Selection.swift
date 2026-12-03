@@ -1,19 +1,19 @@
 import Foundation
 
-public enum Planner {}
+enum Planner {}
 
 extension Planner {
-    public struct Candidate: Sendable, Hashable {
-        public var task: TonyTask
+    struct Candidate: Sendable, Hashable {
+        var task: TonyTask
         /// The task's steps that were not done today, in order.
-        public var remainingSteps: [Step]
-        public var score: Double
+        var remainingSteps: [Step]
+        var score: Double
         /// A task with a deadline is never dropped (D7).
-        public var hasDeadline: Bool
+        var hasDeadline: Bool
     }
 
     /// Due tasks that fit somewhere in the day, best score first.
-    public static func candidates(
+    static func candidates(
         tasks: [TonyTask],
         completions: [Completion],
         context: DayContext,

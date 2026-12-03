@@ -1293,32 +1293,6 @@ extension AgendaItemDataModel {
     #expect(await hidden.open().charges.isEmpty)
 }
 
-@MainActor
-@Test func withTheChargeFlagEachTaskNotOnTodaySaysWhy() async throws {
-    let plants = try Sample.task(1, "Plants")
-    let gym = try Sample.task(2, "Gym")
-    let shown = try Day(hour: 8, tasks: [plants, gym], flags: FeatureFlags(showsCharge: true))
-    try await shown.repository.save(try Sample.done(gym, day: 9))
-    let hidden = try Day(hour: 8, tasks: [plants, gym])
-
-    let lines = await shown.open().whyNotToday
-
-    #expect(lines == ["Gym: not due today"])
-    #expect(await hidden.open().whyNotToday.isEmpty)
-}
-
-@MainActor
-@Test func withTheChargeFlagEachTaskOnTodaySaysWhyItIsThere() async throws {
-    let tasks = [try Sample.task(1, "Plants"), try Sample.task(2, "Vacuum")]
-    let shown = try Day(hour: 8, tasks: tasks, flags: FeatureFlags(showsCharge: true))
-    let hidden = try Day(hour: 8, tasks: tasks)
-
-    let lines = await shown.open().whyToday
-
-    #expect(lines == ["8:00 Plants: the first moment that fits", "8:30 Vacuum: the first moment that fits"])
-    #expect(await hidden.open().whyToday.isEmpty)
-}
-
 @Test func theChargeShowsOnlyInDebugBuilds() {
     #if DEBUG
     #expect(FeatureFlags.local.showsCharge)

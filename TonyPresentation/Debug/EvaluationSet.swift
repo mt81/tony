@@ -3,7 +3,7 @@ import TonyCore
 
 extension EvaluationCase {
     /// 29 cases per language: 10 plans to word, 15 sentences to read as tasks, 4 descriptions of a week.
-    public static let all: [EvaluationCase] = ["en", "fr"].flatMap { language in
+    static let all: [EvaluationCase] = ["en", "fr"].flatMap { language in
         plans(language) + sentences(language) + routines(language)
     }
 

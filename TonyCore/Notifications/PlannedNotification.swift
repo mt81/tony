@@ -2,7 +2,7 @@ import Foundation
 import MemberwiseInit
 
 /// A notification the plan calls for, before it is worded.
-@MemberwiseInit(.public)
+@MemberwiseInit
 public struct PlannedNotification: Sendable, Hashable, Identifiable {
     public enum Kind: Sendable, Hashable {
         case morningSummary

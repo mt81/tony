@@ -92,7 +92,7 @@ private struct PermissionClose: View {
 }
 
 #Preview("Permission, Health") {
-    PermissionScreen(.preview(.health))
+    PermissionScreen(.preview(isHealth: true))
 }
 
 #Preview("Permission, largest text") {

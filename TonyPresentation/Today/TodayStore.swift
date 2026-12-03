@@ -6,22 +6,22 @@ import TonyCore
 public final class TodayStore {
     let state = TodayState()
 
-    private let coordinator: PlanCoordinator
+    let coordinator: PlanCoordinator
     private let permissions: PermissionStore
     private let briefingWriter: BriefingWriter
-    private let repository: any Repository
-    private let catalog: (any TaskCatalog)?
+    let repository: any Repository
+    let catalog: (any TaskCatalog)?
     /// Reads the sentence a new task is typed in, with the rules; nil when there is no model.
-    private let languageService: (any LanguageService)?
-    private let calendar: Calendar
+    let languageService: (any LanguageService)?
+    let calendar: Calendar
     /// The language of the briefing and of the catalogue's answers.
-    private let locale: Locale
+    let locale: Locale
     let flags: FeatureFlags
     /// How long typing must pause before the catalogue is asked.
-    private let suggestionDelay: Duration
+    let suggestionDelay: Duration
 
     /// The task form's latest lookup. A new one cancels it.
-    private(set) var editorWork: Task<Void, Never>?
+    var editorWork: Task<Void, Never>?
     /// The latest task added from the sheet, until it is planned.
     private(set) var addingWork: Task<Void, Never>?
     /// The latest change to the plan started from a menu, a question or a drag, until it is shown.
@@ -73,28 +73,6 @@ public final class TodayStore {
         for await planned in await coordinator.plans() {
             await show(planned)
         }
-    }
-
-    func check(_ item: DayPlan.Item) async {
-        await record(.done, on: item)
-    }
-
-    func uncheck(_ completion: Completion) async {
-        do {
-            try await coordinator.uncheck(completion)
-        } catch {
-            state.failure = .answer
-            return
-        }
-        await show(await coordinator.current)
-    }
-
-    func postpone(_ item: DayPlan.Item) async {
-        await record(.later, on: item)
-    }
-
-    func refuse(_ item: DayPlan.Item) async {
-        await record(.notToday, on: item)
     }
 
     func planAroundEvents() async {
@@ -150,20 +128,8 @@ public final class TodayStore {
         }
     }
 
-    /// Answers yesterday's list with the ticked tasks, and has today planned.
-    func planToday() async {
-        do {
-            try await coordinator.answerYesterday(done: state.ticked)
-        } catch {
-            state.failure = .answer
-            return
-        }
-        state.ticked = []
-        await show(await coordinator.current)
-    }
-
     /// Opens the task form on the composer.
-    public func startAdding(id: UUID, stepID: UUID, now: Date) {
+    func startAdding(id: UUID, stepID: UUID, now: Date) {
         state.editor = .newTask(id: id, stepID: stepID, now: now)
     }
 
@@ -201,56 +167,6 @@ public final class TodayStore {
         }
     }
 
-    /// Turns a day mode on in place of the one on; nil undoes it.
-    func setMode(_ mode: DayMode?) async {
-        await coordinator.setMode(mode)
-        await show(await coordinator.current)
-    }
-
-    /// The rest question's Add: a nap, named in the user's language, joins today at the rest's time.
-    func acceptRest(_ rest: DayPlan.Rest) async {
-        do {
-            try await coordinator.acceptRest(rest, named: localized("Nap", locale))
-        } catch {
-            state.failure = .task
-            return
-        }
-        await show(await coordinator.current)
-    }
-
-    /// The rest question's ✕.
-    func dismissRest(_ rest: DayPlan.Rest) async {
-        await coordinator.dismissRest(rest)
-        await show(await coordinator.current)
-    }
-
-    func move(_ item: DayPlan.Item, to start: Date) async {
-        await coordinator.move(item, to: start)
-        await show(await coordinator.current)
-    }
-
-    /// Not that day: the task goes to its next good day.
-    func notThatDay(_ item: DayPlan.Item) async {
-        await coordinator.notThatDay(item)
-        await show(await coordinator.current)
-    }
-
-    func moveEarlier(_ item: DayPlan.Item) async {
-        await coordinator.moveEarlier(item)
-        await show(await coordinator.current)
-    }
-
-    func moveLater(_ item: DayPlan.Item) async {
-        await coordinator.moveLater(item)
-        await show(await coordinator.current)
-    }
-
-    private func addToToday(_ taskID: UUID) async {
-        await coordinator.addToToday(taskID)
-        state.addedTaskID = taskID
-        await show(await coordinator.current)
-    }
-
     /// The task just added is already done: it counts as done now and leaves the plan.
     func answerAlreadyDone() {
         guard let taskID = state.addedTaskID else { return }
@@ -265,59 +181,8 @@ public final class TodayStore {
         state.addedTaskID = nil
     }
 
-    private func markDone(_ taskID: UUID) async {
-        do {
-            try await coordinator.markDone(taskID)
-        } catch {
-            state.failure = .answer
-            return
-        }
-        await show(await coordinator.current)
-    }
-
-    func edit(_ action: TaskEditor.Action) {
-        guard var editor = state.editor else { return }
-        let effects = TaskEditor.reduce(&editor, action)
-        state.editor = editor
-        for effect in effects {
-            editorWork?.cancel()
-            editorWork = Task { [weak self] in
-                await self?.run(effect)
-            }
-        }
-    }
-
-    func cancelEditing() {
-        editorWork?.cancel()
-        state.editor = nil
-    }
-
-    func saveEditor() async {
-        guard let editor = state.editor, editor.isValid else { return }
-        editorWork?.cancel()
-        state.editor = nil
-        do {
-            try await repository.save(editor.editedTask)
-        } catch {
-            state.failure = .task
-            return
-        }
-        await coordinator.tasksChanged()
-        await show(await coordinator.current)
-    }
-
     func dismissAlert() {
         state.failure = nil
-    }
-
-    private func record(_ action: PlanAction, on item: DayPlan.Item) async {
-        do {
-            try await coordinator.record(action, on: item)
-        } catch {
-            state.failure = .answer
-            return
-        }
-        await show(await coordinator.current)
     }
 
     /// Shows the plan, and has the model word it when it is new. Keeps the plan on screen when there is none.
@@ -336,17 +201,5 @@ public final class TodayStore {
         if let text {
             state.briefing = TodayState.WordedBriefing(plan: planned.plan, text: text)
         }
-    }
-
-    private func run(_ effect: TaskEditor.Effect) async {
-        let action: TaskEditor.Action? =
-            switch effect {
-            case .suggestSteps(let name):
-                await TaskEditor.suggestSteps(forName: name, catalog: catalog, locale: locale, after: suggestionDelay)
-            case .read(let sentence, let now):
-                await TaskEditor.read(sentence: sentence, now: now, calendar: calendar, locale: locale, service: languageService)
-            }
-        guard !Task.isCancelled, let action else { return }
-        edit(action)
     }
 }

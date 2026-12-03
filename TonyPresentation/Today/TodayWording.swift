@@ -14,12 +14,12 @@ struct TodayWording {
 
     /// The meeting blocks that are not over yet.
     var busyBlocks: [DayContext.Block] {
-        (planned?.context.blocks ?? []).filter { $0.availability == .busy && $0.interval.end > context.now }
+        planned?.context.busyBlocks(after: context.now) ?? []
     }
 
     /// Today's busy events, in start order.
     var todaysEvents: [CalendarEvent] {
-        (planned?.events ?? []).filter { context.calendar.isDate($0.interval.start, inSameDayAs: context.now) }
+        planned?.events(on: context.now, calendar: context.calendar) ?? []
     }
 
     /// Yesterday's tasks waiting for an answer before today is planned.
@@ -28,10 +28,7 @@ struct TodayWording {
     }
 
     private var plannedTasks: [TonyTask] {
-        var seen: Set<UUID> = []
-        return (planned?.plan.items ?? []).compactMap { item in
-            seen.insert(item.taskID).inserted ? task(of: item) : nil
-        }
+        planned?.plannedTasks ?? []
     }
 
     /// The kind of day, its word emphasised; a greeting while yesterday's list waits.
@@ -41,13 +38,13 @@ struct TodayWording {
             return userName.map { localizedAttributed("Good morning, \($0)", locale) } ?? localizedAttributed("Good morning", locale)
         }
         let kind =
-            switch (planned?.mode, plannedTasks.count) {
-            case (.skip, _): localizedAttributed("A day off", locale)
-            case (.lighter, _): localizedAttributed("A lighter day", locale)
-            case (nil, 0): localizedAttributed("A free day", locale)
-            case (nil, 1...2): localizedAttributed("A light day", locale)
-            case (nil, 3...4): localizedAttributed("A steady day", locale)
-            default: localizedAttributed("A full day", locale)
+            switch planned?.kind ?? .free {
+            case .off: localizedAttributed("A day off", locale)
+            case .lighter: localizedAttributed("A lighter day", locale)
+            case .free: localizedAttributed("A free day", locale)
+            case .light: localizedAttributed("A light day", locale)
+            case .steady: localizedAttributed("A steady day", locale)
+            case .full: localizedAttributed("A full day", locale)
             }
         guard let name = userName else { return kind }
         return localizedAttributed("\(kind), \(name)", locale)
@@ -76,33 +73,22 @@ struct TodayWording {
     /// The overdue tasks on today, suggested without guilt; when other tasks are overdue too, that a few more bring the rhythm back.
     var overdueSentences: [String] {
         let locale = context.locale
-        let overdue = plannedTasks.filter(isOverdue)
-        guard !overdue.isEmpty else { return [] }
-        let names = overdue.map(\.name).formatted(.list(type: .and).locale(locale))
+        let overdue = planned?.overdueTasks(on: context.now, calendar: context.calendar) ?? (planned: [], others: [])
+        guard !overdue.planned.isEmpty else { return [] }
+        let names = overdue.planned.map(\.name).formatted(.list(type: .and).locale(locale))
         var sentences = [
-            overdue.count == 1
+            overdue.planned.count == 1
                 ? localized("\(names) is a good one for today.", locale)
                 : localized("\(names) are good ones for today.", locale)
         ]
-        let today = Set(plannedTasks.map(\.id))
-        if (planned?.tasks ?? []).contains(where: { !today.contains($0.id) && isOverdue($0) }) {
+        if !overdue.others.isEmpty {
             sentences.append(localized("A few more like it and you're back in rhythm.", locale))
         }
         return sentences
     }
 
-    /// The tasks that left today for its energy and are on a later day, with that day.
     private var movedForEnergy: [(task: TonyTask, day: Date)] {
-        guard let planned else { return [] }
-        let today = Set(planned.plan.items.map(\.taskID))
-        return planned.plan.movedForEnergy.compactMap { taskID in
-            guard
-                !today.contains(taskID),
-                let task = planned.tasks.first(where: { $0.id == taskID }),
-                let day = planned.week.days.dropFirst().first(where: { $0.plan.items.contains { $0.taskID == taskID } })
-            else { return nil }
-            return (task, day.date)
-        }
+        planned?.tasksMovedForEnergy ?? []
     }
 
     /// What energy changed in the plan: the tasks it moved, and the rest it proposes. Empty when it changed nothing.
@@ -157,15 +143,8 @@ struct TodayWording {
         )
     }
 
-    /// The first item not over yet when it starts within a quarter of an hour: the moment to do it is now.
     var nowItem: DayPlan.Item? {
-        guard
-            let item = planned?.plan.items.first(where: { $0.interval.end > context.now }),
-            item.interval.start <= context.now.addingTimeInterval(15 * 60)
-        else {
-            return nil
-        }
-        return item
+        planned?.plan.nowItem(at: context.now)
     }
 
     func task(of item: DayPlan.Item) -> TonyTask? {
@@ -173,16 +152,15 @@ struct TodayWording {
     }
 
     func title(of step: Step, in task: TonyTask) -> String {
-        task.steps.count > 1 ? "\(task.name) · \(step.name)" : task.name
+        task.hasSeveralSteps ? "\(task.name) · \(step.name)" : task.name
     }
 
     func isNeglected(_ task: TonyTask) -> Bool {
-        task.neglect(completions: planned?.completions ?? [], on: context.now, calendar: context.calendar) > 0
+        task.isNeglected(completions: planned?.completions ?? [], on: context.now, calendar: context.calendar)
     }
 
-    /// Done before and past its due day. A task never done is not overdue, even when it is neglected.
     func isOverdue(_ task: TonyTask) -> Bool {
-        isNeglected(task) && (planned?.completions ?? []).contains { $0.taskID == task.id && $0.stepID == nil && $0.outcome == .done }
+        task.isOverdue(completions: planned?.completions ?? [], on: context.now, calendar: context.calendar)
     }
 
     /// The caption of an overdue task's line: it is suggested because its turn has come.

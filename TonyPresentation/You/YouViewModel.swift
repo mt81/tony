@@ -183,7 +183,7 @@ public struct YouViewModel {
                     picker: PickerDataModel(
                         title: day.name.capitalized(with: locale),
                         options: kinds,
-                        selectedID: editor.kind(of: day.weekday).rawValue,
+                        selectedID: editor.routine.dayType(of: day.weekday).rawValue,
                         onSelect: Action(id: "change_day", parameters: day.weekday) { weekday, id in
                             YouState.DayKind(rawValue: id).map { store.changeDay(weekday, to: $0) }
                         }
@@ -193,11 +193,11 @@ public struct YouViewModel {
             workHeader: localized("Work hours", locale),
             workStart: timePicker(localized("Starts", locale), .workStart, editor.routine.workStart),
             workEnd: timePicker(localized("Ends", locale), .workEnd, editor.routine.workEnd),
-            workFooter: editor.hasValidWorkHours ? nil : localized("Work has to end after it starts.", locale),
+            workFooter: editor.routine.hasValidWorkHours ? nil : localized("Work has to end after it starts.", locale),
             lunchHeader: localized("Lunch", locale),
             lunchStart: timePicker(localized("Starts", locale), .lunchStart, editor.routine.lunchStart),
             lunchEnd: timePicker(localized("Ends", locale), .lunchEnd, editor.routine.lunchEnd),
-            lunchFooter: editor.hasValidLunch ? nil : localized("Lunch has to end after it starts.", locale),
+            lunchFooter: editor.routine.hasValidLunch ? nil : localized("Lunch has to end after it starts.", locale),
             sleepHeader: localized("Sleep", locale),
             wakeTime: timePicker(localized("Up around", locale), .wakeTime, editor.routine.wakeTime),
             bedtime: timePicker(localized("Bed around", locale), .bedtime, editor.routine.bedtime),
@@ -210,7 +210,7 @@ public struct YouViewModel {
             save: ButtonDataModel(
                 title: localized("Save", locale),
                 systemImage: "checkmark",
-                isEnabled: editor.isValid,
+                isEnabled: editor.routine.isValid,
                 accessibilityIdentifier: "saveRoutine",
                 action: Action(id: "save_routine") { _ in Task { await store.save() } }
             )

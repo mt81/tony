@@ -8,13 +8,13 @@ import TonyUIModels
 /// Its text is for developers, so it is in English and not in the String Catalog.
 public enum ModelCheckFeature: Feature {
     public struct State: Sendable, Equatable {
-        public var cases = EvaluationCase.all
+        var cases = EvaluationCase.all
         public var availability: String?
         public var system: String?
         /// What the widget noted, one line each.
         public var extensionChecks: [String] = []
-        public var results: [String: EvaluationResult] = [:]
-        public var isRunning = false
+        var results: [String: EvaluationResult] = [:]
+        var isRunning = false
 
         public init() {}
     }

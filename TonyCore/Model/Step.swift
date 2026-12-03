@@ -14,3 +14,10 @@ public struct Step: Codable, Sendable, Hashable, Identifiable {
     /// Nil when the step is as hard as its task.
     public var effort: Effort? = nil
 }
+
+extension Step {
+    /// A step with no name yet, as long as new steps start.
+    public static func blank(id: UUID) -> Step {
+        Step(id: id, name: "", duration: 30 * 60)
+    }
+}

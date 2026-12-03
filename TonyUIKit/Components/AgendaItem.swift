@@ -189,10 +189,10 @@ struct NowLine: View {
 
 /// Sample rows of the Figma "Agenda" components, for the previews and the component gallery.
 @MainActor
-enum AgendaSamples {
-    static let check = ButtonDataModel(title: "Mark as done", action: Action(id: "preview") { _ in })
+public enum AgendaSamples {
+    public static let check = ButtonDataModel(title: "Mark as done", action: Action(id: "preview") { _ in })
 
-    static let today: [AgendaItemDataModel] = [
+    public static let today: [AgendaItemDataModel] = [
         .event(
             .init(
                 title: "Sync with the Paris team",

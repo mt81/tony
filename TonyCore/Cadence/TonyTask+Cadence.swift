@@ -4,11 +4,11 @@ public struct GoalProgress: Codable, Sendable, Hashable {
     public var done: Int
     public var target: Int
     /// Allowed days left in the period, today included.
-    public var allowedDaysLeft: Int
+    var allowedDaysLeft: Int
 }
 
 extension TonyTask {
-    public func isDue(completions: [Completion], on day: Date, calendar: Calendar) -> Bool {
+    func isDue(completions: [Completion], on day: Date, calendar: Calendar) -> Bool {
         if case .goal(let goal) = schedule {
             return isDue(goal, completions: completions, on: day, calendar: calendar)
         }
@@ -19,7 +19,7 @@ extension TonyTask {
     }
 
     /// Zero until the task is overdue, then `e^x - 1` where x is the overdue time as a fraction of the cadence period.
-    public func neglect(completions: [Completion], on day: Date, calendar: Calendar) -> Double {
+    func neglect(completions: [Completion], on day: Date, calendar: Calendar) -> Double {
         guard
             let periodInDays,
             let dueDay = dueDay(completions: completions, on: day, calendar: calendar),
@@ -31,7 +31,7 @@ extension TonyTask {
         return expm1(Double(daysOverdue) / periodInDays)
     }
 
-    public func goalProgress(completions: [Completion], on day: Date, calendar: Calendar) -> GoalProgress? {
+    func goalProgress(completions: [Completion], on day: Date, calendar: Calendar) -> GoalProgress? {
         guard case .goal(let goal) = schedule, goal.target > 0, let period = calendar.dateInterval(of: goal.period.component, for: day) else {
             return nil
         }
@@ -50,7 +50,7 @@ extension TonyTask {
     /// The first day the task counts as due, given what was done up to `day`; nil when it will not come due again, and for goals.
     /// It moves to the next allowed day, so a task missed on it stays due on any day until done.
     /// A one-time task with no allowed day left before its deadline keeps its own day.
-    public func dueDay(completions: [Completion], on day: Date, calendar: Calendar) -> Date? {
+    func dueDay(completions: [Completion], on day: Date, calendar: Calendar) -> Date? {
         guard let unmoved = unmovedDueDay(completions: completions, on: day, calendar: calendar) else { return nil }
         let moved = (0..<7).lazy
             .compactMap { calendar.date(byAdding: .day, value: $0, to: unmoved) }

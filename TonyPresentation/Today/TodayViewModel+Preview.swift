@@ -5,7 +5,7 @@ import TonyCore
 extension TodayViewModel {
     /// A Today tab on in-memory sources at 8:00 today, for previews. The screen plans it when it appears.
     /// `justAdded` asks if the plants, as if just added, are already done.
-    public static func preview(hasTasks: Bool = true, canAllowCalendar: Bool = false, canAllowHealth: Bool = false, failure: Bool = false, justAdded: Bool = false, mode: DayMode? = nil) -> TodayViewModel {
+    public static func preview(hasTasks: Bool = true, canAllowCalendar: Bool = false, canAllowHealth: Bool = false, failure: Bool = false, justAdded: Bool = false, isLighter: Bool = false) -> TodayViewModel {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: .now)
         func time(_ hour: Int, _ minute: Int = 0) -> Date {
@@ -72,10 +72,10 @@ extension TodayViewModel {
         if justAdded {
             store.state.addedTaskID = plants.id
         }
-        if let mode {
+        if isLighter {
             Task {
                 await store.load()
-                await store.setMode(mode)
+                await store.setMode(.lighter)
             }
         }
         return TodayViewModel(store: store, context: PresentationContext(now: now, calendar: calendar, locale: .current))

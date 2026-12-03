@@ -3,7 +3,9 @@ import SwiftUI
 import UIKit
 import UserNotifications
 import WidgetKit
+import TonyAdapters
 import TonyCore
+import TonyLog
 import TonyUIKit
 import TonyPresentation
 import TonyStore
@@ -41,15 +43,16 @@ struct AppStores {
     let permissions: PermissionStore
     let today: TodayStore
     let notifications: NotificationFeed
+    let logging: AppLog
     private let healthSource: HealthKitSource
     private let notificationPresenter: NotificationPresenter
     let tasks: Store<TasksFeature>
     let you: YouStore
-    #if DEBUG
     let calendarDebug: Store<CalendarDebugFeature>
-    #endif
+    let modelCheck: Store<ModelCheckFeature>
 
     init?() {
+        logging = AppLogging.start()
         let now = Self.clock()
         guard let repository = try? Self.repository(now: now()) else { return nil }
         // Stands in for the catalogue service (D14) until it exists.
@@ -86,13 +89,19 @@ struct AppStores {
             calendar: .current,
             locale: .current
         )
-        notifications = NotificationFeed(coordinator: coordinator, scheduler: UserNotificationsScheduler(), calendar: .current, locale: .current)
+        let buttons = NotificationAction.allCases.map {
+            NotificationButton(identifier: $0.rawValue, title: $0.title(locale: .current), isDestructive: $0 == .notToday)
+        }
+        let scheduler = UserNotificationsScheduler(buttons: buttons)
+        notifications = NotificationFeed(coordinator: coordinator, scheduler: scheduler, calendar: .current, locale: .current)
         // Set while the app launches, so a notification action that launches it in the background is delivered.
-        notificationPresenter = NotificationPresenter(
-            responder: NotificationResponder(coordinator: coordinator, feed: notifications) { WidgetCenter.shared.reloadAllTimelines() }
-        )
+        let responder = NotificationResponder(coordinator: coordinator, feed: notifications) { WidgetCenter.shared.reloadAllTimelines() }
+        notificationPresenter = NotificationPresenter { identifier, stepID in
+            guard let action = NotificationAction(rawValue: identifier) else { return }
+            await responder.respond(to: action, stepID: stepID)
+        }
         UNUserNotificationCenter.current().delegate = notificationPresenter
-        UserNotificationsScheduler.registerTaskActions()
+        scheduler.registerTaskButtons()
         tasks = Store(
             state: TasksFeature.State(),
             environment: TasksFeature.Environment(repository: repository, catalog: catalog, languageService: languageService, locale: .current, calendar: .current, coordinator: coordinator)
@@ -106,12 +115,11 @@ struct AppStores {
             locale: .current,
             now: now
         )
-        #if DEBUG
         calendarDebug = Store(
             state: CalendarDebugFeature.State(),
             environment: CalendarDebugFeature.Environment(permissions: permissions, repository: repository, coordinator: coordinator)
         )
-        #endif
+        modelCheck = Store(state: ModelCheckFeature.State(), environment: ModelCheckEnvironment.live)
         observeHealth()
         permissions.didGrant = { [self] permission in
             if permission == .health {
@@ -129,7 +137,6 @@ struct AppStores {
 
     /// Plans again, from the calendar, Health and weather, and schedules the notifications of the new plan.
     func refresh(_ trigger: RefreshTrigger) async {
-        let started = Date()
         let clock = ContinuousClock.now
         // First, so the chain goes on whatever happens to this run; it replaces the pending request.
         await BackgroundRefresh.submit(after: now())
@@ -137,9 +144,8 @@ struct AppStores {
         await notifications.reschedule()
         // Retries what failed to register.
         observeHealth()
-        #if DEBUG
-        RefreshLogFile.record(trigger: trigger, started: started, duration: (ContinuousClock.now - clock) / .seconds(1))
-        #endif
+        let duration = (ContinuousClock.now - clock) / .seconds(1)
+        Logger.shared.log(.info, [.refresh], "refresh \(trigger.rawValue) took \(duration.formatted(.number.precision(.fractionLength(1)))) s")
     }
 
     private static func clock() -> @Sendable () -> Date {

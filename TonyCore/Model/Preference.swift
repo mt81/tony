@@ -19,4 +19,10 @@ extension Preference {
     public static let healthCardClosedKey = "today.healthCard.closed"
     /// When Today's notifications question was last dismissed; it asks again the next day.
     public static let notificationsQuestionDismissedKey = "today.notificationsQuestion.dismissed"
+
+    /// A dismissed question stays hidden for the rest of the day it was dismissed.
+    public static func isQuestionHidden(dismissedAt dismissed: Date?, now: Date, calendar: Calendar) -> Bool {
+        guard let dismissed else { return false }
+        return calendar.isDate(dismissed, inSameDayAs: now)
+    }
 }

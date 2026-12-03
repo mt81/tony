@@ -10,31 +10,38 @@ APP := $(DERIVED)/Build/Products/Debug-iphonesimulator/Tony.app
 
 .PHONY: test test-ui check-imports build run clean
 
-# The test command: the import rule, then the unit tests of TonyCore, TonyStore and TonyPresentation.
+# The test command: the import rule, then the unit tests of TonyLog, TonyCore, TonyStore and TonyPresentation.
 test: check-imports
 	xcodebuild -project $(PROJECT) -scheme TonyUnitTests \
 		-destination '$(DESTINATION)' \
 		-derivedDataPath $(DERIVED) $(MACROS) -quiet test
 
-# The business layer and the UI do not know each other; only the presentation layer knows both.
-IMPORT := ^\s*(@preconcurrency\s+)?import\s+
+# Each module imports only what its layer allows; TonyApp and TonyWidgets compose and have no rule.
+IMPORT := ^[[:space:]]*(@preconcurrency[[:space:]]+)?import[[:space:]]+
+
+TonyLog_IMPORTS           := Foundation Observation Synchronization os
+TonyCore_IMPORTS          := Foundation MemberwiseInit Yams Synchronization TonyLog
+TonyStore_IMPORTS         := Foundation SwiftData TonyCore TonyLog
+TonyAdapters_IMPORTS      := Foundation TonyCore TonyLog EventKit HealthKit UserNotifications FoundationModels BackgroundTasks os
+TonyPresentation_IMPORTS  := Foundation MemberwiseInit Observation TonyCore TonyLog TonyUIModels
+TonyUIModels_IMPORTS      := Foundation MemberwiseInit
+TonyUIKit_IMPORTS         := SwiftUI UIKit CoreText TonyUIModels
+TonyScreens_IMPORTS       := SwiftUI Foundation TonyPresentation TonyUIKit TonyUIModels
+TonyDebug_IMPORTS         := SwiftUI UIKit TonyPresentation TonyUIKit TonyUIModels TonyLog
+CHECKED_MODULES           := TonyLog TonyCore TonyStore TonyAdapters TonyPresentation TonyUIModels TonyUIKit TonyScreens TonyDebug
 
 check-imports:
-	@if grep -rnE '$(IMPORT)(UIKit|SwiftUI|EventKit|HealthKit|TonyUI)' TonyCore; then \
-		echo "error: TonyCore must not import UIKit, SwiftUI, EventKit, HealthKit or the UI modules"; exit 1; \
-	fi
-	@if grep -rnE '$(IMPORT)(TonyCore|TonyStore|TonyPresentation|TonyScreens)\b' TonyUIKit TonyUIModels; then \
-		echo "error: the UI must not import TonyCore, TonyStore, TonyPresentation or the screens"; exit 1; \
-	fi
-	@if grep -rnE '$(IMPORT)(UIKit|SwiftUI|TonyUIKit)\b' TonyUIModels; then \
-		echo "error: TonyUIModels is plain Swift and must not import UIKit, SwiftUI or the views"; exit 1; \
-	fi
-	@if grep -rnE '$(IMPORT)(UIKit|SwiftUI|SwiftData|TonyStore|TonyUIKit|TonyScreens)\b' TonyPresentation; then \
-		echo "error: the reducers and data models must not import UI frameworks, SwiftData, TonyStore or the views"; exit 1; \
-	fi
-	@if grep -rnE '$(IMPORT)(TonyCore|TonyStore|SwiftData)\b' TonyScreens; then \
-		echo "error: the screens draw data models and must not import TonyCore, TonyStore or SwiftData"; exit 1; \
-	fi
+	@$(foreach module,$(CHECKED_MODULES),$(module)_IMPORTS="$($(module)_IMPORTS)";) \
+	status=0; \
+	for module in $(CHECKED_MODULES); do \
+		allowed=$$(eval echo '$$'$${module}_IMPORTS); \
+		for file in $$(grep -rlE --include='*.swift' '$(IMPORT)' $$module); do \
+			for imported in $$(grep -E '$(IMPORT)' $$file | sed -E 's/.*import[[:space:]]+(struct |class |enum |protocol |func |var |let |typealias )?([A-Za-z0-9_]+).*/\2/'); do \
+				case " $$allowed " in *" $$imported "*) ;; *) echo "error: $$file: $$module must not import $$imported"; status=1;; esac; \
+			done; \
+		done; \
+	done; \
+	exit $$status
 
 build:
 	xcodebuild -project $(PROJECT) -scheme TonyApp \

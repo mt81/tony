@@ -9,12 +9,12 @@ struct TaskSummary: Equatable {
 
     init(task: TonyTask, completions: [Completion], context: PresentationContext) {
         let locale = context.locale
-        let stepNames = task.steps.count > 1 ? task.steps.map { $0.name.lowercased(with: locale) } : []
+        let stepNames = task.hasSeveralSteps ? task.steps.map { $0.name.lowercased(with: locale) } : []
         let steps = stepNames.isEmpty ? [] : [stepNames.formatted(.list(type: .and, width: .narrow).locale(locale))]
         subtitle = ([Self.cadenceText(for: task, context: context)] + steps).joined(separator: " · ")
 
-        isNeglected = task.neglect(completions: completions, on: context.now, calendar: context.calendar) > 0
-        status = Self.statusText(for: task, completions: completions, isNeglected: isNeglected, context: context)
+        isNeglected = task.isNeglected(completions: completions, on: context.now, calendar: context.calendar)
+        status = Self.statusText(for: task.status(completions: completions, on: context.now, calendar: context.calendar), context: context)
     }
 
     /// What repeats or is due, then the days it is limited to: "3 times a week · Mon, Wed, Fri".
@@ -55,36 +55,26 @@ struct TaskSummary: Equatable {
         }
     }
 
-    private static func statusText(
-        for task: TonyTask,
-        completions: [Completion],
-        isNeglected: Bool,
-        context: PresentationContext
-    ) -> String {
-        let (now, calendar, locale) = (context.now, context.calendar, context.locale)
-        if let progress = task.goalProgress(completions: completions, on: now, calendar: calendar) {
-            let done = progress.done.formatted(.number.locale(locale))
-            let target = progress.target.formatted(.number.locale(locale))
-            return "\(done) / \(target)"
-        }
-        if isNeglected {
+    private static func statusText(for status: TaskStatus, context: PresentationContext) -> String {
+        let locale = context.locale
+        switch status {
+        case .progress(let done, let target):
+            return "\(done.formatted(.number.locale(locale))) / \(target.formatted(.number.locale(locale)))"
+        case .due:
             return localized("Due", locale)
-        }
-        if task.isDue(completions: completions, on: now, calendar: calendar) {
-            if task.cadence == nil, let deadline = task.mustHappenBy {
-                var formatStyle = Date.FormatStyle.dateTime.weekday(.abbreviated).locale(locale)
-                formatStyle.timeZone = calendar.timeZone
-                return deadline.formatted(formatStyle)
-            }
-            return task.cadence == nil ? localized("Someday", locale) : localized("Today", locale)
-        }
-        guard
-            let dueDay = task.dueDay(completions: completions, on: now, calendar: calendar),
-            let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: dueDay).day
-        else {
+        case .dueBy(let deadline):
+            var formatStyle = Date.FormatStyle.dateTime.weekday(.abbreviated).locale(locale)
+            formatStyle.timeZone = context.calendar.timeZone
+            return deadline.formatted(formatStyle)
+        case .someday:
+            return localized("Someday", locale)
+        case .today:
+            return localized("Today", locale)
+        case .inDays(let days):
+            return localized("In \(days) days", locale)
+        case .done:
             return localized("Done", locale)
         }
-        return localized("In \(days) days", locale)
     }
 }
 

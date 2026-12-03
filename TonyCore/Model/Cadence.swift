@@ -111,6 +111,16 @@ extension Goal {
         }
     }
 
+    /// The most a goal asks for in a period: once a day, or a session on each allowed day in a week.
+    public static func maximumTarget(for period: Period, allowedDayCount: Int) -> Int {
+        period == .day ? 1 : allowedDayCount
+    }
+
+    /// The target kept from 1 to the most the period allows.
+    public func settingTarget(_ target: Int, allowedDayCount: Int) -> Goal {
+        Goal(target: min(max(target, 1), Self.maximumTarget(for: period, allowedDayCount: allowedDayCount)), period: period)
+    }
+
     /// The target is at most the days the goal allows; none means any day.
     public func lowered(toFit weekdays: Set<Locale.Weekday>) -> Goal {
         weekdays.isEmpty ? self : Goal(target: min(target, weekdays.count), period: period)

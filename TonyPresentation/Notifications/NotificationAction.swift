@@ -7,7 +7,7 @@ public enum NotificationAction: String, CaseIterable, Sendable {
     case remindMeLater
     case notToday
 
-    public var planAction: PlanAction {
+    var planAction: PlanAction {
         switch self {
         case .doingItNow: .done
         case .remindMeLater: .later
