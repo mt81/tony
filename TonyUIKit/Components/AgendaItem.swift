@@ -25,8 +25,15 @@ public struct AgendaItem: View {
             .accessibilityLabel(ifPresent: event.accessibilityLabel)
         case .done(let item):
             HStack(spacing: TonySpacing.medium) {
-                CheckMarker(isChecked: true, diameter: TonySize.agendaCheckbox)
-                    .frame(width: TonySize.marker)
+                Button {
+                    item.uncheck.action.execute()
+                } label: {
+                    CheckMarker(isChecked: true, diameter: TonySize.agendaCheckbox)
+                        .contentShape(.rect.inset(by: (TonySize.agendaCheckbox - TonySize.touchTarget) / 2))
+                }
+                .buttonStyle(.plain)
+                .frame(width: TonySize.marker)
+                .accessibilityIdentifier(ifPresent: item.uncheck.accessibilityIdentifier)
                 Text(item.title)
                     .tonyText(.labelLarge)
                     .foregroundStyle(TonyColor.muted)
@@ -34,6 +41,7 @@ public struct AgendaItem: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(item.accessibilityLabel)
+            .accessibilityAction(named: item.uncheck.title) { item.uncheck.action.execute() }
         case .question(let question):
             QuestionView(question)
         case .now(let text):

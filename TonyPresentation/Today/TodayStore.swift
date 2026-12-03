@@ -79,7 +79,15 @@ public final class TodayStore {
         await record(.done, on: item)
     }
 
-    func uncheck(_ completion: Completion) async {}
+    func uncheck(_ completion: Completion) async {
+        do {
+            try await coordinator.uncheck(completion)
+        } catch {
+            state.failure = .answer
+            return
+        }
+        await show(await coordinator.current)
+    }
 
     func postpone(_ item: DayPlan.Item) async {
         await record(.later, on: item)

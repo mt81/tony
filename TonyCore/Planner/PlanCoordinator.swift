@@ -127,7 +127,12 @@ public actor PlanCoordinator {
     }
 
     /// Takes back a step checked as done: its done goes, with the task's done recorded with it, and the step is planned again.
-    public func uncheck(_ completion: Completion) async throws {}
+    public func uncheck(_ completion: Completion) async throws {
+        let all = (try? await repository.completions()) ?? []
+        let taskDone = all.filter { $0.taskID == completion.taskID && $0.stepID == nil && $0.outcome == .done && $0.date == completion.date }
+        try await repository.deleteCompletions(ids: Set([completion.id] + taskDone.map(\.id)))
+        await update()
+    }
 
     /// Puts an existing task in today's plan, even over budget.
     public func addToToday(_ taskID: UUID) async {

@@ -137,7 +137,7 @@ extension Planner {
             input: input,
             state: &state
         )
-        return (day, items)
+        return (day, items + (today?.done ?? []))
     }
 
     /// The due tasks of a day not planned afresh by the user: tasks slid here first, in the order they slid, then the ones
@@ -252,6 +252,8 @@ private struct Today {
     let fixed: [DayPlan.Item]
     /// Tasks to place at the first free slot: added, or pinned steps that no longer hold, or due by their deadline.
     let toPlace: [Planner.Candidate]
+    /// Pinned steps done today, kept so that an unchecked step goes back to its time.
+    let done: [DayPlan.Item]
     private let saved: SavedPlan
     private let tasks: [TonyTask]
     private let isDone: (UUID) -> Bool
@@ -262,12 +264,18 @@ private struct Today {
         func isDone(_ taskID: UUID, step stepID: UUID? = nil) -> Bool {
             todays.contains { $0.outcome == .done && $0.taskID == taskID && ($0.stepID == nil || (stepID != nil && $0.stepID == stepID)) }
         }
-        func holds(_ item: DayPlan.Item) -> Bool {
-            !busy.contains { $0.overlaps(item.interval) }
-                && Planner.postponedUntil(item.stepID, completions: todays, context: context).map { item.interval.start >= $0 } ?? true
+        let kept = saved.pinned.filter { item in input.tasks.contains { $0.id == item.taskID } && !refused.contains(item.taskID) }
+        let open = kept.filter { !isDone($0.taskID, step: $0.stepID) }
+        // A step unchecked after its time went to another task is placed again; the earlier pin keeps the time.
+        var held: [DayPlan.Item] = []
+        for item in open
+        where !busy.contains(where: { $0.overlaps(item.interval) })
+            && Planner.postponedUntil(item.stepID, completions: todays, context: context).map({ item.interval.start >= $0 }) ?? true
+            && !held.contains(where: { $0.taskID != item.taskID && $0.interval.overlaps(item.interval) }) {
+            held.append(item)
         }
-        let open = saved.pinned.filter { item in
-            input.tasks.contains { $0.id == item.taskID } && !isDone(item.taskID, step: item.stepID) && !refused.contains(item.taskID)
+        func holds(_ item: DayPlan.Item) -> Bool {
+            held.contains(item)
         }
         let deadlines = input.tasks.filter { task in
             task.mustHappenBy.map { input.calendar.startOfDay(for: $0) <= context.interval.start } == true
@@ -283,6 +291,7 @@ private struct Today {
             }
         }
         fixed = open.filter { !toPlace.contains($0.taskID) }
+        done = kept.filter { isDone($0.taskID, step: $0.stepID) }
         self.toPlace = toPlace.compactMap { taskID in
             input.tasks.first { $0.id == taskID }.map { task in
                 Planner.Candidate(task: task, remainingSteps: task.steps.filter { !isDone(taskID, step: $0.id) }, score: 0, hasDeadline: task.mustHappenBy != nil)
