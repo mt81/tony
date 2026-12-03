@@ -163,9 +163,9 @@ extension View {
 
 #Preview("Task row") {
     VStack(spacing: TonySpacing.small) {
-        TaskRow(ComponentGallery.row(icon: "🧺", title: "Laundry", subtitle: "Every week · wash, dry, fold", status: ChipDataModel(title: "Today")))
+        TaskRow(TaskRowDataModel.preview(icon: "🧺", title: "Laundry", subtitle: "Every week · wash, dry, fold", status: ChipDataModel(title: "Today")))
         TaskRow(
-            ComponentGallery.row(
+            TaskRowDataModel.preview(
                 icon: "🥀",
                 title: "Water the plants",
                 subtitle: "Every 5 days after last time",
@@ -179,7 +179,7 @@ extension View {
 
 #Preview("Task row, largest text") {
     TaskRow(
-        ComponentGallery.row(
+        TaskRowDataModel.preview(
             icon: "🥀",
             title: "Water the plants",
             subtitle: "Every 5 days after last time",

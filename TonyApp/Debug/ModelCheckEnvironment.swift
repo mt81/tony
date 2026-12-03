@@ -1,11 +1,10 @@
-#if DEBUG
 import Foundation
 import TonyAdapters
 import TonyLog
 import TonyPresentation
 import UIKit
 
-/// Debug builds only: what the model check screen needs from the system.
+/// What the model check screen needs from the system.
 enum ModelCheckEnvironment {
     static var live: ModelCheckFeature.Environment {
         ModelCheckFeature.Environment(
@@ -26,4 +25,3 @@ enum ModelCheckEnvironment {
         return messages.isEmpty ? ["Widget: has not run yet"] : messages
     }
 }
-#endif

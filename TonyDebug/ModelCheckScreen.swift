@@ -3,7 +3,7 @@ import TonyPresentation
 import TonyUIKit
 import TonyUIModels
 
-/// Debug builds only: the evaluation set and its report, to check the on-device model on a device.
+/// the evaluation set and its report, to check the on-device model on a device.
 public struct ModelCheckScreen: View {
     private let model: ModelCheckScreenDataModel
 
@@ -61,9 +61,28 @@ public struct ModelCheckScreen: View {
 }
 
 #if DEBUG
+private extension ModelCheckScreenDataModel {
+    static var sample: ModelCheckScreenDataModel {
+        ModelCheckScreenDataModel(
+            title: "Model check",
+            availability: "Model: available",
+            run: ButtonDataModel(title: "Run the evaluation set", action: Action(id: "preview") { _ in }),
+            report: "Tony model evaluation\niOS 27.2 · iPhone · 2026-11-15\n\nBriefings (en): 9 of 10 pass · median 1.84 s · slowest 2.71 s\n\nTotal: 50 of 52 pass (96%)",
+            shareReport: "Share the report",
+            rows: [
+                .init(id: "B1 en", title: "B1 en", input: "Tuesday 10 November\n08:00 Water the plants. The first moment that fits.", output: "Start with the plants at 8:00.", verdict: "pass · 1.84 s", hasPassed: true),
+                .init(id: "T1 en", title: "T1 en", input: "Water the plants every 5 days", output: "Water · no cadence", verdict: "fail · 0.92 s · name has no \"plants\"", hasPassed: false),
+                .init(id: "R1 en", title: "R1 en", input: "I work at the office on Tuesdays and Thursdays", output: nil, verdict: "not run", hasPassed: nil),
+            ],
+            extensionChecks: ["Widget: has not run yet"],
+            onAppear: Action(id: "preview") { _ in }
+        )
+    }
+}
+
 #Preview("Model check") {
     NavigationStack {
-        ModelCheckScreen(PreviewSamples.modelCheck)
+        ModelCheckScreen(.sample)
     }
     .tonyPreview(padding: 0)
 }

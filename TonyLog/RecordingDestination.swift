@@ -5,11 +5,12 @@ import Synchronization
 public final class RecordingDestination: LogDestination {
     public let levels: Set<Level>
     private let capacity: Int
-    @ObservationIgnored private let storage = Mutex<[Entry]>([])
+    @ObservationIgnored private let storage: Mutex<[Entry]>
 
-    public init(levels: Set<Level>, capacity: Int) {
+    public init(levels: Set<Level>, capacity: Int, entries: [Entry] = []) {
         self.levels = levels
         self.capacity = capacity
+        storage = Mutex(Array(entries.suffix(capacity)))
     }
 
     public var entries: [Entry] {
@@ -23,6 +24,12 @@ public final class RecordingDestination: LogDestination {
                 entries.append(entry)
                 entries.removeFirst(max(0, entries.count - capacity))
             }
+        }
+    }
+
+    public func clear() {
+        withMutation(keyPath: \.entries) {
+            storage.withLock { $0.removeAll() }
         }
     }
 }

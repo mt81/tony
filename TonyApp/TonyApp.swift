@@ -43,14 +43,13 @@ struct AppStores {
     let permissions: PermissionStore
     let today: TodayStore
     let notifications: NotificationFeed
-    let logging: [Subscription]
+    let logging: AppLog
     private let healthSource: HealthKitSource
     private let notificationPresenter: NotificationPresenter
     let tasks: Store<TasksFeature>
     let you: YouStore
-    #if DEBUG
     let calendarDebug: Store<CalendarDebugFeature>
-    #endif
+    let modelCheck: Store<ModelCheckFeature>
 
     init?() {
         logging = AppLogging.start()
@@ -116,12 +115,11 @@ struct AppStores {
             locale: .current,
             now: now
         )
-        #if DEBUG
         calendarDebug = Store(
             state: CalendarDebugFeature.State(),
             environment: CalendarDebugFeature.Environment(permissions: permissions, repository: repository, coordinator: coordinator)
         )
-        #endif
+        modelCheck = Store(state: ModelCheckFeature.State(), environment: ModelCheckEnvironment.live)
         observeHealth()
         permissions.didGrant = { [self] permission in
             if permission == .health {
@@ -139,7 +137,6 @@ struct AppStores {
 
     /// Plans again, from the calendar, Health and weather, and schedules the notifications of the new plan.
     func refresh(_ trigger: RefreshTrigger) async {
-        let started = Date()
         let clock = ContinuousClock.now
         // First, so the chain goes on whatever happens to this run; it replaces the pending request.
         await BackgroundRefresh.submit(after: now())
@@ -149,9 +146,6 @@ struct AppStores {
         observeHealth()
         let duration = (ContinuousClock.now - clock) / .seconds(1)
         Logger.shared.log(.info, [.refresh], "refresh \(trigger.rawValue) took \(duration.formatted(.number.precision(.fractionLength(1)))) s")
-        #if DEBUG
-        RefreshLogFile.record(trigger: trigger, started: started, duration: duration)
-        #endif
     }
 
     private static func clock() -> @Sendable () -> Date {

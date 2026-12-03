@@ -3,7 +3,7 @@ import TonyPresentation
 import TonyUIKit
 import TonyUIModels
 
-/// Debug builds only: today's weather and blocks as the planner sees them, to check the calendar and weather on a device.
+/// today's weather and blocks as the planner sees them, to check the calendar and weather on a device.
 public struct CalendarDebugScreen: View {
     private let model: CalendarDebugScreenDataModel
 
@@ -54,9 +54,33 @@ public struct CalendarDebugScreen: View {
 }
 
 #if DEBUG
+private extension CalendarDebugScreenDataModel {
+    static var sample: CalendarDebugScreenDataModel {
+        let start = Date(timeIntervalSinceReferenceDate: 0)
+        return CalendarDebugScreenDataModel(
+            title: "Calendar check",
+            access: "Calendar access: not asked yet",
+            weather: "Weather today in Paris: rain",
+            places: [
+                ButtonDataModel(title: "Use Paris", accessibilityIdentifier: "placeParis", action: Action(id: "preview") { _ in }),
+                ButtonDataModel(title: "Clear the city", accessibilityIdentifier: "clearPlace", action: Action(id: "preview") { _ in }),
+            ],
+            requestAccess: ButtonDataModel(title: "Ask for calendar access", action: Action(id: "preview") { _ in }),
+            refresh: ButtonDataModel(title: "Read the calendar again", action: Action(id: "preview") { _ in }),
+            plannedAt: "Read at 8:00",
+            rows: [
+                .init(id: start, time: "0:00 to 7:00", detail: "Free · night · home", isBusy: false),
+                .init(id: start.addingTimeInterval(1), time: "10:00 to 11:00", detail: "Busy · 3 events merged · workday · home", isBusy: true),
+                .init(id: start.addingTimeInterval(2), time: "11:00 to 17:00", detail: "Partly available · workday · home", isBusy: false),
+            ],
+            onAppear: Action(id: "preview") { _ in }
+        )
+    }
+}
+
 #Preview("Calendar check") {
     NavigationStack {
-        CalendarDebugScreen(PreviewSamples.calendarDebug)
+        CalendarDebugScreen(.sample)
     }
     .tonyPreview(padding: 0)
 }
