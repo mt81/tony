@@ -10,7 +10,7 @@ APP := $(DERIVED)/Build/Products/Debug-iphonesimulator/Tony.app
 
 .PHONY: test test-ui check-imports build run clean
 
-# The test command: the import rule, then the unit tests of TonyCore, TonyStore and TonyPresentation.
+# The test command: the import rule, then the unit tests of TonyLog, TonyCore, TonyStore and TonyPresentation.
 test: check-imports
 	xcodebuild -project $(PROJECT) -scheme TonyUnitTests \
 		-destination '$(DESTINATION)' \
