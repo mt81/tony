@@ -140,6 +140,13 @@ extension Planner {
         return (day, items + (today?.done ?? []))
     }
 
+    /// Each task planned in `items`, counted done at its last step's end, so the later days see its cadence move on.
+    static func plannedAsDone(_ items: [DayPlan.Item]) -> [Completion] {
+        Dictionary(grouping: items, by: \.taskID).compactMap { taskID, steps in
+            steps.map(\.interval.end).max().map { Completion(id: UUID(), taskID: taskID, date: $0, outcome: .done) }
+        }
+    }
+
     /// The due tasks of a day not planned afresh by the user: tasks slid here first, in the order they slid, then the ones
     /// with a deadline, then the rest by score. A nap joins a day only when the user adds it.
     private static func candidates(_ index: Int, context: DayContext, from: Date, input: PlanInput, state: WeekState) -> [Candidate] {
@@ -234,11 +241,7 @@ extension Planner {
                 configuration: input.configuration.energy
             )
             : nil
-        for taskID in Set(items.map(\.taskID)) {
-            if let end = items.filter({ $0.taskID == taskID }).map(\.interval.end).max() {
-                state.completions.append(Completion(id: UUID(), taskID: taskID, date: end, outcome: .done))
-            }
-        }
+        state.completions += plannedAsDone(items)
         state.start = forecast.end
         let rests = rest.map { [$0] }?.filter { !dismissedRests.contains($0.beforeStepID) } ?? []
         return WeekPlan.Day(date: energy.interval.start, plan: DayPlan(items: items, rests: rests, movedForEnergy: movedForEnergy))

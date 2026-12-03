@@ -568,6 +568,7 @@ extension PlanCoordinator {
 
         var start = energy.morning
         var previousBedtimeCharge: Double?
+        var carried = completions
         for (index, context) in days.enumerated() {
             let day = context.interval
             let from = index == 0 ? min(max(now, day.start), day.end) : day.start
@@ -606,7 +607,7 @@ extension PlanCoordinator {
             previousBedtimeCharge = ledger.end
             let checks = Planner.check(
                 tasks: tasks,
-                completions: completions,
+                completions: carried,
                 plan: DayPlan(items: planned),
                 context: context,
                 from: from,
@@ -616,6 +617,7 @@ extension PlanCoordinator {
                 configuration: configuration
             )
             lines += ["TASKS"] + checks.map { text.taskLine(task: $0.task, check: $0.check) }
+            carried += Planner.plannedAsDone(planned)
             start = withPlan.end
         }
         return lines
