@@ -1,6 +1,5 @@
 import Foundation
 import MemberwiseInit
-import TonyUIModels
 
 @MemberwiseInit(.public)
 public struct TasksScreenDataModel {

@@ -1,6 +1,5 @@
 import Foundation
 import MemberwiseInit
-import TonyUIModels
 
 /// The usual week in a few lines, with the button that opens its form.
 @MemberwiseInit(.public)
