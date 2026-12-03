@@ -13,6 +13,27 @@ public struct Requirements: Codable, Sendable, Hashable {
 }
 
 extension Requirements {
+    public static let workweek: Set<Locale.Weekday> = [.monday, .tuesday, .wednesday, .thursday, .friday]
+    public static let allWeekdays: Set<Locale.Weekday> = workweek.union([.saturday, .sunday])
+
+    /// The days it allows, seven when it has no limit.
+    public var allowedDayCount: Int {
+        weekdays.isEmpty ? 7 : weekdays.count
+    }
+
+    /// Turning off the last day turns all on; all seven on is no limit.
+    public mutating func setWeekday(_ day: Locale.Weekday, isOn: Bool) {
+        var days = weekdays.isEmpty ? Self.allWeekdays : weekdays
+        if isOn {
+            days.insert(day)
+        } else {
+            days.remove(day)
+        }
+        weekdays = days.count == 7 ? [] : days
+    }
+}
+
+extension Requirements {
     private enum CodingKeys: String, CodingKey {
         case location, windows, weekdays, neededWeather
     }

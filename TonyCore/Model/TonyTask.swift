@@ -43,6 +43,11 @@ extension TonyTask {
         if case .repeating(let cadence) = schedule { cadence } else { nil }
     }
 
+    /// Only a one-time task can have a deadline.
+    public var canHaveDeadline: Bool {
+        if case .once = schedule { true } else { false }
+    }
+
     public var hasSeveralSteps: Bool {
         steps.count > 1
     }
@@ -55,6 +60,36 @@ extension TonyTask {
     /// Rest tasks are not listed or picked.
     public var isListed: Bool {
         kind != .rest
+    }
+
+    /// A blank task with the one step every task has: weekly, with an icon.
+    public static func newTask(id: UUID, stepID: UUID, now: Date) -> TonyTask {
+        TonyTask(
+            id: id,
+            name: "",
+            icon: "✅",
+            schedule: .repeating(.every(1, .week)),
+            rank: 0,
+            steps: [.blank(id: stepID)],
+            createdAt: now
+        )
+    }
+
+    /// The task as saved from a form: named, with its deadline when it is one-time, unnamed steps named after it,
+    /// and no wait after the last step.
+    public func finished(name: String, deadline: Date?) -> TonyTask {
+        var finished = self
+        finished.name = name
+        if case .once = schedule {
+            finished.schedule = .once(deadline: deadline)
+        }
+        for index in finished.steps.indices where finished.steps[index].name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            finished.steps[index].name = name
+        }
+        if let last = finished.steps.indices.last {
+            finished.steps[last].minimumGapToNextStep = 0
+        }
+        return finished
     }
 
     /// The place of the task in the list by rank, from 0.

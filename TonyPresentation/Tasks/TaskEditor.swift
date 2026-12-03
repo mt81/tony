@@ -74,9 +74,6 @@ public enum TaskEditor {
         case suggestSteps(forName: String)
     }
 
-    static let workweek: Set<Locale.Weekday> = [.monday, .tuesday, .wednesday, .thursday, .friday]
-    static let allWeekdays: Set<Locale.Weekday> = workweek.union([.saturday, .sunday])
-
     public static func reduce(_ state: inout State, _ action: Action) -> [Effect] {
         switch action {
         case .sentenceChanged(let sentence):
@@ -155,7 +152,7 @@ public enum TaskEditor {
         case .stepMinutesChanged(let id, let minutes):
             state.updateStep(id) { $0.duration = TimeInterval(minutes * 60) }
         case .stepAdded(let id):
-            state.task.steps.append(Step(id: id, name: "", duration: 30 * 60))
+            state.task.steps.append(.blank(id: id))
         case .stepsMoved(let source, let destination):
             state.task.steps.move(fromOffsets: source, toOffset: destination)
         case .stepsDeleted(let offsets):
@@ -199,7 +196,7 @@ public enum TaskEditor {
         case .everyDay: state.setInterval(Cadence.Interval(count: 1, unit: .day))
         case .weekdays:
             state.setInterval(Cadence.Interval(count: 1, unit: .day))
-            state.task.requirements.weekdays = workweek
+            state.task.requirements.weekdays = Requirements.workweek
         case .everyWeek: state.setInterval(Cadence.Interval(count: 1, unit: .week))
         case .everyTwoWeeks: state.setInterval(Cadence.Interval(count: 2, unit: .week))
         case .everyMonth: state.setInterval(Cadence.Interval(count: 1, unit: .month))

@@ -82,7 +82,7 @@ extension TaskEditor {
             type: type(state, locale: locale, edit: edit),
             repeats: state.goal != nil ? nil : repeats(state, context: context, edit: edit),
             goal: state.goal.map { goal($0, state: state, locale: locale, edit: edit) },
-            deadline: state.canHaveDeadline ? deadline(state, locale: locale, edit: edit) : nil,
+            deadline: state.task.canHaveDeadline ? deadline(state, locale: locale, edit: edit) : nil,
             whenItFitsHeader: localized("When it fits", locale),
             location: location(task.requirements, locale: locale, edit: edit),
             days: days(task.requirements, context: context, edit: edit),

@@ -168,11 +168,9 @@ public enum CadenceRules {
         }
 
         func workweek(_ pattern: String) -> Rule<Set<Locale.Weekday>> {
-            Rule(pattern: pattern) { _, _ in CadenceRules.workweek }
+            Rule(pattern: pattern) { _, _ in Requirements.workweek }
         }
     }
-
-    private static let workweek: Set<Locale.Weekday> = [.monday, .tuesday, .wednesday, .thursday, .friday]
 
     private static let englishNumbers = ["one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7]
     private static let frenchNumbers = ["un": 1, "une": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6, "sept": 7]
