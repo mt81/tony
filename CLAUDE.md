@@ -73,6 +73,29 @@ Never push red.
 - Never claim a test passed unless it ran. Say which couldn't run and why.
 - A failing test means fixing the code, or the test if behaviour changed on purpose. Never skip, loosen or delete one. Known gaps use `withKnownIssue` with a reason.
 
+## Designing code
+
+Design before code. Changing the core, the mapping or the UI touches only that layer; nobody has to read the others to do it.
+
+Layers, dependencies pointing inward (UI → Presentation → Core ← Store):
+
+- Core: entities and domain rules. Pure: no UI, wording, formatting or storage.
+- Store: persistence and system services, behind protocols the core owns.
+- Presentation: state and use cases; maps core values to UI models. No domain rules.
+- UI: draws UI models and sends actions. No domain types, no logic.
+- App: composition root only; it wires everything together.
+
+Separation of concerns:
+
+- One type, one reason to change. If its name needs "and", split it.
+- Depend on small protocols the consumer owns, not on concrete types.
+- Mapping is its own pure type between layers.
+- Boundaries pass value types, never framework or storage types.
+- A layer talks only to its neighbour.
+- Add a type rather than a branch in an existing one; compose, don't grow.
+- Before code: list the parts, their layer, their one job and the contracts. A type or file that would pass the size limits is split first.
+- Code logs what it decides and why, by subject, through the shared logger. It never builds debug text or knows a debug view; debug views subscribe to their subjects. No `print`.
+
 ## Code
 
 - Fix causes, not symptoms. Stay in scope; flag other problems.
