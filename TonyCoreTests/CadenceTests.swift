@@ -6,6 +6,8 @@ import Testing
 struct CadenceCase: Sendable, CustomTestStringConvertible {
     var testDescription: String
     var cadence: Cadence?
+    /// The weekdays the task allows; empty for any day.
+    var days: Set<Locale.Weekday> = []
     var created = 1
     var done: [Int] = []
     /// Days with a later, a not today and a skipped completion, none of which counts as done.
@@ -17,6 +19,8 @@ struct CadenceCase: Sendable, CustomTestStringConvertible {
     init(
         _ testDescription: String,
         _ cadence: Cadence?,
+        days: Set<Locale.Weekday> = [],
+        created: Int = 1,
         done: [Int] = [],
         unfinished: [Int] = [],
         on: Int,
@@ -25,6 +29,8 @@ struct CadenceCase: Sendable, CustomTestStringConvertible {
     ) {
         self.testDescription = testDescription
         self.cadence = cadence
+        self.days = days
+        self.created = created
         self.done = done
         self.unfinished = unfinished
         self.on = on
@@ -37,9 +43,9 @@ struct CadenceCase: Sendable, CustomTestStringConvertible {
             id: try Fixtures.identifier(1),
             name: "Water the plants",
             icon: "leaf",
-            kind: .recurring,
+            schedule: cadence.map { .repeating($0) } ?? .once(deadline: nil),
             rank: 0,
-            cadence: cadence,
+            requirements: Requirements(weekdays: days),
             createdAt: try Fixtures.november(created)
         )
     }
@@ -62,8 +68,9 @@ struct CadenceCase: Sendable, CustomTestStringConvertible {
 }
 
 private let everyFiveDays = Cadence.every(5, .day)
-private let mondayAndThursday = Cadence.weekdays([.monday, .thursday])
-private let threePerWeek = Cadence.timesPerWeek(3)
+/// Tasks saved as weekdays read as every day on those days.
+private let everyDay = Cadence.every(1, .day)
+private let mondayAndThursday: Set<Locale.Weekday> = [.monday, .thursday]
 
 private let cadenceCases: [CadenceCase] = [
     CadenceCase("after completion, never done, creation day", everyFiveDays, on: 1, isDue: true),
@@ -86,26 +93,15 @@ private let cadenceCases: [CadenceCase] = [
     CadenceCase("every month, late", .every(1, .month), done: [3], on: 43, isDue: true, neglect: expm1(10.0 / 30)),
     CadenceCase("every year, done", .every(1, .year), done: [3], on: 360, isDue: false),
 
-    CadenceCase("weekdays, never done, before first weekday", mondayAndThursday, on: 1, isDue: false),
-    CadenceCase("weekdays, never done, first weekday", mondayAndThursday, on: 2, isDue: true),
-    CadenceCase("weekdays, done on the day, next day", mondayAndThursday, done: [2], on: 3, isDue: false),
-    CadenceCase("weekdays, done on the day, next weekday", mondayAndThursday, done: [2], on: 5, isDue: true),
-    CadenceCase("weekdays, done early, still due on the day", mondayAndThursday, done: [2, 4], on: 5, isDue: true),
-    CadenceCase("weekdays, late", mondayAndThursday, on: 3, isDue: true, neglect: expm1(1.0 / 3.5)),
-    CadenceCase("weekdays, done late", mondayAndThursday, done: [3], on: 4, isDue: false),
-    CadenceCase("weekdays, done late, next weekday", mondayAndThursday, done: [3], on: 5, isDue: true),
-    CadenceCase("weekdays, skipped", mondayAndThursday, unfinished: [2], on: 4, isDue: true, neglect: expm1(2.0 / 3.5)),
-
-    CadenceCase("per week, never done", threePerWeek, on: 2, isDue: true),
-    CadenceCase("per week, short of quota", threePerWeek, done: [2, 3], on: 4, isDue: true),
-    CadenceCase("per week, quota met early", threePerWeek, done: [2, 3, 4], on: 5, isDue: false),
-    CadenceCase("per week, new week", threePerWeek, done: [2, 3, 4], on: 9, isDue: true),
-    CadenceCase("per week, late in the week", threePerWeek, done: [8], on: 8, isDue: true),
-    CadenceCase("per week, skipped", threePerWeek, unfinished: [2, 3, 4], on: 5, isDue: true),
-    CadenceCase(
-        "per week, a week without a session",
-        threePerWeek, done: [2], on: 12, isDue: true, neglect: expm1(3.0 / (7.0 / 3))
-    ),
+    CadenceCase("migrated weekdays, never done, before first weekday", everyDay, days: mondayAndThursday, on: 1, isDue: false),
+    CadenceCase("migrated weekdays, never done, first weekday", everyDay, days: mondayAndThursday, on: 2, isDue: true),
+    CadenceCase("migrated weekdays, done on the day, next day", everyDay, days: mondayAndThursday, done: [2], on: 3, isDue: false),
+    CadenceCase("migrated weekdays, done on the day, next weekday", everyDay, days: mondayAndThursday, done: [2], on: 5, isDue: true),
+    CadenceCase("migrated weekdays, done early, still due on the day", everyDay, days: mondayAndThursday, done: [2, 4], on: 5, isDue: true),
+    CadenceCase("migrated weekdays, late", everyDay, days: mondayAndThursday, on: 3, isDue: true, neglect: expm1(1.0 / 3.5)),
+    CadenceCase("migrated weekdays, done late", everyDay, days: mondayAndThursday, done: [3], on: 4, isDue: false),
+    CadenceCase("migrated weekdays, done late, next weekday", everyDay, days: mondayAndThursday, done: [3], on: 5, isDue: true),
+    CadenceCase("migrated weekdays, skipped", everyDay, days: mondayAndThursday, unfinished: [2], on: 4, isDue: true, neglect: expm1(2.0 / 3.5)),
 
     CadenceCase("one-time, never done", nil, on: 20, isDue: true),
     CadenceCase("one-time, done", nil, done: [3], on: 20, isDue: false),
@@ -132,7 +128,7 @@ struct ScheduleCase: Sendable, CustomTestStringConvertible {
     }
 
     func cadenceCase() throws -> CadenceCase {
-        let cadence = Cadence.interval(interval, countedFrom: .schedule(from: try Fixtures.november(start)))
+        let cadence = Cadence(interval: interval, countedFrom: .schedule(from: try Fixtures.november(start)))
         return CadenceCase(testDescription, cadence, done: done, on: on, isDue: isDue, neglect: neglect)
     }
 }
@@ -197,23 +193,6 @@ func dueAndNeglect(cadenceCase: CadenceCase) throws {
     ]
 
     #expect(task.isDue(completions: completions, on: try Fixtures.november(7), calendar: Fixtures.calendar))
-}
-
-@Test func weeklyQuotaProgressCountsThisWeekOnly() throws {
-    let task = try CadenceCase("quota", threePerWeek, on: 12, isDue: true).task()
-    let completions = try [4, 9, 11, 13].map { day in
-        Completion(id: UUID(), taskID: task.id, date: try Fixtures.november(day, hour: 18), outcome: .done)
-    }
-
-    let progress = task.weeklyQuotaProgress(completions: completions, on: try Fixtures.november(12), calendar: Fixtures.calendar)
-
-    #expect(progress == WeeklyQuotaProgress(done: 2, target: 3, daysLeft: 4))
-}
-
-@Test func weeklyQuotaProgressIsNilForOtherCadences() throws {
-    let task = try CadenceCase("no quota", everyFiveDays, on: 2, isDue: true).task()
-
-    #expect(task.weeklyQuotaProgress(completions: [], on: try Fixtures.november(2), calendar: Fixtures.calendar) == nil)
 }
 
 @Test func dueDayIsTheNextDayTheTaskComesDue() throws {

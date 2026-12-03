@@ -83,19 +83,19 @@ struct DrainCase: CustomTestStringConvertible, Sendable {
 private let neutral = Effort(physical: .none, mental: .none, feeling: .neutral)
 
 private let drainCases: [DrainCase] = [
-    DrainCase(name: "a meeting", activities: [(.meeting, 0, 60)], cost: 3),
-    DrainCase(name: "two hours of meetings in a row", activities: [(.meeting, 0, 60), (.meeting, 60, 60)], cost: 3 + 3),
-    DrainCase(name: "two meetings with a break", activities: [(.meeting, 0, 60), (.meeting, 70, 60)], cost: 3 + 3 - 5),
-    DrainCase(name: "two meetings far apart", activities: [(.meeting, 0, 60), (.meeting, 120, 60)], cost: 3 + 3),
-    DrainCase(name: "work", activities: [(.work, 0, 60)], cost: 3),
-    DrainCase(name: "a meeting during work", activities: [(.work, 0, 60), (.meeting, 0, 30)], cost: 1.5 + 1.5),
-    DrainCase(name: "a commute", activities: [(.commute, 0, 30)], cost: 3),
-    DrainCase(name: "a light task", activities: [(.task(Effort()), 0, 60)], cost: 10 + 5 * 15 / 60 + 2),
-    DrainCase(name: "a task of no effort", activities: [(.task(neutral), 0, 30)], cost: 5 * 0.5 + 2),
-    DrainCase(name: "a hard, tedious task", activities: [(.task(Effort(physical: .hard, mental: .none, feeling: .tedious)), 0, 60)], cost: 35 * 1.2 + 2),
-    DrainCase(name: "a moderate, enjoyable task", activities: [(.task(Effort(physical: .moderate, mental: .none, feeling: .enjoyable)), 0, 60)], cost: 20 * 0.5 + 2),
-    DrainCase(name: "a demanding task", activities: [(.task(Effort(physical: .none, mental: .demanding)), 0, 60)], cost: 5 + 20 * 15 / 60 + 2),
-    DrainCase(name: "two steps with a break", activities: [(.task(neutral), 0, 30), (.task(neutral), 40, 30)], cost: 2 * (2.5 + 2) - 5),
+    DrainCase(name: "a meeting", activities: [(.meeting, 0, 60)], cost: 0.5),
+    DrainCase(name: "two hours of meetings in a row", activities: [(.meeting, 0, 60), (.meeting, 60, 60)], cost: 0.5 + 0.5),
+    DrainCase(name: "two meetings with a break", activities: [(.meeting, 0, 60), (.meeting, 70, 60)], cost: 0.5 + 0.5 - 5),
+    DrainCase(name: "two meetings far apart", activities: [(.meeting, 0, 60), (.meeting, 120, 60)], cost: 0.5 + 0.5),
+    DrainCase(name: "work", activities: [(.work, 0, 60)], cost: 0.5),
+    DrainCase(name: "a meeting during work", activities: [(.work, 0, 60), (.meeting, 0, 30)], cost: 0.25 + 0.25),
+    DrainCase(name: "a commute", activities: [(.commute, 0, 30)], cost: 0.5),
+    DrainCase(name: "a light task", activities: [(.task(Effort()), 0, 60)], cost: 1.5 + 0.5 * 15 / 60 + 0.25),
+    DrainCase(name: "a task of no effort", activities: [(.task(neutral), 0, 30)], cost: 0.5 * 0.5 + 0.25),
+    DrainCase(name: "a hard, tedious task", activities: [(.task(Effort(physical: .hard, mental: .none, feeling: .tedious)), 0, 60)], cost: 6 * 1.2 + 0.25),
+    DrainCase(name: "a moderate, enjoyable task", activities: [(.task(Effort(physical: .moderate, mental: .none, feeling: .enjoyable)), 0, 60)], cost: 3 * 0.5 + 0.25),
+    DrainCase(name: "a demanding task", activities: [(.task(Effort(physical: .none, mental: .demanding)), 0, 60)], cost: 0.5 + 2 * 15 / 60 + 0.25),
+    DrainCase(name: "two steps with a break", activities: [(.task(neutral), 0, 30), (.task(neutral), 40, 30)], cost: 2 * (0.25 + 0.25) - 5),
     DrainCase(name: "a vigorous workout", activities: [(.workout(.vigorous), 0, 60)], cost: 15),
     DrainCase(name: "a light workout", activities: [(.workout(.light), 0, 60)], cost: -5),
     DrainCase(name: "a walk", activities: [(.walk, 0, 20)], cost: -7),
@@ -153,7 +153,7 @@ func lowChargeSlowsATaskExponentially(charge: Double, minutes: Double) throws {
     let configuration = try Fixtures.configuration()
 
     #expect(configuration.energy.safte.capacityMinutes == 2880)
-    #expect(configuration.energy.minimumChargePercent == 20)
+    #expect(configuration.energy.minimumChargePercent == 10)
 }
 
 // MARK: SAFTE, one rule at a time

@@ -5,6 +5,22 @@ import TonyUIModels
 extension TaskEditor {
     typealias Edit = @MainActor (Action) -> Void
 
+    static func type(_ state: State, locale: Locale, edit: @escaping Edit) -> MenuRowDataModel {
+        let types: [(TaskType, String)] = [
+            (.task, localized("Task", locale)),
+            (.goal, localized("Goal", locale)),
+        ]
+        return MenuRowDataModel(
+            PickerDataModel(
+                title: localized("Type", locale),
+                options: types.map { .init(id: $0.0.rawValue, title: $0.1) },
+                selectedID: state.type.rawValue,
+                onSelect: TonyUIModels.Action(id: "typeChanged") { id in TaskType(rawValue: id).map { edit(.typeChanged($0)) } }
+            ),
+            accessibilityIdentifier: "type"
+        )
+    }
+
     static func repeats(_ state: State, context: PresentationContext, edit: @escaping Edit) -> RepeatsDataModel {
         let locale = context.locale
         let choices: [(Repeats, String)] = [
@@ -15,7 +31,6 @@ extension TaskEditor {
             (.everyTwoWeeks, Cadence.Interval(count: 2, unit: .week).text(locale: locale)),
             (.everyMonth, Cadence.Interval(count: 1, unit: .month).text(locale: locale)),
             (.everyYear, Cadence.Interval(count: 1, unit: .year).text(locale: locale)),
-            (.timesAWeek, localized("Times a week", locale)),
             (.custom, localized("Custom", locale)),
         ]
         let picker = PickerDataModel(
@@ -26,80 +41,71 @@ extension TaskEditor {
         )
 
         return RepeatsDataModel(
-            menu: MenuRowDataModel(picker, value: repeatsValue(state.task.cadence, context: context), accessibilityIdentifier: "repeats"),
-            target: state.repeats == .timesAWeek
-                ? StepperDataModel(
-                    title: localized("Target", locale),
-                    valueText: localized("\(state.timesPerWeek) a week", locale),
-                    value: state.timesPerWeek,
-                    range: 1...7,
-                    onChange: TonyUIModels.Action(id: "timesPerWeekChanged") { edit(.timesPerWeekChanged($0)) }
-                )
-                : nil,
-            custom: state.repeats == .custom ? custom(state, context: context, edit: edit) : nil
+            menu: MenuRowDataModel(picker, value: repeatsValue(state, locale: locale), accessibilityIdentifier: "repeats"),
+            custom: state.repeats == .custom ? custom(state, locale: locale, edit: edit) : nil
         )
     }
 
-    /// The custom frequency is the interval's unit, or weekly on fixed weekdays.
-    private static func custom(_ state: State, context: PresentationContext, edit: @escaping Edit) -> CustomRepeatDataModel {
-        let locale = context.locale
+    /// A goal's Target and Frequency. The target goes up to the days the goal allows in a week.
+    static func goal(_ goal: Goal, state: State, locale: Locale, edit: @escaping Edit) -> GoalDataModel {
+        let frequencies: [(Goal.Period, String)] = [
+            (.day, localized("Daily", locale)),
+            (.week, localized("Weekly", locale)),
+        ]
+        return GoalDataModel(
+            target: StepperDataModel(
+                title: localized("Target", locale),
+                valueText: goal.target.formatted(.number.locale(locale)),
+                value: goal.target,
+                range: 1...state.maximumTarget(for: goal.period),
+                onChange: TonyUIModels.Action(id: "targetChanged") { edit(.targetChanged($0)) }
+            ),
+            frequency: MenuRowDataModel(
+                PickerDataModel(
+                    title: localized("Frequency", locale),
+                    options: frequencies.map { .init(id: $0.0.rawValue, title: $0.1) },
+                    selectedID: goal.period.rawValue,
+                    onSelect: TonyUIModels.Action(id: "periodChanged") { id in Goal.Period(rawValue: id).map { edit(.periodChanged($0)) } }
+                ),
+                accessibilityIdentifier: "goalFrequency"
+            )
+        )
+    }
+
+    /// The custom frequency is the interval's unit and count; its days are the Days row's.
+    private static func custom(_ state: State, locale: Locale, edit: @escaping Edit) -> CustomRepeatDataModel {
         let units: [(Cadence.Interval.Unit, String)] = [
             (.day, localized("Daily", locale)),
             (.week, localized("Weekly", locale)),
             (.month, localized("Monthly", locale)),
             (.year, localized("Yearly", locale)),
         ]
-        let selectedWeekdays: Set<Locale.Weekday> = if case .weekdays(let days) = state.task.cadence { days } else { [] }
-        let unit = state.task.cadence?.interval?.unit ?? .week
-        let weekdays: [LabelToggleDataModel] =
-            unit == .week
-            ? context.calendar.orderedWeekdays(locale: locale).map { day in
-                let name = day.name.capitalized(with: locale)
-                return LabelToggleDataModel(
-                    id: day.weekday.rawValue,
-                    label: String(name.prefix(1)),
-                    title: name,
-                    isOn: selectedWeekdays.contains(day.weekday),
-                    onChange: TonyUIModels.Action(id: "weekdayToggled", parameters: day.weekday) { weekday, isOn in edit(.weekdayToggled(weekday, isOn: isOn)) }
-                )
-            }
-            : []
+        let interval = state.task.cadence?.interval
 
         return CustomRepeatDataModel(
             frequency: MenuRowDataModel(
                 PickerDataModel(
                     title: localized("Frequency", locale),
                     options: units.map { .init(id: $0.0.rawValue, title: $0.1) },
-                    selectedID: unit.rawValue,
+                    selectedID: (interval?.unit ?? .week).rawValue,
                     onSelect: TonyUIModels.Action(id: "customUnitChanged") { id in Cadence.Interval.Unit(rawValue: id).map { edit(.customUnitChanged($0)) } }
                 )
             ),
-            count: state.task.cadence?.interval.map { interval in
+            count: interval.map { interval in
                 StepperDataModel(
                     title: interval.text(locale: locale),
                     value: interval.count,
                     range: 1...interval.unit.maximumCount,
                     onChange: TonyUIModels.Action(id: "intervalCountChanged") { edit(.intervalCountChanged($0)) }
                 )
-            },
-            weekdays: weekdays
+            }
         )
     }
 
-    private static func repeatsValue(_ cadence: Cadence?, context: PresentationContext) -> String {
-        let locale = context.locale
-        switch cadence {
-        case nil:
-            return localized("Never", locale)
-        case .interval(let interval, _):
-            return interval.text(locale: locale)
-        case .weekdays(let weekdays) where weekdays == TaskEditor.workweek:
-            return localized("Weekdays", locale)
-        case .weekdays(let weekdays):
-            let names = context.calendar.orderedWeekdays(locale: locale).filter { weekdays.contains($0.weekday) }.map(\.name)
-            return localized("Every \(names.formatted(.list(type: .and).locale(locale)))", locale)
-        case .timesPerWeek(let times):
-            return localized("\(times) times a week", locale)
+    private static func repeatsValue(_ state: State, locale: Locale) -> String {
+        switch state.task.schedule {
+        case .once, .rest, .goal: localized("Never", locale)
+        case .repeating(let cadence): state.repeats == .weekdays ? localized("Weekdays", locale) : cadence.interval.text(locale: locale)
         }
     }
 

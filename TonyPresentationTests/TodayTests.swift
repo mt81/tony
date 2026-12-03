@@ -270,6 +270,48 @@ private func morningMeetings() throws -> [CalendarEvent] {
 }
 
 @MainActor
+@Test(arguments: [("en_GB", "Mark Plants as not done"), ("fr_FR", "Marquer Plants comme non fait")])
+func aDoneStepSaysItCanBeUnchecked(language: String, title: String) async throws {
+    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")])
+    _ = await day.open()
+    await day.store.check(try day.items()[0])
+
+    let done = try #require(day.viewModel(language: language).done.first)
+
+    #expect(done.uncheck.title == title)
+}
+
+@MainActor
+@Test func uncheckingADoneStepPutsItBackAsATask() async throws {
+    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants"), try Sample.task(2, "Vacuum")])
+    let viewModel = await day.open()
+    await day.store.check(try day.items()[0])
+
+    let done = try #require(await day.repository.completions().first { $0.stepID != nil })
+
+    await day.store.uncheck(done)
+
+    #expect(viewModel.done.isEmpty)
+    #expect(viewModel.taskItems.map(\.title).contains("Plants"))
+    #expect(await day.repository.completions().isEmpty)
+}
+
+@MainActor
+@Test func theUncheckButtonUnchecksItsStep() async throws {
+    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")])
+    let viewModel = await day.open()
+    await day.store.check(try day.items()[0])
+
+    try #require(viewModel.done.first).uncheck.action.execute()
+    // The button starts the store's work without waiting for it; sleeping lets that work run.
+    for _ in 0..<200 where !(await day.repository.completions().isEmpty) {
+        try await Task.sleep(for: .milliseconds(10))
+    }
+
+    #expect(await day.repository.completions().isEmpty)
+}
+
+@MainActor
 @Test func theCheckButtonChecksItsItem() async throws {
     let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")])
     let viewModel = await day.open()
@@ -334,7 +376,7 @@ private func morningMeetings() throws -> [CalendarEvent] {
 
 @MainActor
 @Test func aTaskWithADeadlineCannotBeRefused() async throws {
-    let passport = try Sample.task(1, "Passport", kind: .oneTime, cadence: nil, mustHappenBy: try Sample.november(12))
+    let passport = try Sample.task(1, "Passport", cadence: nil, mustHappenBy: try Sample.november(12))
     let day = try Day(hour: 8, tasks: [passport])
 
     let viewModel = await day.open()
@@ -394,7 +436,7 @@ private func morningMeetings() throws -> [CalendarEvent] {
 @MainActor
 @Test func aWordingThatNamesATimeOrATaskOutsideThePlanIsNotShown() async throws {
     let plants = try Sample.task(1, "Plants")
-    let gym = try Sample.task(2, "Gym", kind: .goal, cadence: .timesPerWeek(1))
+    let gym = try Sample.task(2, "Gym", cadence: nil, goal: Goal(target: 1, period: .week))
     let wrongTime = try Day(hour: 8, tasks: [plants], languageService: FakeLanguageService(briefing: "Water the plants at 9:15."))
     let wrongTask = try Day(hour: 8, tasks: [plants, gym], languageService: FakeLanguageService(briefing: "Plants first, then the gym."))
     try await wrongTask.repository.save(try Sample.done(gym, day: 9))
@@ -1401,7 +1443,9 @@ private func heavyMorning() throws -> [CalendarEvent] {
 @Test func theBriefingSaysWhichTaskMovedForEnergyAndToWhichDayInBothLanguages() async throws {
     var vacuum = try Sample.task(1, "Vacuum")
     vacuum.effort = Effort(physical: .hard, mental: .none, feeling: .neutral)
-    let day = try Day(hour: 8, tasks: [vacuum], meetings: try heavyMorning())
+    var draining = try PlannerConfiguration.bundled()
+    draining.energy.meetingPercentPerHour = 10
+    let day = try Day(hour: 8, tasks: [vacuum], meetings: try heavyMorning(), configuration: draining)
     let english = await day.open()
     let french = day.viewModel(language: "fr_FR")
 
@@ -1436,7 +1480,7 @@ private func tired() throws -> PlannerConfiguration {
 
 /// A task of no effort due today, in the evening.
 private func taxReturn() throws -> TonyTask {
-    var task = try Sample.task(1, "Tax return", kind: .oneTime, cadence: nil, mustHappenBy: try Sample.november(10))
+    var task = try Sample.task(1, "Tax return", cadence: nil, mustHappenBy: try Sample.november(10))
     task.requirements.windows = [.evening]
     task.effort = Effort(physical: .none, mental: .none, feeling: .neutral)
     return task
@@ -1661,7 +1705,7 @@ private func time(_ date: Date, language: String = "en_GB") -> String {
 
 @MainActor
 @Test func aLaterDayTaskWithADeadlineOffersNoNotThatDay() async throws {
-    let passport = try Sample.task(1, "Passport", kind: .oneTime, cadence: nil, mustHappenBy: try Sample.november(14))
+    let passport = try Sample.task(1, "Passport", cadence: nil, mustHappenBy: try Sample.november(14))
     let day = try Day(hour: 8, tasks: [passport])
     let viewModel = await day.open()
     let item = try #require(try day.items().first { $0.taskID == passport.id })

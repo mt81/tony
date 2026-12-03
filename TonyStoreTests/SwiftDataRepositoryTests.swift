@@ -11,12 +11,10 @@ private func task(_ name: String) -> TonyTask {
         id: UUID(),
         name: name,
         icon: "star",
-        kind: .recurring,
+        schedule: .once(deadline: referenceDate.addingTimeInterval(86_400)),
         rank: 99,
-        cadence: .weekdays([.monday, .thursday]),
-        requirements: Requirements(location: .home, windows: [.evening], neededWeather: [.clear, .fair]),
+        requirements: Requirements(location: .home, windows: [.evening], weekdays: [.monday, .thursday], neededWeather: [.clear, .fair]),
         steps: [Step(id: UUID(), name: name, duration: 30 * 60)],
-        mustHappenBy: referenceDate.addingTimeInterval(86_400),
         createdAt: referenceDate
     )
 }
@@ -66,7 +64,7 @@ private func repository(with names: [String]) async throws -> (SwiftDataReposito
     let (repository, tasks) = try await repository(with: ["Laundry", "Plants"])
     var plants = tasks[1]
     plants.name = "Water the plants"
-    plants.cadence = .every(5, .day)
+    plants.schedule = .repeating(.every(5, .day))
     plants.rank = 42
 
     try await repository.save(plants)
@@ -86,6 +84,19 @@ private func repository(with names: [String]) async throws -> (SwiftDataReposito
 
     #expect(try await repository.tasks().map(\.name) == ["Plants"])
     #expect(try await repository.completions().map(\.taskID) == [tasks[1].id])
+}
+
+@Test func deletingCompletionsRemovesOnlyThose() async throws {
+    let (repository, tasks) = try await repository(with: ["Laundry", "Plants"])
+    let kept = completion(of: tasks[1])
+    let deleted = [completion(of: tasks[0]), completion(of: tasks[0], after: 60)]
+    for completion in deleted + [kept] {
+        try await repository.save(completion)
+    }
+
+    try await repository.deleteCompletions(ids: Set(deleted.map(\.id)))
+
+    #expect(try await repository.completions() == [kept])
 }
 
 @Test func reorderingPutsTheTasksInTheGivenOrder() async throws {

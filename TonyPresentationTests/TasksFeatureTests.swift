@@ -8,7 +8,7 @@ private func loadedState() throws -> TasksFeature.State {
     var state = TasksFeature.State()
     let tasks = [
         try Sample.task(1, "Laundry"),
-        try Sample.task(2, "Gym", kind: .goal, cadence: .timesPerWeek(4)),
+        try Sample.task(2, "Gym", cadence: nil, goal: Goal(target: 4, period: .week)),
         try Sample.task(3, "Plants"),
         try Sample.task(4, "Vacuum"),
     ]
@@ -99,7 +99,7 @@ private func dataModel(_ state: TasksFeature.State, language: String = "en") thr
     let (model, _) = try dataModel(try loadedState())
 
     #expect(model.sections.map(\.title) == ["Recurring", "Goals"])
-    #expect(model.sections.map(\.hint) == ["Top matters most", "Flexible days"])
+    #expect(model.sections.map(\.hint) == ["Top matters most", nil])
     #expect(model.sections[0].rows.map(\.title) == ["Laundry", "Plants", "Vacuum"])
     #expect(model.sections[0].rows[0].accessibilityIdentifier == "task-Laundry")
 }
@@ -108,7 +108,7 @@ private func dataModel(_ state: TasksFeature.State, language: String = "en") thr
 @Test func rowsSayWhenTheTaskIsDueInTheUsersLanguage() throws {
     var state = TasksFeature.State()
     let plants = try Sample.task(1, "Plants")
-    let trash = try Sample.task(2, "Trash", cadence: .weekdays([.tuesday]))
+    let trash = try Sample.task(2, "Trash", cadence: .every(1, .day), requirements: Requirements(weekdays: [.tuesday]))
     _ = TasksFeature.reduce(&state, .loaded(tasks: [plants, trash], completions: [try Sample.done(plants, day: 9), try Sample.done(trash, day: 10)]))
 
     let (english, _) = try dataModel(state)
@@ -120,10 +120,65 @@ private func dataModel(_ state: TasksFeature.State, language: String = "en") thr
     #expect(french.sections[0].rows.map(\.status.title) == ["Dans 4 jours", "Dans 7 jours"])
 }
 
+struct RowCase: Sendable, CustomTestStringConvertible {
+    var testDescription: String
+    var cadence: Cadence?
+    var goal: Goal?
+    var weekdays: Set<Locale.Weekday> = []
+    var deadline: Int?
+    var english: String
+    var french: String
+
+    init(_ testDescription: String, cadence: Cadence? = nil, goal: Goal? = nil, weekdays: Set<Locale.Weekday> = [], deadline: Int? = nil, _ english: String, _ french: String) {
+        self.testDescription = testDescription
+        self.cadence = cadence
+        self.goal = goal
+        self.weekdays = weekdays
+        self.deadline = deadline
+        self.english = english
+        self.french = french
+    }
+}
+
+@MainActor
+@Test(arguments: [
+    RowCase("every day, one day", cadence: .every(1, .day), weekdays: [.tuesday], "Every Tuesday", "Chaque mardi"),
+    RowCase("every day, two days", cadence: .every(1, .day), weekdays: [.monday, .wednesday], "Every Monday and Wednesday", "Chaque lundi et mercredi"),
+    RowCase("every day, Monday to Friday", cadence: .every(1, .day), weekdays: [.monday, .tuesday, .wednesday, .thursday, .friday], "Every Monday, Tuesday, Wednesday, Thursday, and Friday", "Chaque lundi, mardi, mercredi, jeudi et vendredi"),
+    RowCase("an interval and a day", cadence: .every(2, .week), weekdays: [.saturday], "Every 2 weeks after last time · Sat", "Toutes les 2 semaines après la dernière fois · sam."),
+    RowCase("an interval and no days", cadence: .every(5, .day), "Every 5 days after last time", "Tous les 5 jours après la dernière fois"),
+    RowCase("a weekly goal", goal: Goal(target: 3, period: .week), "3 times a week", "3 fois par semaine"),
+    RowCase("a weekly goal and days", goal: Goal(target: 3, period: .week), weekdays: [.monday, .wednesday, .friday], "3 times a week · Mon, Wed, Fri", "3 fois par semaine · lun., mer., ven."),
+    RowCase("a daily goal", goal: Goal(target: 1, period: .day), "Once a day", "Une fois par jour"),
+    RowCase("a daily goal and days", goal: Goal(target: 1, period: .day), weekdays: [.monday, .wednesday], "Once a day · Mon, Wed", "Une fois par jour · lun., mer."),
+    RowCase("one-time, no date", "No date", "Sans date"),
+    RowCase("one-time, a day", weekdays: [.saturday], "No date · Sat", "Sans date · sam."),
+    RowCase("one-time, a deadline", deadline: 20, "By Friday, November 20", "D’ici vendredi 20 novembre"),
+    RowCase("one-time, a deadline and a day", weekdays: [.saturday], deadline: 20, "By Friday, November 20 · Sat", "D’ici vendredi 20 novembre · sam."),
+])
+func theRowTextJoinsTheScheduleAndTheDays(rowCase: RowCase) throws {
+    let task = try Sample.task(
+        1,
+        "Task",
+        cadence: rowCase.cadence,
+        goal: rowCase.goal,
+        requirements: Requirements(weekdays: rowCase.weekdays),
+        mustHappenBy: try rowCase.deadline.map { try Sample.november($0) }
+    )
+    var state = TasksFeature.State()
+    _ = TasksFeature.reduce(&state, .loaded(tasks: [task], completions: []))
+
+    let english = try dataModel(state).0.sections[0].rows[0].subtitle
+    let french = try dataModel(state, language: "fr").0.sections[0].rows[0].subtitle
+
+    #expect(english == rowCase.english)
+    #expect(french == rowCase.french)
+}
+
 @MainActor
 @Test func rowsNameTheIntervalAndWhatItCountsFrom() throws {
     var state = TasksFeature.State()
-    let fixedMonthly = Cadence.interval(Cadence.Interval(count: 1, unit: .month), countedFrom: .schedule(from: try Sample.november(1)))
+    let fixedMonthly = Cadence(interval: Cadence.Interval(count: 1, unit: .month), countedFrom: .schedule(from: try Sample.november(1)))
     let tasks = [
         try Sample.task(1, "Sheets", cadence: .every(2, .week)),
         try Sample.task(2, "Kettle", cadence: .every(3, .month)),
@@ -374,8 +429,8 @@ private func compose(_ sentence: String, language: String = "en", languageServic
     let (store, form) = try await compose("Water the plants every 5 days")
 
     #expect(form.name.text == "Water the plants")
-    #expect(form.repeats.menu.value == "Every 5 days")
-    #expect(form.repeats.menu.choices.selectedID == TaskEditor.Repeats.custom.rawValue)
+    #expect(form.repeats?.menu.value == "Every 5 days")
+    #expect(form.repeats?.menu.choices.selectedID == TaskEditor.Repeats.custom.rawValue)
     #expect(store.dataModel(context: try Sample.context()).editor?.save.isEnabled == true)
     #expect(store.state.tasks.isEmpty)
 }
@@ -385,7 +440,7 @@ private func compose(_ sentence: String, language: String = "en", languageServic
     let (_, form) = try await compose("Arroser les plantes tous les 5 jours", language: "fr")
 
     #expect(form.name.text == "Arroser les plantes")
-    #expect(form.repeats.menu.value == "Tous les 5 jours")
+    #expect(form.repeats?.menu.value == "Tous les 5 jours")
 }
 
 @MainActor
@@ -395,13 +450,42 @@ private func compose(_ sentence: String, language: String = "en", languageServic
     let (passportStore, passport) = try await compose("Renew my passport")
     let (laundryStore, laundry) = try await compose("Laundry every two weeks")
 
-    #expect(trash.repeats.menu.value == "Every Tuesday")
-    #expect(gym.repeats.menu.value == "3 times a week")
+    #expect(trash.repeats?.menu.value == "Every day")
+    #expect(trash.days.chips.filter(\.isOn).map(\.title) == ["Tuesday"])
+    #expect(gym.repeats == nil)
+    #expect(gym.type.value == "Goal")
+    #expect(gym.goal?.target.valueText == "3")
     #expect(gymStore.state.editor?.editedTask.kind == .goal)
-    #expect(passport.repeats.menu.value == "Never")
+    #expect(passport.repeats?.menu.value == "Never")
     #expect(passportStore.state.editor?.editedTask.kind == .oneTime)
-    #expect(laundry.repeats.menu.choices.selectedID == TaskEditor.Repeats.everyTwoWeeks.rawValue)
+    #expect(laundry.repeats?.menu.choices.selectedID == TaskEditor.Repeats.everyTwoWeeks.rawValue)
     #expect(laundryStore.state.editor?.task.steps.map(\.name) == ["Load", "Fold"])
+}
+
+@MainActor
+@Test(arguments: [
+    ("en", "Gym 3 times a week on Monday, Wednesday and Friday", "Goal", "3", ["Monday", "Wednesday", "Friday"]),
+    ("fr", "Salle de sport 3 fois par semaine le lundi, le mercredi et le vendredi", "Objectif", "3", ["Lundi", "Mercredi", "Vendredi"]),
+])
+func aSentenceCanGiveAGoalAndItsDays(language: String, sentence: String, type: String, target: String, days: [String]) async throws {
+    let (store, form) = try await compose(sentence, language: language)
+
+    #expect(form.type.value == type)
+    #expect(form.goal?.target.valueText == target)
+    #expect(form.days.chips.filter(\.isOn).map(\.title) == days)
+    #expect(store.state.editor?.editedTask.kind == .goal)
+}
+
+@MainActor
+@Test(arguments: [
+    ("en", "Vacuum every 2 weeks on Saturday", "Every 2 weeks", "Saturday"),
+    ("fr", "Balayer toutes les 2 semaines le samedi", "Toutes les 2 semaines", "Samedi"),
+])
+func aSentenceCanGiveARepeatAndItsDays(language: String, sentence: String, repeats: String, day: String) async throws {
+    let (_, form) = try await compose(sentence, language: language)
+
+    #expect(form.repeats?.menu.value == repeats)
+    #expect(form.days.chips.filter(\.isOn).map(\.title) == [day])
 }
 
 @MainActor
@@ -417,11 +501,11 @@ private func compose(_ sentence: String, language: String = "en", languageServic
     let (_, byRules) = try await compose("Water the plants every 5 days", languageService: service)
     let (_, byModel) = try await compose("Water the plants every couple of days", languageService: service)
 
-    #expect(byRules.repeats.menu.value == "Every 5 days")
+    #expect(byRules.repeats?.menu.value == "Every 5 days")
     #expect(byRules.icon.text == "🪴")
     #expect(byRules.location.value == "At home")
     #expect(byRules.timeOfDay.value == "Morning")
-    #expect(byModel.repeats.menu.value == "Every 3 days")
+    #expect(byModel.repeats?.menu.value == "Every 3 days")
     #expect(service.requests.map(\.plan) == ["Water the plants every 5 days", "Water the plants every couple of days"])
     #expect(service.requests.first?.instructions.contains("The sentence is in English. Today is Tuesday, November 10, 2026.") == true)
 }

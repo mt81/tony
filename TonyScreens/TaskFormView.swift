@@ -28,10 +28,14 @@ struct TaskFormView: View {
             }
             .glassRow()
             Section {
+                MenuRowView(model.type)
                 repeatsRows
-                ToggleView(model.deadline.toggle)
-                if let date = model.deadline.date {
-                    DatePickerView(date, layout: .calendar)
+                goalRows
+                if let deadline = model.deadline {
+                    ToggleView(deadline.toggle)
+                    if let date = deadline.date {
+                        DatePickerView(date, layout: .calendar)
+                    }
                 }
             } header: {
                 FormSectionHeader(model.scheduleHeader)
@@ -56,25 +60,29 @@ struct TaskFormView: View {
 
     @ViewBuilder
     private var repeatsRows: some View {
-        let repeats = model.repeats
-        MenuRowView(repeats.menu)
-        if let target = repeats.target {
-            StepperView(target)
+        if let repeats = model.repeats {
+            MenuRowView(repeats.menu)
+            if let custom = repeats.custom {
+                MenuRowView(custom.frequency)
+                if let count = custom.count {
+                    StepperView(count)
+                }
+            }
         }
-        if let custom = repeats.custom {
-            MenuRowView(custom.frequency)
-            if let count = custom.count {
-                StepperView(count)
-            }
-            if !custom.weekdays.isEmpty {
-                LabelToggleChips(custom.weekdays)
-            }
+    }
+
+    @ViewBuilder
+    private var goalRows: some View {
+        if let goal = model.goal {
+            StepperView(goal.target)
+            MenuRowView(goal.frequency)
         }
     }
 
     private var whenItFitsSection: some View {
         Section {
             MenuRowView(model.location)
+            LabelToggleChips(model.days.chips, title: model.days.title)
             MultiMenuRowView(model.timeOfDay)
             ToggleView(model.weather.toggle)
             if !model.weather.conditions.isEmpty {

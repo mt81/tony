@@ -11,9 +11,7 @@ private struct LaundryDay {
     let busyIntervals: [DateInterval]
 
     init() throws {
-        var task = try Fixtures.laundry()
-        task.mustHappenBy = nil
-        laundry = task
+        laundry = try Fixtures.laundry()
 
         var routine = Fixtures.routine()
         routine.wakeTime = DateComponents(hour: 8, minute: 30)

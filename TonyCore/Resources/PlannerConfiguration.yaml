@@ -2,7 +2,7 @@
 # Except where SAFTE is named, the values are starting guesses (Planner page in Notion).
 
 # A task's score, higher first:
-#   rankWeight / (1 + rank) + neglectWeight × neglect + goalPressureWeight × (times left this week / days left)
+#   rankWeight / (1 + rank) + neglectWeight × neglect + goalPressureWeight × (times left in the period / allowed days left in it)
 rankWeight: 1
 neglectWeight: 1
 goalPressureWeight: 1
@@ -30,32 +30,32 @@ energy:
     inertiaMinutes: 120                   # the grogginess lasts at most this long
 
   # The budget: a task is planned only if the charge stays above both.
-  minimumChargePercent: 20                # lowest charge allowed during the day; under it, a rest is proposed
-  minimumBedtimeChargePercent: 30         # charge still needed at bedtime
+  minimumChargePercent: 10                # lowest charge allowed during the day; under it, a rest is proposed
+  minimumBedtimeChargePercent: 10         # charge still needed at bedtime
 
   # Drains, in % of a full charge.
-  meetingPercentPerHour: 3                # each hour of meetings
+  meetingPercentPerHour: 0.5              # each hour of meetings
   meetingGrowthPerHour: 1                 # × for each further hour of meetings back to back (1: no growth)
-  workPercentPerHour: 3                   # each hour of work outside meetings
+  workPercentPerHour: 0.5                 # each hour of work outside meetings
   workGrowthPerHour: 1                    # × for each further hour of work without a break (1: no growth)
-  commutePercent: 3                       # each way, on office days
+  commutePercent: 0.5                     # each way, on office days
   physicalPercentPerHour:                 # a task's drain each hour, by its physical effort
-    none: 5
-    light: 10
-    moderate: 20
-    hard: 35
+    none: 0.5
+    light: 1.5
+    moderate: 3
+    hard: 6
   mentalPercentPerHour:                   # extra drain each hour by mental effort, after mentalAfterMinutes without a break
     none: 0
-    light: 5
-    focused: 10
-    demanding: 20
+    light: 0.5
+    focused: 1
+    demanding: 2
   mentalAfterMinutes: 45
   feelingMultiplier:                      # the physical drain is multiplied by this, by how the task feels
     neutral: 1
     tedious: 1.2
     stressful: 1.5
     enjoyable: 0.5
-  taskStartPercent: 2                     # each separate start of a step
+  taskStartPercent: 0.25                  # each separate start of a step
   vigorousWorkoutPercentPerHour: 15
 
   # Recharges, in % of a full charge.

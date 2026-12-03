@@ -10,10 +10,22 @@ enum Fixtures {
         return calendar
     }()
 
+    /// The same calendar with weeks starting on Sunday.
+    static let sundayFirstCalendar: Calendar = {
+        var sundayFirst = Fixtures.calendar
+        sundayFirst.firstWeekday = 1
+        return sundayFirst
+    }()
+
     /// Day 2 is Monday 2 November 2026, so days 2 to 8 are one Monday-to-Sunday week.
     static func november(_ day: Int, hour: Int = 0, minute: Int = 0) throws -> Date {
         let components = DateComponents(year: 2026, month: 11, day: day, hour: hour, minute: minute)
         return try #require(calendar.date(from: components))
+    }
+
+    /// Midnight of a day of November 2026, for the arguments of parameterised tests, which cannot throw.
+    static func date(november day: Int) -> Date {
+        Date(timeIntervalSince1970: 1_793_491_200 + TimeInterval(day - 1) * 86_400)
     }
 
     static func identifier(_ number: Int) throws -> UUID {
@@ -26,9 +38,8 @@ enum Fixtures {
             id: try identifier(1),
             name: "Laundry",
             icon: "washer",
-            kind: .recurring,
+            schedule: .repeating(.every(5, .day)),
             rank: 0,
-            cadence: .every(5, .day),
             requirements: Requirements(location: .home),
             steps: [
                 Step(id: try identifier(2), name: "Load", duration: 10 * 60, minimumGapToNextStep: 45 * 60),
@@ -40,7 +51,6 @@ enum Fixtures {
                     requirements: Requirements(windows: [.evening])
                 ),
             ],
-            mustHappenBy: try november(8),
             createdAt: try november(1)
         )
     }
@@ -64,26 +74,28 @@ enum Fixtures {
     }
 
     /// A task due since 1 November, with one 30-minute step unless told otherwise.
+    /// A goal wins over a cadence; with neither it is a one-time task, by `mustHappenBy` when given.
     static func task(
         _ number: Int,
         _ name: String,
         rank: Int = 0,
         cadence: Cadence? = .every(5, .day),
+        goal: Goal? = nil,
         requirements: Requirements = Requirements(),
         steps: [Step]? = nil,
         mustHappenBy: Date? = nil
     ) throws -> TonyTask {
+        let schedule: Schedule =
+            if let goal { .goal(goal) } else if let cadence { .repeating(cadence) } else { .once(deadline: mustHappenBy) }
         let singleStep = Step(id: try identifier(number * 100), name: name, duration: 30 * 60)
         return TonyTask(
             id: try identifier(number),
             name: name,
             icon: "star",
-            kind: .recurring,
+            schedule: schedule,
             rank: rank,
-            cadence: cadence,
             requirements: requirements,
             steps: steps ?? [singleStep],
-            mustHappenBy: mustHappenBy,
             createdAt: try november(1)
         )
     }

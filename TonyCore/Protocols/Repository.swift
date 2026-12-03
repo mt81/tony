@@ -14,6 +14,7 @@ public protocol Repository: Sendable {
     /// Every completion, oldest first.
     func completions() async throws -> [Completion]
     func save(_ completion: Completion) async throws
+    func deleteCompletions(ids: Set<UUID>) async throws
 
     func routine() async throws -> Routine?
     func save(_ routine: Routine) async throws

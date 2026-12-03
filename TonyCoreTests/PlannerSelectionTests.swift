@@ -64,8 +64,8 @@ private func sixTasks() throws -> [TonyTask] {
 }
 
 @Test func goalPressureRisesAsTheWeekRunsOut() throws {
-    let chore = try Fixtures.task(1, "Chore", rank: 0, cadence: .weekdays([.saturday]))
-    let goal = try Fixtures.task(2, "Gym", rank: 3, cadence: .timesPerWeek(4))
+    let chore = try Fixtures.task(1, "Chore", rank: 0, cadence: .every(1, .day), requirements: Requirements(weekdays: [.saturday]))
+    let goal = try Fixtures.task(2, "Gym", rank: 3, goal: Goal(target: 4, period: .week))
 
     #expect(try selectedNames([chore, goal], day: 7).first == "Gym")
 
@@ -86,7 +86,7 @@ private func sixTasks() throws -> [TonyTask] {
 }
 
 @Test func taskDoneTodayIsNotSuggestedAgain() throws {
-    let goal = try Fixtures.task(1, "Gym", cadence: .timesPerWeek(4))
+    let goal = try Fixtures.task(1, "Gym", goal: Goal(target: 4, period: .week))
     let doneThisMorning = Completion(id: UUID(), taskID: goal.id, date: try Fixtures.november(7, hour: 6), outcome: .done)
 
     #expect(try selectedNames([goal], completions: [doneThisMorning]).isEmpty)
@@ -152,10 +152,10 @@ private func sixTasks() throws -> [TonyTask] {
 // MARK: Score
 
 /// The score of each task as a candidate on the day, by name.
-private func scores(_ tasks: [TonyTask], day: Int) throws -> [String: Double] {
+private func scores(_ tasks: [TonyTask], completions: [Completion] = [], day: Int) throws -> [String: Double] {
     let candidates = Planner.candidates(
         tasks: tasks,
-        completions: [],
+        completions: completions,
         context: try Fixtures.dayContext(day: day),
         now: try Fixtures.november(day, hour: 7),
         calendar: Fixtures.calendar,
@@ -187,12 +187,54 @@ private func scores(_ tasks: [TonyTask], day: Int) throws -> [String: Double] {
     #expect(score == 1 + 10)
 }
 
-@Test(.tags(.toVerify)) func goalPressureIsWhatIsLeftOverTheDaysLeftTodayIncluded() throws {
-    let gym = try Fixtures.task(1, "Gym", rank: 0, cadence: .timesPerWeek(3))
+struct PressureCase: Sendable, CustomTestStringConvertible {
+    var testDescription: String
+    var goal: Goal
+    var days: Set<Locale.Weekday> = []
+    var done: [Int] = []
+    var on: Int
+    var left: Int
+    var allowedDaysLeft: Int
 
+    init(_ testDescription: String, _ goal: Goal, days: Set<Locale.Weekday> = [], done: [Int] = [], on: Int, left: Int, allowedDaysLeft: Int) {
+        self.testDescription = testDescription
+        self.goal = goal
+        self.days = days
+        self.done = done
+        self.on = on
+        self.left = left
+        self.allowedDaysLeft = allowedDaysLeft
+    }
+}
+
+private let mondayWednesdayFriday: Set<Locale.Weekday> = [.monday, .wednesday, .friday]
+
+// Rank 0 scores 1; the pressure comes on top.
+private let pressureCases: [PressureCase] = [
     // Monday 2 November: 7 days left; Sunday 8 November: the last one.
-    #expect(try scores([gym], day: 2)["Gym"] == 1 + 3.0 / 7)
-    #expect(try scores([gym], day: 8)["Gym"] == 1 + 3)
+    PressureCase("weekly, the first day", Goal(target: 3, period: .week), on: 2, left: 3, allowedDaysLeft: 7),
+    PressureCase("weekly, the last day", Goal(target: 3, period: .week), on: 8, left: 3, allowedDaysLeft: 1),
+    PressureCase("weekly, allowed days, the first day", Goal(target: 2, period: .week), days: mondayWednesdayFriday, on: 2, left: 2, allowedDaysLeft: 3),
+    PressureCase("weekly, allowed days, one done", Goal(target: 2, period: .week), days: mondayWednesdayFriday, done: [2], on: 4, left: 1, allowedDaysLeft: 2),
+    PressureCase("weekly, allowed days, none left", Goal(target: 2, period: .week), days: mondayWednesdayFriday, on: 7, left: 2, allowedDaysLeft: 1),
+    PressureCase("daily", Goal(target: 1, period: .day), on: 10, left: 1, allowedDaysLeft: 1),
+]
+
+@Test(arguments: pressureCases)
+func goalPressureIsWhatIsLeftOverTheAllowedDaysLeftInThePeriod(pressureCase: PressureCase) throws {
+    let gym = try Fixtures.task(1, "Gym", rank: 0, goal: pressureCase.goal, requirements: Requirements(weekdays: pressureCase.days))
+    let completions = try pressureCase.done.map { Completion(id: UUID(), taskID: gym.id, date: try Fixtures.november($0, hour: 18), outcome: .done) }
+
+    let score = try #require(try scores([gym], completions: completions, day: pressureCase.on)["Gym"])
+
+    #expect(abs(score - (1 + Double(pressureCase.left) / Double(pressureCase.allowedDaysLeft))) < 1e-9)
+}
+
+@Test func aGoalAddsNoNeglectToItsScore() throws {
+    let gym = try Fixtures.task(1, "Gym", rank: 0, goal: Goal(target: 3, period: .week))
+
+    // Created on 1 November, no session since: a repeating task would be overdue by now. Thursday 12 has 4 days left in its week.
+    #expect(try scores([gym], day: 12)["Gym"] == 1 + 3.0 / 4)
 }
 
 @Test(.tags(.toVerify)) func equalScoresAreOrderedByTaskID() throws {

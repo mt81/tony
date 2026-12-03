@@ -60,6 +60,7 @@ private actor InMemoryRepository: Repository {
     func reorderTasks(_ orderedIDs: [UUID]) {}
     func completions() -> [Completion] { storedCompletions }
     func save(_ completion: Completion) { storedCompletions.append(completion) }
+    func deleteCompletions(ids: Set<UUID>) { storedCompletions.removeAll { ids.contains($0.id) } }
     func routine() -> Routine? { storedRoutine }
     func save(_ routine: Routine) { storedRoutine = routine }
     func preferences() -> [Preference] { [] }
@@ -212,6 +213,33 @@ private struct Setup {
 
     #expect(try await setup.current().plan.items.map(\.taskID) == [setup.tasks[1].id])
     #expect(try await setup.current().completions.contains { $0.taskID == first.taskID && $0.outcome == .done })
+}
+
+@Test func uncheckingTheLastStepTakesBackItsDoneAndTheTasksAndPlansItAgain() async throws {
+    let setup = try Setup()
+    await setup.coordinator.start()
+    let first = try #require(try await setup.current().plan.items.first)
+    try await setup.coordinator.record(.done, on: first)
+    let stepDone = try #require(try await setup.current().completions.first { $0.stepID == first.stepID })
+
+    try await setup.coordinator.uncheck(stepDone)
+
+    #expect(try await setup.current().completions.isEmpty)
+    #expect(try await setup.current().plan.items.map(\.stepID).contains(first.stepID))
+}
+
+@Test func uncheckingAStepLeavesTheOtherAnswersOfTheTask() async throws {
+    let setup = try Setup()
+    await setup.coordinator.start()
+    let first = try #require(try await setup.current().plan.items.first)
+    let second = try #require(try await setup.current().plan.items.first { $0.taskID != first.taskID })
+    try await setup.coordinator.record(.done, on: first)
+    try await setup.coordinator.record(.done, on: second)
+    let firstDone = try #require(try await setup.current().completions.first { $0.stepID == first.stepID })
+
+    try await setup.coordinator.uncheck(firstDone)
+
+    #expect(try await setup.current().completions.map(\.taskID) == [second.taskID, second.taskID])
 }
 
 @Test func aCalendarChangeYieldsANewPlan() async throws {
@@ -553,7 +581,7 @@ func theDaysWeatherDecidesWhetherATaskThatNeedsSomeIsPlanned(forecast: WeatherCo
 /// Due only on Sundays, from Sunday 8 November: planned on a later day, not today.
 private func mealPrep(windows: Set<Window> = [], effort: Effort = Effort(), hours: Double = 0.5) throws -> TonyTask {
     let step = Step(id: try Fixtures.identifier(900), name: "Meal prep", duration: hours * 3600, requirements: Requirements(windows: windows))
-    var task = try Fixtures.task(9, "Meal prep", rank: 2, cadence: .weekdays([.sunday]), steps: [step])
+    var task = try Fixtures.task(9, "Meal prep", rank: 2, cadence: .every(1, .day), requirements: Requirements(weekdays: [.sunday]), steps: [step])
     task.createdAt = try Fixtures.november(8)
     task.effort = effort
     return task
@@ -579,6 +607,21 @@ private func plannedToday(_ taskID: UUID, in planned: PlannedDay) -> [DayPlan.It
     #expect(after.week.days.dropFirst().contains { $0.plan.items.contains { $0.taskID == task.id } })
     #expect(added.interval.start == others.map(\.interval.end).max())
     #expect(others == before.plan.items)
+}
+
+@Test func aStepMovedByHandToADayTheTaskDoesNotAllowStaysThere() async throws {
+    let setup = try Setup()
+    let task = try mealPrep()
+    await setup.repository.save(task)
+    await setup.coordinator.start()
+    let sunday = 1
+    let tuesday = try Fixtures.november(10, hour: 18)
+
+    await setup.coordinator.move(try await item(of: task.id, onDay: sunday, in: setup), to: tuesday)
+    await setup.coordinator.refresh()
+
+    #expect(try await items(of: task.id, onDay: sunday, in: setup).isEmpty)
+    #expect(try await item(of: task.id, onDay: 3, in: setup).interval.start == tuesday)
 }
 
 @Test func anAddedTaskTakesTheFirstSlotThatFitsItsWindows() async throws {
@@ -1359,8 +1402,7 @@ private func item(of taskID: UUID, onDay index: Int, in setup: Setup) async thro
 
 @Test func notThatDayLeavesATaskWithADeadlineWhereItIs() async throws {
     let setup = try Setup()
-    var passport = try Fixtures.task(10, "Passport", rank: 2, cadence: nil, mustHappenBy: try Fixtures.november(12))
-    passport.kind = .oneTime
+    let passport = try Fixtures.task(10, "Passport", rank: 2, cadence: nil, mustHappenBy: try Fixtures.november(12))
     await setup.repository.save(passport)
     await setup.coordinator.start()
     let monday = try Fixtures.november(9, hour: 18)

@@ -33,22 +33,6 @@
         }
       }
     },
-    "%lld a week" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld a week"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld par semaine"
-          }
-        }
-      }
-    },
     "More" : {
       "localizations" : {
         "en" : {
@@ -1026,6 +1010,22 @@
         }
       }
     },
+    "Days" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Days"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jours"
+          }
+        }
+      }
+    },
     "Deadline" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1727,23 +1727,6 @@
         }
       }
     },
-    "Flexible days" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flexible days"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jours flexibles"
-          }
-        }
-      }
-    },
     "Focused" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1807,6 +1790,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recevoir des rappels"
+          }
+        }
+      }
+    },
+    "Goal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objectif"
           }
         }
       }
@@ -2200,6 +2199,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Marquer %@ comme fait"
+          }
+        }
+      }
+    },
+    "Mark %@ as not done" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mark %@ as not done"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marquer %@ comme non fait"
           }
         }
       }
@@ -2689,6 +2704,22 @@
         }
       }
     },
+    "Once a day" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Once a day"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une fois par jour"
+          }
+        }
+      }
+    },
     "One-time" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3116,7 +3147,23 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Objectif"
+            "value" : "Cible"
+          }
+        }
+      }
+    },
+    "Task" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Task"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tâche"
           }
         }
       }
@@ -3234,23 +3281,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Moment de la journée"
-          }
-        }
-      }
-    },
-    "Times a week" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Times a week"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plusieurs fois par semaine"
           }
         }
       }
@@ -3469,6 +3499,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Activer les notifications"
+          }
+        }
+      }
+    },
+    "Type" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type"
           }
         }
       }

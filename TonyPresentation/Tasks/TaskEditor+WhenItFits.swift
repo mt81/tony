@@ -23,6 +23,24 @@ extension TaskEditor {
         )
     }
 
+    /// Seven circles in the calendar's week order; all on means any day.
+    static func days(_ requirements: Requirements, context: PresentationContext, edit: @escaping Edit) -> DaysDataModel {
+        let locale = context.locale
+        return DaysDataModel(
+            title: localized("Days", locale),
+            chips: context.calendar.orderedWeekdays(locale: locale).map { day in
+                let name = day.name.capitalized(with: locale)
+                return LabelToggleDataModel(
+                    id: day.weekday.rawValue,
+                    label: String(name.prefix(1)),
+                    title: name,
+                    isOn: requirements.weekdays.isEmpty || requirements.weekdays.contains(day.weekday),
+                    onChange: TonyUIModels.Action(id: "dayToggled", parameters: day.weekday) { weekday, isOn in edit(.dayToggled(weekday, isOn: isOn)) }
+                )
+            }
+        )
+    }
+
     static func timeOfDay(_ requirements: Requirements, locale: Locale, edit: @escaping Edit) -> MultiMenuRowDataModel {
         let windows: [(Window, String)] = [
             (.morning, localized("Morning", locale)),

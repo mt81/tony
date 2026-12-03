@@ -15,14 +15,13 @@ extension TodayViewModel {
             Step(id: UUID(), name: name, duration: TimeInterval(minutes * 60), minimumGapToNextStep: TimeInterval(waitMinutes * 60))
         }
         let created = calendar.date(byAdding: .day, value: -30, to: today) ?? today
-        let plants = TonyTask(id: UUID(), name: "Water the plants", icon: "🪴", kind: .recurring, rank: 0, cadence: .every(5, .day), steps: [step("Water the plants", minutes: 15)], createdAt: created)
+        let plants = TonyTask(id: UUID(), name: "Water the plants", icon: "🪴", schedule: .repeating(.every(5, .day)), rank: 0, steps: [step("Water the plants", minutes: 15)], createdAt: created)
         let laundry = TonyTask(
             id: UUID(),
             name: "Laundry",
             icon: "🧺",
-            kind: .recurring,
+            schedule: .repeating(.every(1, .week)),
             rank: 1,
-            cadence: .every(1, .week),
             steps: [step("Load", minutes: 10, waitMinutes: 45), step("Fold", minutes: 20)],
             createdAt: created
         )
@@ -30,9 +29,8 @@ extension TodayViewModel {
             id: UUID(),
             name: "Gym",
             icon: "🏋️",
-            kind: .goal,
+            schedule: .goal(Goal(target: 3, period: .week)),
             rank: 2,
-            cadence: .timesPerWeek(3),
             requirements: Requirements(windows: [.evening]),
             steps: [step("Gym", minutes: 60)],
             createdAt: created

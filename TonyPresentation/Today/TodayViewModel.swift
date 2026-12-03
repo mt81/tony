@@ -308,7 +308,15 @@ public struct TodayViewModel {
             else { continue }
             let time = completion.date.formatted(context.timeStyle)
             let title = wording.title(of: step, in: task)
-            let past = AgendaItemDataModel.DoneItem(title: title, accessibilityLabel: localized("\(time), \(title), done", locale))
+            let past = AgendaItemDataModel.DoneItem(
+                title: title,
+                accessibilityLabel: localized("\(time), \(title), done", locale),
+                uncheck: ButtonDataModel(
+                    title: localized("Mark \(title) as not done", locale),
+                    accessibilityIdentifier: "today-uncheck-\(title)",
+                    action: Action(id: "uncheck", parameters: completion) { completion, _ in Task { await store.uncheck(completion) } }
+                )
+            )
             entries.append((completion.date, 0, TimelineEntry(id: "done-\(completion.id.uuidString)", item: .done(past), startAfter: context.now)))
         }
 

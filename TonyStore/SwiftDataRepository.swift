@@ -61,6 +61,13 @@ public actor SwiftDataRepository: Repository {
         try modelContext.save()
     }
 
+    public func deleteCompletions(ids: Set<UUID>) throws {
+        for record in try completionRecords() where ids.contains(record.id) {
+            modelContext.delete(record)
+        }
+        try modelContext.save()
+    }
+
     public func reorderTasks(_ orderedIDs: [UUID]) throws {
         let records = try taskRecords().filter { orderedIDs.contains($0.id) }
         let ranks = records.map(\.rank)

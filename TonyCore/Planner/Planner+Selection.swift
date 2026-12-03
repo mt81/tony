@@ -77,8 +77,8 @@ extension Planner {
     ) -> Double {
         let rankScore = 1 / Double(1 + max(task.rank, 0))
         let neglect = min(task.neglect(completions: completions, on: now, calendar: calendar), configuration.maximumNeglect)
-        let goalPressure = task.weeklyQuotaProgress(completions: completions, on: now, calendar: calendar)
-            .map { Double($0.target - $0.done) / Double(max($0.daysLeft, 1)) } ?? 0
+        let goalPressure = task.goalProgress(completions: completions, on: now, calendar: calendar)
+            .map { Double($0.target - $0.done) / Double(max($0.allowedDaysLeft, 1)) } ?? 0
 
         return configuration.rankWeight * rankScore
             + configuration.neglectWeight * neglect
@@ -92,6 +92,7 @@ extension Requirements {
         Requirements(
             location: step.location ?? location,
             windows: step.windows.isEmpty ? windows : step.windows,
+            weekdays: weekdays,
             neededWeather: step.neededWeather.isEmpty ? neededWeather : step.neededWeather
         )
     }
