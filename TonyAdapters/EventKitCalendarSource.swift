@@ -2,16 +2,18 @@ import EventKit
 import TonyCore
 
 /// The user's calendars through EventKit, including feeds they subscribed to in the Calendar app.
-actor EventKitCalendarSource: CalendarSource {
+public actor EventKitCalendarSource: CalendarSource {
     private let store = EKEventStore()
 
-    func events(in interval: DateInterval) -> [CalendarEvent] {
+    public init() {}
+
+    public func events(in interval: DateInterval) -> [CalendarEvent] {
         guard EventKitCalendarPermission.currentStatus == .granted else { return [] }
         let predicate = store.predicateForEvents(withStart: interval.start, end: interval.end, calendars: nil)
         return store.events(matching: predicate).map(CalendarEvent.init)
     }
 
-    nonisolated func changes() -> AsyncStream<Void> {
+    public nonisolated func changes() -> AsyncStream<Void> {
         AsyncStream { continuation in
             let listening = Task {
                 for await _ in NotificationCenter.default.notifications(named: .EKEventStoreChanged).map({ _ in }) {

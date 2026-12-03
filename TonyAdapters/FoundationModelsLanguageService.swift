@@ -3,7 +3,9 @@ import FoundationModels
 import TonyCore
 
 /// The on-device model through Foundation Models. Each call is one short session with typed output and no history.
-struct FoundationModelsLanguageService: LanguageService {
+public struct FoundationModelsLanguageService: LanguageService {
+    public init() {}
+
     @Generable
     struct BriefingText {
         var text: String
@@ -86,11 +88,11 @@ struct FoundationModelsLanguageService: LanguageService {
         case modelUnavailable
     }
 
-    func briefing(instructions: String, plan: String) async throws -> String {
+    public func briefing(instructions: String, plan: String) async throws -> String {
         try await session(instructions).respond(to: plan, generating: BriefingText.self).content.text
     }
 
-    func taskReading(instructions: String, sentence: String) async throws -> TaskReading {
+    public func taskReading(instructions: String, sentence: String) async throws -> TaskReading {
         let output = try await session(instructions).respond(to: sentence, generating: TaskOutput.self).content
         let unit = Cadence.Interval.Unit(rawValue: output.intervalUnit) ?? .day
         let cadence: Cadence? =
@@ -124,7 +126,7 @@ struct FoundationModelsLanguageService: LanguageService {
         )
     }
 
-    func routine(instructions: String, description: String) async throws -> Routine {
+    public func routine(instructions: String, description: String) async throws -> Routine {
         let output = try await session(instructions).respond(to: description, generating: RoutineOutput.self).content
         return Routine(
             homeDays: Self.weekdays(output.homeDays),

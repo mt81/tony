@@ -3,6 +3,7 @@ import SwiftUI
 import UIKit
 import UserNotifications
 import WidgetKit
+import TonyAdapters
 import TonyCore
 import TonyLog
 import TonyUIKit
@@ -89,13 +90,19 @@ struct AppStores {
             calendar: .current,
             locale: .current
         )
-        notifications = NotificationFeed(coordinator: coordinator, scheduler: UserNotificationsScheduler(), calendar: .current, locale: .current)
+        let buttons = NotificationAction.allCases.map {
+            NotificationButton(identifier: $0.rawValue, title: $0.title(locale: .current), isDestructive: $0 == .notToday)
+        }
+        let scheduler = UserNotificationsScheduler(buttons: buttons)
+        notifications = NotificationFeed(coordinator: coordinator, scheduler: scheduler, calendar: .current, locale: .current)
         // Set while the app launches, so a notification action that launches it in the background is delivered.
-        notificationPresenter = NotificationPresenter(
-            responder: NotificationResponder(coordinator: coordinator, feed: notifications) { WidgetCenter.shared.reloadAllTimelines() }
-        )
+        let responder = NotificationResponder(coordinator: coordinator, feed: notifications) { WidgetCenter.shared.reloadAllTimelines() }
+        notificationPresenter = NotificationPresenter { identifier, stepID in
+            guard let action = NotificationAction(rawValue: identifier) else { return }
+            await responder.respond(to: action, stepID: stepID)
+        }
         UNUserNotificationCenter.current().delegate = notificationPresenter
-        UserNotificationsScheduler.registerTaskActions()
+        scheduler.registerTaskButtons()
         tasks = Store(
             state: TasksFeature.State(),
             environment: TasksFeature.Environment(repository: repository, catalog: catalog, languageService: languageService, locale: .current, calendar: .current, coordinator: coordinator)

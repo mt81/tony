@@ -1,26 +1,27 @@
 import Foundation
 import TonyCore
-import TonyPresentation
 import UserNotifications
 
-struct UserNotificationsScheduler: NotificationScheduler {
+public struct UserNotificationsScheduler: NotificationScheduler {
     static let taskCategory = "task"
     static let stepIDKey = "stepID"
 
-    /// Without `.foreground`, the actions run with the app in the background.
-    static func registerTaskActions() {
-        let actions = NotificationAction.allCases.map { action in
-            UNNotificationAction(
-                identifier: action.rawValue,
-                title: action.title(locale: .current),
-                options: action == .notToday ? [.destructive] : []
-            )
+    private let buttons: [NotificationButton]
+
+    public init(buttons: [NotificationButton]) {
+        self.buttons = buttons
+    }
+
+    /// Without `.foreground`, the buttons run with the app in the background.
+    public func registerTaskButtons() {
+        let actions = buttons.map { button in
+            UNNotificationAction(identifier: button.identifier, title: button.title, options: button.isDestructive ? [.destructive] : [])
         }
-        let category = UNNotificationCategory(identifier: taskCategory, actions: actions, intentIdentifiers: [], options: [])
+        let category = UNNotificationCategory(identifier: Self.taskCategory, actions: actions, intentIdentifiers: [], options: [])
         UNUserNotificationCenter.current().setNotificationCategories([category])
     }
 
-    func replace(with notifications: [LocalNotification]) async {
+    public func replace(with notifications: [LocalNotification]) async {
         let center = UNUserNotificationCenter.current()
         center.removeAllPendingNotificationRequests()
         guard await UserNotificationsPermission.currentStatus == .granted else { return }

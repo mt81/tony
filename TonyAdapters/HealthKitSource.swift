@@ -2,11 +2,15 @@ import HealthKit
 import TonyCore
 
 /// Health's sleep, workouts, heart rate and steps, read only. Access is asked by `HealthKitPermission`.
-struct HealthKitSource: HealthSource {
-    let store: HKHealthStore
+public struct HealthKitSource: HealthSource {
+    private let store: HKHealthStore
     private let observation = Observation()
 
-    func reading(in interval: DateInterval) async throws -> HealthReading {
+    public init(store: HKHealthStore) {
+        self.store = store
+    }
+
+    public func reading(in interval: DateInterval) async throws -> HealthReading {
         guard HKHealthStore.isHealthDataAvailable(),
             try await store.statusForAuthorizationRequest(toShare: [], read: HealthKitPermission.readTypes) == .unnecessary
         else {
@@ -44,7 +48,7 @@ struct HealthKitSource: HealthSource {
     /// Calls `onNewData` when Health gets new sleep or workouts, in the background too. iOS relaunches the app for it,
     /// so this runs at every launch. Does nothing before Health access is granted. A type that failed to register is tried
     /// again at the next call, and one already registered is left alone.
-    func observeNewData(_ onNewData: @escaping @Sendable () async -> Void) async {
+    public func observeNewData(_ onNewData: @escaping @Sendable () async -> Void) async {
         guard HKHealthStore.isHealthDataAvailable(),
             (try? await store.statusForAuthorizationRequest(toShare: [], read: HealthKitPermission.readTypes)) == .unnecessary
         else { return }

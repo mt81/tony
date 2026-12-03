@@ -3,15 +3,15 @@ import TonyCore
 
 /// The day's weather from MET Norway's free forecast (api.met.no) at the saved place.
 /// It sends only the coordinates, rounded to about 10 km, and reads the forecast at most once an hour.
-actor MetNorwayWeatherSource: WeatherSource {
+public actor MetNorwayWeatherSource: WeatherSource {
     private let calendar: Calendar
     private var latest: (day: Date, place: Place, readAt: Date, condition: WeatherCondition)?
 
-    init(calendar: Calendar) {
+    public init(calendar: Calendar) {
         self.calendar = calendar
     }
 
-    func condition(on day: Date, at place: Place) async -> WeatherCondition? {
+    public func condition(on day: Date, at place: Place) async -> WeatherCondition? {
         let startOfDay = calendar.startOfDay(for: day)
         if let latest, latest.day == startOfDay, latest.place == place, Date.now.timeIntervalSince(latest.readAt) < 3600 {
             return latest.condition

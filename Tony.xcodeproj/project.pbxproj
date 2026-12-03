@@ -293,6 +293,7 @@
 			dstPath = "";
 			dstSubfolderSpec = 10;
 			files = (
+				68E3B3D1091D013FC0DDC19A /* TonyAdapters.framework in Embed Frameworks */,
 				90EE689A2C3130FE9C99D24E /* TonyLog.framework in Embed Frameworks */,
 				C8395C4B7CCCFBC8101B52B3 /* TonyCore.framework in Embed Frameworks */,
 				234EC9B977E48ED505BF5DC5 /* TonyPresentation.framework in Embed Frameworks */,
@@ -373,7 +374,6 @@
 		7E82F147F128996C3DC59874 /* TonyCoreTests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = TonyCoreTests; sourceTree = "<group>"; };
 		85A7B88C38BAB8146B877665 /* TonyAppUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = TonyAppUITests; sourceTree = "<group>"; };
 		8D3DFB12B602B8A4444CCACB /* TonyPresentation */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = TonyPresentation; sourceTree = "<group>"; };
-		8E5CF9577FCA36503C157A27 /* TonyDebug */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = TonyDebug; sourceTree = "<group>"; };
 		959497C8B2AD3CA1EA170359 /* TonyPresentationTests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = TonyPresentationTests; sourceTree = "<group>"; };
 		98D113217DDD777DCD65B8B7 /* TonyCore */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = TonyCore; sourceTree = "<group>"; };
 		ACDD74DB18DC593C17BFE47E /* TonyWidgets */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = TonyWidgets; sourceTree = "<group>"; };
@@ -422,6 +422,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				061995EF0C4E28AE1C0EF70F /* TonyAdapters.framework in Frameworks */,
 				F788FFC9A0C0A402AB641F36 /* TonyLog.framework in Frameworks */,
 				A1B2C3D4E5F6071829304A74 /* MemberwiseInit in Frameworks */,
 				C15EF5186B7675D6A2ECE4B3 /* TonyCore.framework in Frameworks */,
@@ -464,6 +465,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				009D1F916D39A795B0C86A67 /* TonyAdapters.framework in Frameworks */,
 				F0227E7666B2A274FAE19179 /* TonyLog.framework in Frameworks */,
 				43ABD19EB549AF8360328268 /* TonyCore.framework in Frameworks */,
 				1393EABD46EE25566826B396 /* TonyStore.framework in Frameworks */,
@@ -521,6 +523,7 @@
 		5FA8F5E077A1002A01BC8921 /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				3E42397B2ED304FFADA1BD8F /* TonyAdapters.framework */,
 				98AE8BD0CCA745490DE16D61 /* TonyLogTests.xctest */,
 				4AE7BB266777E6F6D3103EFD /* TonyLog.framework */,
 				8FF3AB73EDEE9CBF4764965E /* Tony.app */,
@@ -542,6 +545,7 @@
 		85CD6E460856F35B9481E6E9 /* Project */ = {
 			isa = PBXGroup;
 			children = (
+				59179F2BB189293E441655DD /* TonyAdapters */,
 				44578FD842564A27769209AF /* TonyLogTests */,
 				25FB3D114A2926029CD436EC /* TonyLog */,
 				093AF10FD0813849B9819DA8 /* Configuration */,
@@ -549,7 +553,6 @@
 				85A7B88C38BAB8146B877665 /* TonyAppUITests */,
 				98D113217DDD777DCD65B8B7 /* TonyCore */,
 				7E82F147F128996C3DC59874 /* TonyCoreTests */,
-				8E5CF9577FCA36503C157A27 /* TonyDebug */,
 				8D3DFB12B602B8A4444CCACB /* TonyPresentation */,
 				959497C8B2AD3CA1EA170359 /* TonyPresentationTests */,
 				FDB6C8F40DD0BC6CE3B578A3 /* TonyScreens */,
@@ -604,6 +607,7 @@
 			buildRules = (
 			);
 			dependencies = (
+				F8EC3A31644E97E6A27A40B8 /* PBXTargetDependency */,
 				8082F5BA86B84B703F839944 /* PBXTargetDependency */,
 				797EEE65A3AA186746405610 /* PBXTargetDependency */,
 				405557FC1EAC954E22AC4D76 /* PBXTargetDependency */,
@@ -615,7 +619,6 @@
 			);
 			fileSystemSynchronizedGroups = (
 				52CA0FA609235B40F9F9406A /* TonyApp */,
-				8E5CF9577FCA36503C157A27 /* TonyDebug */,
 			);
 			name = TonyApp;
 			packageProductDependencies = (
@@ -714,12 +717,12 @@
 			buildRules = (
 			);
 			dependencies = (
+				208C81CC93B7DFBA3D9280DD /* PBXTargetDependency */,
 				C0322CC0B8204AEFC991B4F1 /* PBXTargetDependency */,
 				8A45C01FC0B0C2945C143C39 /* PBXTargetDependency */,
 				FB4B1DFC55DFDB48826EE647 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				8E5CF9577FCA36503C157A27 /* TonyDebug */,
 				ACDD74DB18DC593C17BFE47E /* TonyWidgets */,
 			);
 			name = TonyWidgets;
@@ -908,6 +911,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
+				81495A96FA63BDDC1373F1F6 /* TonyAdapters */,
 				2757BD1B0D3F92F1DA6823C5 /* TonyLogTests */,
 				62C05F8EC2592ADEA3389999 /* TonyLog */,
 				2B4E4B7702EC513D891E1486 /* TonyApp */,
@@ -2817,6 +2821,224 @@
 			name = TonyLog;
 			target = 62C05F8EC2592ADEA3389999 /* TonyLog */;
 			targetProxy = E0F112E8945BAD7F70B0B9FE /* PBXContainerItemProxy */;
+		};
+		37DBFCA446265D7247F93E2C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "";
+				CURRENT_PROJECT_VERSION = 1;
+				DEFINES_MODULE = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				ENABLE_MODULE_VERIFIER = YES;
+				EXCLUDED_SOURCE_FILE_NAMES = (
+					"$(inherited)",
+					.gitkeep,
+					.DS_Store,
+				);
+				GENERATE_INFOPLIST_FILE = YES;
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MODULE_VERIFIER_SUPPORTED_LANGUAGE_STANDARDS = "gnu11 gnu++14";
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-L$(DT_TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = net.matteougolini.tony.TonyAdapters;
+				PRODUCT_NAME = TonyAdapters;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DEBUG";
+				SWIFT_COMPILATION_MODE = singlefile;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VERSIONING_SYSTEM = "apple-generic";
+				VERSION_INFO_PREFIX = "";
+			};
+			name = Debug;
+		};
+		BAC32FBCD90C63313985F25A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "";
+				CURRENT_PROJECT_VERSION = 1;
+				DEFINES_MODULE = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				ENABLE_MODULE_VERIFIER = YES;
+				EXCLUDED_SOURCE_FILE_NAMES = (
+					"$(inherited)",
+					.gitkeep,
+					.DS_Store,
+				);
+				GENERATE_INFOPLIST_FILE = YES;
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MODULE_VERIFIER_SUPPORTED_LANGUAGE_STANDARDS = "gnu11 gnu++14";
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-L$(DT_TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = net.matteougolini.tony.TonyAdapters;
+				PRODUCT_NAME = TonyAdapters;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VERSIONING_SYSTEM = "apple-generic";
+				VERSION_INFO_PREFIX = "";
+			};
+			name = Release;
+		};
+		BBC079E94955677696245919 /* Build configuration list for PBXNativeTarget "TonyAdapters" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				37DBFCA446265D7247F93E2C /* Debug */,
+				BAC32FBCD90C63313985F25A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		937FA4620BC8EF3D30D0D6D8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7FCCC05B7DF0104927A63961 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6AAA1677F19DD0968E781BFC /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5CD0314D97D3A0DCD3F79C47 /* TonyLog.framework in Frameworks */,
+				7545741F4F00CC754976176F /* TonyCore.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2F0A5DB20D903FB8187C300C /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		59179F2BB189293E441655DD /* TonyAdapters */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = TonyAdapters; sourceTree = "<group>"; };
+		A1A0E1E38A1552B9FF7309DD /* MemberwiseInit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1B2C3D4E5F6071829304A5B /* XCRemoteSwiftPackageReference "swift-memberwise-init-macro" */;
+			productName = MemberwiseInit;
+		};
+		3E42397B2ED304FFADA1BD8F /* TonyAdapters.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = TonyAdapters.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		81495A96FA63BDDC1373F1F6 /* TonyAdapters */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BBC079E94955677696245919 /* Build configuration list for PBXNativeTarget "TonyAdapters" */;
+			buildPhases = (
+				937FA4620BC8EF3D30D0D6D8 /* Sources */,
+				7FCCC05B7DF0104927A63961 /* Resources */,
+				6AAA1677F19DD0968E781BFC /* Frameworks */,
+				2F0A5DB20D903FB8187C300C /* Embed Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B3628DF2EECC5ED8098425B9 /* PBXTargetDependency */,
+				09E130478B4E97804E990DDB /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				59179F2BB189293E441655DD /* TonyAdapters */,
+			);
+			name = TonyAdapters;
+			packageProductDependencies = (
+			);
+			productName = TonyAdapters;
+			productReference = 3E42397B2ED304FFADA1BD8F /* TonyAdapters.framework */;
+			productType = "com.apple.product-type.framework";
+		};
+		7545741F4F00CC754976176F /* TonyCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7CE18201EBE0DFB0CD1F370B /* TonyCore.framework */; };
+		E366ACC217E0CF68610AA758 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 8E9307874BD7A55568573610 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F1C3C1895A3860DC6C64A110;
+			remoteInfo = TonyCore;
+		};
+		09E130478B4E97804E990DDB /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = TonyCore;
+			target = F1C3C1895A3860DC6C64A110 /* TonyCore */;
+			targetProxy = E366ACC217E0CF68610AA758 /* PBXContainerItemProxy */;
+		};
+		5CD0314D97D3A0DCD3F79C47 /* TonyLog.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4AE7BB266777E6F6D3103EFD /* TonyLog.framework */; };
+		2D9E5F44F0796D59A4A04874 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 8E9307874BD7A55568573610 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 62C05F8EC2592ADEA3389999;
+			remoteInfo = TonyLog;
+		};
+		B3628DF2EECC5ED8098425B9 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = TonyLog;
+			target = 62C05F8EC2592ADEA3389999 /* TonyLog */;
+			targetProxy = 2D9E5F44F0796D59A4A04874 /* PBXContainerItemProxy */;
+		};
+		061995EF0C4E28AE1C0EF70F /* TonyAdapters.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3E42397B2ED304FFADA1BD8F /* TonyAdapters.framework */; };
+		DF32D09D72F689ED3DA8EE37 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 8E9307874BD7A55568573610 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 81495A96FA63BDDC1373F1F6;
+			remoteInfo = TonyAdapters;
+		};
+		F8EC3A31644E97E6A27A40B8 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = TonyAdapters;
+			target = 81495A96FA63BDDC1373F1F6 /* TonyAdapters */;
+			targetProxy = DF32D09D72F689ED3DA8EE37 /* PBXContainerItemProxy */;
+		};
+		68E3B3D1091D013FC0DDC19A /* TonyAdapters.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 3E42397B2ED304FFADA1BD8F /* TonyAdapters.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		009D1F916D39A795B0C86A67 /* TonyAdapters.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3E42397B2ED304FFADA1BD8F /* TonyAdapters.framework */; };
+		9A619DDF054A2E0B7AFA41BC /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 8E9307874BD7A55568573610 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 81495A96FA63BDDC1373F1F6;
+			remoteInfo = TonyAdapters;
+		};
+		208C81CC93B7DFBA3D9280DD /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = TonyAdapters;
+			target = 81495A96FA63BDDC1373F1F6 /* TonyAdapters */;
+			targetProxy = 9A619DDF054A2E0B7AFA41BC /* PBXContainerItemProxy */;
 		};
 	};
 	rootObject = 8E9307874BD7A55568573610 /* Project object */;

@@ -1,4 +1,5 @@
 #if DEBUG
+import TonyAdapters
 import SwiftUI
 import TonyCore
 import TonyPresentation

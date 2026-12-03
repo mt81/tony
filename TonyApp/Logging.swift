@@ -1,5 +1,5 @@
 import Foundation
-import TonyCore
+import TonyAdapters
 import TonyLog
 
 extension Subject {
@@ -8,19 +8,12 @@ extension Subject {
 
 enum AppLogging {
     static func start() -> [Subscription] {
-        let subjects: Set<Subject> = [.plan, .notifications, .refresh]
+        let subjects: Set<Subject> = [.plan, .notifications, .refresh, .model]
         let levels: Set<Level> = [.debug, .info, .error]
         var subscriptions = [Logger.shared.subscribe(ConsoleDestination(levels: levels), to: subjects)]
-        if let file = logFile() {
+        if let file = SharedLog.url {
             subscriptions.append(Logger.shared.subscribe(FileDestination(url: file, levels: levels, capacity: 2000), to: subjects))
         }
         return subscriptions
-    }
-
-    private static func logFile() -> URL? {
-        guard let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: TonyCore.appGroupIdentifier) else { return nil }
-        let directory = container.appending(path: "Logs", directoryHint: .isDirectory)
-        guard (try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)) != nil else { return nil }
-        return directory.appending(path: "tony.log")
     }
 }
