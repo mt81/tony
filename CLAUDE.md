@@ -33,6 +33,7 @@ This file is how to work. What to build and how the app is built live elsewhere,
 - Matteo owns architecture. Follow the Solution Document and the conventions of the code around the change.
 - His approval is needed to add, replace or restructure patterns, technologies, dependencies, integrations or targets, and to change a decision of the Solution Document. Bring problem, options, tradeoffs, recommendation; wait.
 - Local implementation choices within the patterns are yours; don't ask about them.
+- Group questions for Matteo in one round; never ask what the code, the docs or a sensible default answers.
 - Flag architectural risks outside the task; don't fix them unasked.
 - Ask Matteo for anything with legal, financial or external consequences (App Store, TestFlight, signing, paid services).
 - Matteo approves every new dependency, external service, network request, entitlement, capability, permission prompt or background mode. Pin exact versions.
@@ -64,11 +65,10 @@ This file is how to work. What to build and how the app is built live elsewhere,
 
 Never push red.
 
-1. `make test` passes.
-2. `make build`: no errors, no warnings.
-3. App changes: `make run` and `make test-ui`.
-4. Visual changes: English and French, iPhone and iPad, largest Dynamic Type.
-5. Read the diff: no secrets, debug code, leftovers or unrelated changes, no restated comments, no duplicated blocks, and net lines justified.
+1. `make test` passes and `make build` has no errors or warnings: the pre-push hook runs both, so don't run them by hand just before pushing.
+2. App changes: `make run` and `make test-ui`.
+3. Visual changes: English and French, iPhone and iPad, largest Dynamic Type.
+4. Read the diff: no secrets, debug code, leftovers or unrelated changes, no restated comments, no duplicated blocks, and net lines justified.
 
 - Never claim a test passed unless it ran. Say which couldn't run and why.
 - A failing test means fixing the code, or the test if behaviour changed on purpose. Never skip, loosen or delete one. Known gaps use `withKnownIssue` with a reason.
