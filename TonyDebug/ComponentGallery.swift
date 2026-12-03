@@ -30,9 +30,9 @@ public struct ComponentGallery: View {
 
                 AreasChart(title: "How things are")
 
-                TaskRow(Self.row(icon: "🧺", title: "Laundry", subtitle: "Every week · wash, dry, fold", status: ChipDataModel(title: "Today")))
+                TaskRow(TaskRowDataModel.preview(icon: "🧺", title: "Laundry", subtitle: "Every week · wash, dry, fold", status: ChipDataModel(title: "Today")))
                 TaskRow(
-                    Self.row(
+                    TaskRowDataModel.preview(
                         icon: "🥀",
                         title: "Water the plants",
                         subtitle: "Every 5 days after last time",
@@ -99,21 +99,6 @@ public struct ComponentGallery: View {
         ForEach(ChipDataModel.Style.allCases, id: \.self) { style in
             Chip(ChipDataModel(title: "Label", style: style))
         }
-    }
-
-    static func row(icon: String, title: String, subtitle: String, status: ChipDataModel, isNeglected: Bool = false) -> TaskRowDataModel {
-        TaskRowDataModel(
-            id: UUID(),
-            icon: icon,
-            title: title,
-            subtitle: subtitle,
-            status: status,
-            isNeglected: isNeglected,
-            accessibilityIdentifier: title,
-            open: Action(id: "preview") { _ in },
-            done: ButtonDataModel(title: "Done", systemImage: "checkmark", action: Action(id: "preview") { _ in }),
-            delete: ButtonDataModel(title: "Delete", role: .destructive, action: Action(id: "preview") { _ in })
-        )
     }
 }
 
