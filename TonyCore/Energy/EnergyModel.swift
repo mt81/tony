@@ -64,7 +64,7 @@ public enum EnergyModel {
 
     /// Where the charge went over `interval`, from the charge at its start to the charge at its end. The forecast must
     /// run a minute past the interval's end, since the charge at a minute is read before that minute's drain.
-    public static func ledger(
+    static func ledger(
         over interval: DateInterval,
         from state: EnergyState,
         at start: Date,
@@ -226,7 +226,7 @@ struct ChargeComponents {
 }
 
 /// Where the charge went between two moments, in % of a full charge; negative entries are drains.
-public struct EnergyLedger: Sendable, Hashable {
+struct EnergyLedger: Sendable, Hashable {
     public enum Cause: Sendable, Hashable {
         /// Being awake.
         case awake

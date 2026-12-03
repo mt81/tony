@@ -1,7 +1,7 @@
 import Foundation
 
 /// Why a task is or is not on a day, as the planner sees it: for the Debug tools.
-public enum TaskCheck: Sendable, Hashable {
+enum TaskCheck: Sendable, Hashable {
     case planned(Date)
     case doneToday
     case refusedToday
@@ -18,7 +18,7 @@ public enum TaskCheck: Sendable, Hashable {
 
 extension Planner {
     /// Each task against the day as planned: where it is, or why it is not there. The day starts from `start`.
-    public static func check(
+    static func check(
         tasks: [TonyTask],
         completions: [Completion],
         plan: DayPlan,

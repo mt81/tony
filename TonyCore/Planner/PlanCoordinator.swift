@@ -21,10 +21,6 @@ public struct PlannedDay: Sendable, Hashable {
     public var mode: DayMode? = nil
     /// Today's charge minute by minute, with today's plan.
     public var forecast: EnergyForecast? = nil
-    /// For the Debug tools: each task against today's plan, by task, and the budget it was checked against, in %.
-    public var checks: [UUID: TaskCheck] = [:]
-    public var minimumCharge: Double = 0
-    public var minimumBedtimeCharge: Double = 0
 }
 
 extension Routine {
@@ -438,13 +434,10 @@ public actor PlanCoordinator {
             events: events.busyEvents(in: DateInterval(start: today, end: horizonEnd)),
             unchecked: unchecked,
             mode: mode,
-            forecast: todayForecast,
-            checks: Dictionary(checks.map { ($0.task.id, $0.check) }, uniquingKeysWith: { first, _ in first }),
-            minimumCharge: configuration.energy.minimumChargePercent,
-            minimumBedtimeCharge: configuration.energy.minimumBedtimeChargePercent
+            forecast: todayForecast
         )
         current = planned
-        logPlan(planned, nights: nights, calendar: calendar)
+        logPlan(planned, checks: checks, nights: nights, calendar: calendar)
         for subscriber in subscribers.values {
             subscriber.yield(planned)
         }
@@ -501,128 +494,5 @@ extension TonyTask {
     /// Whether the task, or one of its steps, can happen only in some weather: only then is the weather read.
     fileprivate var needsWeather: Bool {
         !requirements.neededWeather.isEmpty || steps.contains { !$0.requirements.neededWeather.isEmpty }
-    }
-}
-
-extension PlanCoordinator {
-    /// For the Debug tab: why each task is or is not on each of the 7 days, with the same inputs the planner reads.
-    /// English, not translated.
-    public func planCheck() async -> [String] {
-        let now = now()
-        let calendar = self.calendar
-        let today = calendar.startOfDay(for: now)
-        guard
-            let configuration,
-            let tasks = try? await repository.tasks(),
-            let completions = try? await repository.completions()
-        else {
-            return ["Tasks or completions can't be read."]
-        }
-        let routine = (try? await repository.routine()) ?? .standard
-        let warmUpStart = calendar.date(byAdding: .day, value: -configuration.energy.warmUpDays, to: today) ?? today
-        let horizonEnd = calendar.date(byAdding: .day, value: Self.dayCount, to: today) ?? today
-        let events = (try? await calendarSource.events(in: DateInterval(start: warmUpStart, end: horizonEnd))) ?? []
-        let busyIntervals = events.busyIntervals(in: DateInterval(start: warmUpStart, end: horizonEnd))
-        let days = (0..<Self.dayCount).map { offset in
-            DayContext(routine: routine, busyIntervals: busyIntervals, conditions: DayConditions(), day: calendar.date(byAdding: .day, value: offset, to: today) ?? today, calendar: calendar)
-        }
-        let nights = (try? await repository.nights()) ?? []
-        let workoutDays = (try? await repository.workoutDays()) ?? []
-        let energy = Planner.energyContext(
-            routine: routine,
-            nights: nights,
-            workoutDays: workoutDays,
-            busyIntervals: busyIntervals,
-            tasks: tasks,
-            completions: completions,
-            from: today,
-            dayCount: Self.dayCount,
-            calendar: calendar,
-            configuration: configuration.energy
-        )
-        let week = current?.week.days ?? []
-        let floor = configuration.energy.minimumChargePercent
-        let bedtimeMinimum = configuration.energy.minimumBedtimeChargePercent
-        var time = Date.FormatStyle(date: .omitted, time: .shortened).locale(Locale(identifier: "en_GB"))
-        time.timeZone = calendar.timeZone
-        var weekday = Date.FormatStyle().weekday(.wide).day().locale(Locale(identifier: "en_GB"))
-        weekday.timeZone = calendar.timeZone
-        func percent(_ charge: Double?) -> String {
-            charge.map { "\(Int($0.rounded()))%" } ?? "–"
-        }
-
-        var lines = [
-            "Now \(now.formatted(weekday)) \(now.formatted(time)). Minimum charge \(Int(floor))%, at bedtime \(Int(bedtimeMinimum))%.",
-            "Routine: work \(routine.workStart.hour ?? 0)–\(routine.workEnd.hour ?? 0), up \(routine.wakeTime.hour ?? 0), bed \(routine.bedtime.hour ?? 0). Morning charge \(percent(100 * energy.morning.reservoir / energy.morning.capacity)) of reservoir.",
-        ]
-        lines.append("")
-        for period in routine.sleepPeriods(in: DateInterval(start: warmUpStart, end: today.addingTimeInterval(1)), calendar: calendar)
-        where period.interval.end >= warmUpStart {
-            let ending = "Night to \(period.interval.end.formatted(weekday))"
-            guard let night = nights.first(where: { calendar.isDate($0.day, inSameDayAs: period.interval.end) }) else {
-                lines.append("\(ending): routine \(period.interval.start.formatted(time))–\(period.interval.end.formatted(time)).")
-                continue
-            }
-            let source = night.source == .sleepTracker ? "sleep tracker" : "sleep schedule"
-            let awakenings = night.awakenings == 1 ? "1 awakening" : "\(night.awakenings) awakenings"
-            let heartRate = night.averageHeartRate.map { ", heart rate \(Int($0.rounded()))" } ?? ""
-            lines.append("\(ending): \(source) \(night.interval.start.formatted(time))–\(night.interval.end.formatted(time)), \(awakenings)\(heartRate).")
-        }
-
-        var start = energy.morning
-        var previousBedtimeCharge: Double?
-        var carried = completions
-        for (index, context) in days.enumerated() {
-            let day = context.interval
-            let from = index == 0 ? min(max(now, day.start), day.end) : day.start
-            let sleep = energy.sleep.filter { $0.interval.end > day.start && $0.interval.start < day.end }
-            let bedtime = sleep.map(\.interval.start).filter { $0 > from && $0 < day.end }.min() ?? day.end
-            let planned = index < week.count ? week[index].plan.items : []
-            let fixedLoad = energy.activities.filter { $0.interval.end > day.start && $0.interval.start < day.end }
-            let inputs = EnergyInputs(sleep: sleep, activities: fixedLoad + planned.compactMap { Planner.activity(of: $0, in: tasks) })
-            let withPlan = EnergyModel.forecast(from: start, at: day.start, until: day.end, inputs: inputs, calendar: calendar, configuration: configuration.energy)
-            let wake = sleep.map(\.interval.end).filter { $0 > day.start && $0 <= day.end }.max() ?? day.start
-            let ledger = EnergyModel.ledger(
-                over: DateInterval(start: wake, end: max(wake, bedtime)),
-                from: start,
-                at: day.start,
-                until: day.end,
-                inputs: inputs,
-                calendar: calendar,
-                configuration: configuration.energy
-            )
-            lines.append("")
-            let text = PlanCheckText(
-                day: day,
-                wake: wake,
-                bedtime: bedtime,
-                ledger: ledger,
-                lastNight: nights.first { calendar.isDate($0.day, inSameDayAs: wake) },
-                previousBedtimeCharge: previousBedtimeCharge,
-                activityNames: Dictionary(planned.compactMap { item in Planner.activity(of: item, in: tasks).map { ($0, tasks.first { $0.id == item.taskID }?.name ?? "") } }) { first, _ in first },
-                floor: floor,
-                bedtimeMinimum: bedtimeMinimum,
-                peakHour: configuration.energy.safte.circadianPeakHour,
-                time: time,
-                weekday: weekday
-            )
-            lines += text.lines
-            previousBedtimeCharge = ledger.end
-            let checks = Planner.check(
-                tasks: tasks,
-                completions: carried,
-                plan: DayPlan(items: planned),
-                context: context,
-                from: from,
-                start: start,
-                energy: energy,
-                calendar: calendar,
-                configuration: configuration
-            )
-            lines += ["TASKS"] + checks.map { text.taskLine(task: $0.task, check: $0.check) }
-            carried += Planner.plannedAsDone(planned)
-            start = withPlan.end
-        }
-        return lines
     }
 }

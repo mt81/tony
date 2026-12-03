@@ -1168,24 +1168,6 @@ private func isAsleep(atHour hour: Int, in setup: Setup) async throws -> Bool {
     #expect(try await isAsleep(atHour: 1, in: setup))
 }
 
-@Test func thePlanCheckHasALinePerNightWithItsSourceTimesAwakeningsAndHeartRate() async throws {
-    let samples = HealthSamples(
-        sleep: [
-            asleep(try Fixtures.november(6, hour: 23, minute: 10), try Fixtures.november(7, hour: 2)),
-            SleepSample(interval: DateInterval(start: try Fixtures.november(7, hour: 2), duration: 300), stage: .awake),
-            asleep(try Fixtures.november(7, hour: 2, minute: 5), try Fixtures.november(7, hour: 6, minute: 50)),
-        ],
-        heartRates: [HeartRateSample(date: try Fixtures.november(7, hour: 3), beatsPerMinute: 54)]
-    )
-    let setup = try Setup(health: FakeHealthSource(samples: samples))
-    await setup.coordinator.start()
-
-    let lines = await setup.coordinator.planCheck()
-
-    #expect(lines.contains("Night to Saturday 7: sleep tracker 23:10–6:50, 1 awakening, heart rate 54."))
-    #expect(lines.contains("Night to Friday 6: routine 23:00–7:00."))
-}
-
 // MARK: Planning ahead
 
 /// Sheets, every 5 days, done on Friday 6 November: due again on Wednesday 11, the fifth day of the week planned.

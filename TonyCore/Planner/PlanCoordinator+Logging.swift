@@ -6,7 +6,7 @@ extension Subject {
 }
 
 extension PlanCoordinator {
-    func logPlan(_ planned: PlannedDay, nights: [Night], calendar: Calendar) {
+    func logPlan(_ planned: PlannedDay, checks: [(task: TonyTask, check: TaskCheck)], nights: [Night], calendar: Calendar) {
         let log = Logger.shared
         let mode = planned.mode?.rawValue ?? "none"
         log.log(
@@ -16,8 +16,7 @@ extension PlanCoordinator {
         )
         let time = Self.timeStyle(in: calendar)
         let names = Dictionary(planned.tasks.map { ($0.id, $0.name) }) { first, _ in first }
-        for task in planned.tasks {
-            guard let check = planned.checks[task.id] else { continue }
+        for (task, check) in checks {
             log.log(.debug, [.plan], "check \(task.name): \(describe(check, time: time))")
         }
         for item in planned.plan.items {
