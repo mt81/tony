@@ -43,7 +43,7 @@ This file is how to work. What to build and how the app is built live elsewhere,
 ## Tools
 
 - Build, test and run through the `Makefile`; read it for the exact `xcodebuild` options before calling `xcodebuild` yourself.
-- One test: `-only-testing:<TestTarget>/<suite>/<test>()`, with the parentheses.
+- One test: `-only-testing:<TestTarget>/<suite>/<test>()`, with the parentheses. While coding, run only the suites the change touches; the full run is the pre-push hook's.
 - The Xcode project's folders are synchronized: a file added to a target's folder joins that target. Never edit the project file by hand for that.
 - A test target links every framework its tests import.
 - Frameworks load resources with `#bundle`, never `Bundle.main`.
@@ -55,7 +55,7 @@ This file is how to work. What to build and how the app is built live elsewhere,
 
 - `main` is the only long-lived branch. Never commit or push to it; everything goes through a PR.
 - One chunk, one PR, closing its issue (`Closes #3`). Branch from an up-to-date `main`: `c03-cadence-and-neglect` for a chunk, plain kebab-case otherwise.
-- Each branch in its own worktree: `git worktree add worktrees/<branch> -b <branch> origin/main`. Parallel test runs use different simulators (`SIMULATOR=`). Remove the worktree after the merge.
+- Each session works in its own worktree: `git worktree add worktrees/<branch> -b <branch> origin/main`. The next branch reuses it (`git switch -c <branch> origin/main`), so its build cache stays warm. Parallel test runs use different simulators (`SIMULATOR=`). Remove the worktree when the session's work is merged.
 - Catch up by rebasing onto `main`. Force-push only your own branch, `--force-with-lease`.
 - Merge with `gh pr merge --squash`, one brief subject, no body. Delete the branch after.
 - Small commits, imperative subject. Commit only source and the Xcode project, never build output or user files.
