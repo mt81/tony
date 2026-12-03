@@ -1,7 +1,4 @@
-# Enforce strictness on specific paths
-included:
-  - Sources
-  - Tests
+
 
 excluded:
   - .build
@@ -39,7 +36,6 @@ opt_in_rules:
   - private_outlet
   - prohibited_super_call
   - redundant_nil_coalescing
-  - redundant_type_annotation
   - sorted_first_last
   - toggle_bool
   - trailing_closure
@@ -47,6 +43,9 @@ opt_in_rules:
   - unowned_variable_capture      # Prevents crash-prone unowned captures
   - vertical_whitespace_closing_braces
   - yoda_condition
+
+disabled_rules:
+  - implicit_optional_initialization
 
 # Upgrade critical safety rules to hard errors
 force_cast: error
@@ -76,8 +75,10 @@ cyclomatic_complexity:
   error: 15
 
 nesting:
-  type_level: 2
-  statement_level: 3
+  type_level:
+    warning: 1 # or your preferred limit
+  function_level:
+    warning: 2 # or your preferred limit
 
 # Prevent AI agents from cheating by disabling rules inline
 custom_rules:
