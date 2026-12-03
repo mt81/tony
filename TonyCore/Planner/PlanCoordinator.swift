@@ -313,7 +313,7 @@ public actor PlanCoordinator {
             let completions = try? await repository.completions(),
             let yesterday = calendar.date(byAdding: .day, value: -1, to: today)
         else {
-            Logger.shared.log(.error, [.plan], "plan not made: the tasks cannot be read")
+            Logger.shared.log(.error, [.plan], "plan not made: the configuration, tasks or completions cannot be read")
             return
         }
         let routine = (try? await repository.routine()) ?? .standard
