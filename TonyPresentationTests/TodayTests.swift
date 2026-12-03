@@ -1443,7 +1443,9 @@ private func heavyMorning() throws -> [CalendarEvent] {
 @Test func theBriefingSaysWhichTaskMovedForEnergyAndToWhichDayInBothLanguages() async throws {
     var vacuum = try Sample.task(1, "Vacuum")
     vacuum.effort = Effort(physical: .hard, mental: .none, feeling: .neutral)
-    let day = try Day(hour: 8, tasks: [vacuum], meetings: try heavyMorning())
+    var draining = try PlannerConfiguration.bundled()
+    draining.energy.meetingPercentPerHour = 10
+    let day = try Day(hour: 8, tasks: [vacuum], meetings: try heavyMorning(), configuration: draining)
     let english = await day.open()
     let french = day.viewModel(language: "fr_FR")
 

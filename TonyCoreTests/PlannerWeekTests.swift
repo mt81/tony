@@ -31,6 +31,14 @@ private func heavyFriday() throws -> [DateInterval] {
     try (9..<22).map { DateInterval(start: try Fixtures.november(6, hour: $0), duration: 3600) }
 }
 
+/// Drains high enough for a heavy day of meetings, or a few moderate tasks, to use up the budget.
+private func draining() throws -> PlannerConfiguration {
+    var configuration = try Fixtures.configuration()
+    configuration.energy.meetingPercentPerHour = 6
+    configuration.energy.physicalPercentPerHour.moderate = 20
+    return configuration
+}
+
 private func taskIDs(_ day: WeekPlan.Day) -> Set<UUID> {
     Set(day.plan.items.map(\.taskID))
 }
@@ -41,7 +49,7 @@ private func taskIDs(_ day: WeekPlan.Day) -> Set<UUID> {
     let vacuum = try Fixtures.task(1, "Vacuum")
 
     let calm = try week([vacuum], day: 6)
-    let heavy = try week([vacuum], busyIntervals: heavyFriday(), day: 6)
+    let heavy = try week([vacuum], busyIntervals: heavyFriday(), day: 6, configuration: draining())
 
     #expect(taskIDs(calm.days[0]) == [vacuum.id])
     #expect(taskIDs(heavy.days[0]).isEmpty)
@@ -52,7 +60,7 @@ private func taskIDs(_ day: WeekPlan.Day) -> Set<UUID> {
     let vacuum = try Fixtures.task(1, "Vacuum")
 
     let calm = try week([vacuum], day: 6)
-    let heavy = try week([vacuum], busyIntervals: heavyFriday(), day: 6)
+    let heavy = try week([vacuum], busyIntervals: heavyFriday(), day: 6, configuration: draining())
 
     #expect(calm.days[0].plan.movedForEnergy.isEmpty)
     #expect(heavy.days[0].plan.movedForEnergy == [vacuum.id])
@@ -62,7 +70,7 @@ private func taskIDs(_ day: WeekPlan.Day) -> Set<UUID> {
     let dueFriday = try Fixtures.task(1, "Tax return", cadence: nil, mustHappenBy: try Fixtures.november(6))
     let dueSaturday = try Fixtures.task(2, "Passport", cadence: nil, mustHappenBy: try Fixtures.november(7))
 
-    let plan = try week([dueFriday, dueSaturday], busyIntervals: heavyFriday(), day: 6)
+    let plan = try week([dueFriday, dueSaturday], busyIntervals: heavyFriday(), day: 6, configuration: draining())
 
     #expect(taskIDs(plan.days[0]) == [dueFriday.id])
     #expect(taskIDs(plan.days[1]) == [dueSaturday.id])
@@ -75,12 +83,12 @@ private func taskIDs(_ day: WeekPlan.Day) -> Set<UUID> {
         task.effort = moderate
         return task
     }
-    let floor = try Fixtures.configuration().energy.minimumChargePercent
+    let floor = try draining().energy.minimumChargePercent
     var weekOff = Fixtures.routine()
     weekOff.homeDays = []
     weekOff.officeDays = []
 
-    let plan = try week(tasks, day: 7, dayCount: 7, routine: weekOff)
+    let plan = try week(tasks, day: 7, dayCount: 7, routine: weekOff, configuration: draining())
     let saturday = plan.days[0].plan.items
 
     #expect((1..<6).contains(Set(saturday.map(\.taskID)).count))
@@ -196,7 +204,7 @@ private func weekOff() -> Routine {
     usual.energy.minimumChargePercent = 0
     usual.energy.minimumBedtimeChargePercent = 0
     var reserved = usual
-    reserved.energy.minimumBedtimeChargePercent = 75
+    reserved.energy.minimumBedtimeChargePercent = 95
 
     let all = try week(tasks, day: 7, dayCount: 1, configuration: usual)
     let fewer = try week(tasks, day: 7, dayCount: 1, configuration: reserved)
@@ -226,7 +234,7 @@ private func fridayAndWeekend() throws -> [DayContext] {
     // A heavy Friday, a Saturday with a morning of meetings, then a free Sunday, the lightest.
     let saturdayMorning = try (9..<13).map { DateInterval(start: try Fixtures.november(7, hour: $0), duration: 3600) }
 
-    let plan = try week([vacuum], busyIntervals: try heavyFriday() + saturdayMorning, day: 6, dayCount: 3)
+    let plan = try week([vacuum], busyIntervals: try heavyFriday() + saturdayMorning, day: 6, dayCount: 3, configuration: draining())
 
     #expect(taskIDs(plan.days[0]).isEmpty)
     #expect(taskIDs(plan.days[1]) == [vacuum.id])
@@ -240,7 +248,7 @@ private func fridayAndWeekend() throws -> [DayContext] {
         return task
     }
 
-    let plan = try week(tasks, day: 7, dayCount: 2, routine: weekOff())
+    let plan = try week(tasks, day: 7, dayCount: 2, routine: weekOff(), configuration: draining())
     let saturday = taskIDs(plan.days[0])
     let slid = Set(tasks.map(\.id)).subtracting(saturday)
 
