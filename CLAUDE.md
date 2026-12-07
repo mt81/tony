@@ -61,6 +61,8 @@ This file is how to work on Tony. General rules for design, code, tests, agents 
 
 Never push red.
 
+Tests and builds only when code changed. If it did not (documentation only), run none and push with `git push --no-verify`.
+
 1. `make test` passes and `make build` has no errors or warnings: the pre-push hook runs both and stops a red push, so don't run them by hand just before pushing.
 2. App changes: `make run` and the changed feature's UI tests, never the whole suite.
 3. Visual changes: English and French, iPhone and iPad, largest Dynamic Type.
