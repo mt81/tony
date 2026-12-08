@@ -49,8 +49,8 @@ extension TonyTask {
             return lastDoneDay == nil ? calendar.startOfDay(for: createdAt) : nil
         }
         guard cadence.interval.count > 0 else { return nil }
-        guard let lastDoneDay else { return calendar.startOfDay(for: createdAt) }
-        return calendar.date(byAdding: cadence.interval.unit.component, value: cadence.interval.count, to: lastDoneDay)
+        let countedFrom = lastDoneDay ?? calendar.startOfDay(for: createdAt)
+        return calendar.date(byAdding: cadence.interval.unit.component, value: cadence.interval.count, to: countedFrom)
     }
 }
 

@@ -63,15 +63,15 @@ func aRepeatingTasksDueDayMovesToTheNextAllowedDay(cadenceCase: CadenceCase) thr
 
 private func neglectCases() -> [CadenceCase] {
     [
-        // Created on an allowed day, Monday 2, so first due that day.
-        CadenceCase("neglect, days longer than the interval", .every(1, .day), days: mondays, created: 2, on: 9, isDue: true, neglect: expm1(7.0 / 7)),
-        CadenceCase("neglect, interval longer than the days", .every(5, .day), days: mondayAndThursday, created: 2, on: 7, isDue: true, neglect: expm1(5.0 / 5)),
-        CadenceCase("neglect, three days a week, interval of a day", .every(1, .day), days: [.monday, .wednesday, .friday], created: 2, on: 4, isDue: true, neglect: expm1(2.0 / (7.0 / 3))),
+        // Never done, created one interval before Monday 2, so first due that day.
+        CadenceCase("neglect, days longer than the interval", .every(1, .day), days: mondays, created: 1, on: 9, isDue: true, neglect: expm1(7.0 / 7)),
+        CadenceCase("neglect, interval longer than the days", .every(5, .day), days: mondayAndThursday, created: -3, on: 7, isDue: true, neglect: expm1(5.0 / 5)),
+        CadenceCase("neglect, three days a week, interval of a day", .every(1, .day), days: [.monday, .wednesday, .friday], created: 1, on: 4, isDue: true, neglect: expm1(2.0 / (7.0 / 3))),
         CadenceCase("neglect, a longer interval wins over one day", .every(2, .week), days: mondays, done: [2], on: 20, isDue: true, neglect: expm1(4.0 / 14)),
         // Done on Monday 2: due on Wednesday 2 December, moved to Monday 7 December (day 37).
         CadenceCase("neglect, a month is 30 days", .every(1, .month), days: mondays, done: [2], on: 40, isDue: true, neglect: expm1(3.0 / 30)),
-        CadenceCase("neglect, all days on, the interval only", .every(2, .day), days: everyWeekday, created: 2, on: 6, isDue: true, neglect: expm1(4.0 / 2)),
-        CadenceCase("neglect, not overdue on the moved day", .every(1, .day), days: mondays, created: 2, on: 2, isDue: true, neglect: 0),
+        CadenceCase("neglect, all days on, the interval only", .every(2, .day), days: everyWeekday, created: 0, on: 6, isDue: true, neglect: expm1(4.0 / 2)),
+        CadenceCase("neglect, not overdue on the moved day", .every(1, .day), days: mondays, created: 1, on: 2, isDue: true, neglect: 0),
         CadenceCase("neglect, not yet due", .every(5, .day), days: mondays, done: [2], on: 8, isDue: false, neglect: 0)
     ]
 }

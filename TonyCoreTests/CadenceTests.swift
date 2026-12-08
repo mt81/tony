@@ -58,8 +58,8 @@ private let everyDay = Cadence.every(1, .day)
 private let mondayAndThursday: Set<Locale.Weekday> = [.monday, .thursday]
 
 private let cadenceCases: [CadenceCase] = [
-    CadenceCase("after completion, never done, creation day", everyFiveDays, on: 1, isDue: true),
-    CadenceCase("after completion, never done, 5 days in", everyFiveDays, on: 6, isDue: true, neglect: expm1(5.0 / 5)),
+    CadenceCase("after completion, never done, creation day", everyFiveDays, on: 1, isDue: false),
+    CadenceCase("after completion, never done, 5 days in", everyFiveDays, on: 6, isDue: true),
     CadenceCase("after completion, done, day before due", everyFiveDays, done: [2], on: 6, isDue: false),
     CadenceCase("after completion, done, due day", everyFiveDays, done: [2], on: 7, isDue: true),
     CadenceCase("after completion, done early, old due day", everyFiveDays, done: [2, 4], on: 7, isDue: false),
@@ -104,11 +104,12 @@ func dueAndNeglect(cadenceCase: CadenceCase) throws {
 @Test func sameDelayWeighsMoreOnAShortCadence() throws {
     let day = try Fixtures.november(18)
     let weekly = try CadenceCase("weekly", .every(1, .week), done: [1], on: 18, isDue: true).task()
-    let monthly = try CadenceCase("monthly", .every(1, .month), on: 11, isDue: true).task()
+    // Created on 2 October and never done: due on 2 November.
+    let monthly = try CadenceCase("monthly", .every(1, .month), created: -29, on: 12, isDue: true).task()
     let doneOnTheFirst = Fixtures.history([Fixtures.done(taskID: weekly.id, at: try Fixtures.november(1))])
 
     let weeklyNeglect = weekly.neglect(history: doneOnTheFirst, on: day, calendar: Fixtures.calendar)
-    let monthlyNeglect = monthly.neglect(history: Fixtures.history(), on: try Fixtures.november(11), calendar: Fixtures.calendar)
+    let monthlyNeglect = monthly.neglect(history: Fixtures.history(), on: try Fixtures.november(12), calendar: Fixtures.calendar)
 
     #expect(abs(weeklyNeglect - expm1(10.0 / 7)) < 1e-9)
     #expect(abs(monthlyNeglect - expm1(10.0 / 30)) < 1e-9)

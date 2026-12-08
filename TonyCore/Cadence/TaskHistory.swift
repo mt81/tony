@@ -11,8 +11,11 @@ public struct TaskHistory: Sendable, Hashable {
         openSetIDs = Set(scheduled.map(\.setID))
     }
 
-    /// When the task was last done as a whole: the latest completion among the sets with nothing left to do.
+    /// When the task was last done: among its sets with nothing left to do, the latest one's first completion.
     func lastCompletion(of taskID: UUID) -> Date? {
-        log.filter { $0.taskID == taskID && !openSetIDs.contains($0.setID) }.compactMap(\.completedAt).max()
+        Dictionary(grouping: log.filter { $0.taskID == taskID && !openSetIDs.contains($0.setID) }, by: \.setID)
+            .values
+            .compactMap { set in set.compactMap(\.completedAt).min() }
+            .max()
     }
 }
