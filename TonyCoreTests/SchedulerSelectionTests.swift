@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import TonyCore
 
-/// The tasks that are due and fit the day, best score first. The energy budget then takes them in this order (see PlannerWeekTests).
+/// The tasks that are due and fit the day, best score first. The energy budget then takes them in this order (see SchedulerWeekTests).
 /// Days are days of November 2026: the 3rd is an office day, the 6th a home working day,
 /// the 7th a Saturday that is free all day at home.
 private func selectedNames(
@@ -10,9 +10,9 @@ private func selectedNames(
     completions: [Completion] = [],
     day: Int = 7,
     conditions: DayConditions = DayConditions(),
-    configuration: PlannerConfiguration? = nil
+    configuration: SchedulerConfiguration? = nil
 ) throws -> [String] {
-    Planner.candidates(
+    Scheduler.candidates(
         tasks: tasks,
         completions: completions,
         context: try Fixtures.dayContext(day: day, conditions: conditions),
@@ -40,7 +40,7 @@ private func sixTasks() throws -> [TonyTask] {
 @Test func deadlineTasksAreMarkedAndAllDueTasksAreCandidates() throws {
     let deadline = try Fixtures.task(7, "Tax return", rank: 9, cadence: nil, mustHappenBy: try Fixtures.november(8))
     let tasks = try sixTasks() + [deadline]
-    let candidates = Planner.candidates(
+    let candidates = Scheduler.candidates(
         tasks: tasks,
         completions: [],
         context: try Fixtures.dayContext(day: 7),
@@ -137,7 +137,7 @@ private func sixTasks() throws -> [TonyTask] {
         outcome: .done
     )
 
-    let candidates = Planner.candidates(
+    let candidates = Scheduler.candidates(
         tasks: [task],
         completions: [loadDone],
         context: try Fixtures.dayContext(day: 7),
@@ -153,7 +153,7 @@ private func sixTasks() throws -> [TonyTask] {
 
 /// The score of each task as a candidate on the day, by name.
 private func scores(_ tasks: [TonyTask], completions: [Completion] = [], day: Int) throws -> [String: Double] {
-    let candidates = Planner.candidates(
+    let candidates = Scheduler.candidates(
         tasks: tasks,
         completions: completions,
         context: try Fixtures.dayContext(day: day),

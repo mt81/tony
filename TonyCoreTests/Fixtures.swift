@@ -118,8 +118,8 @@ enum Fixtures {
 
 extension Fixtures {
     /// The values shipped with the app.
-    static func configuration() throws -> PlannerConfiguration {
-        try PlannerConfiguration.bundled()
+    static func configuration() throws -> SchedulerConfiguration {
+        try SchedulerConfiguration.bundled()
     }
 }
 
@@ -135,7 +135,7 @@ extension Fixtures {
         day: Int,
         dayCount: Int = 1
     ) throws -> EnergyContext {
-        Planner.energyContext(
+        Scheduler.energyContext(
             routine: routine,
             nights: nights,
             workoutDays: workoutDays,

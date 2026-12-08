@@ -39,7 +39,7 @@ public enum CalendarDebugFeature: Feature {
     public struct Environment: Sendable {
         public var permissions: PermissionStore
         public var repository: any Repository
-        public var coordinator: PlanCoordinator
+        public var coordinator: SchedulerCoordinator
     }
 
     public static func reduce(_ state: inout State, _ action: Action) -> [Effect] {

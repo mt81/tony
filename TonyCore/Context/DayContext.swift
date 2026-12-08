@@ -6,7 +6,7 @@ public struct DayConditions: Codable, Sendable, Hashable {
     public var weather: WeatherCondition? = nil
 }
 
-/// One day as the planner sees it: time blocks in order, covering the whole day.
+/// One day as the scheduler sees it: time blocks in order, covering the whole day.
 @MemberwiseInit
 public struct DayContext: Codable, Sendable, Hashable {
     @MemberwiseInit

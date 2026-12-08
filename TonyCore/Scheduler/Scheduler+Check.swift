@@ -1,6 +1,6 @@
 import Foundation
 
-/// Why a task is or is not on a day, as the planner sees it: for the Debug tools.
+/// Why a task is or is not on a day, as the scheduler sees it: for the Debug tools.
 enum TaskCheck: Sendable, Hashable {
     case planned(Date)
     case doneToday
@@ -16,7 +16,7 @@ enum TaskCheck: Sendable, Hashable {
     case overBudget(start: Date, lowest: Double?, atBedtime: Double?)
 }
 
-extension Planner {
+extension Scheduler {
     /// Each task against the day as planned: where it is, or why it is not there. The day starts from `start`.
     static func check(
         tasks: [TonyTask],
@@ -27,7 +27,7 @@ extension Planner {
         start: EnergyState,
         energy: EnergyContext,
         calendar: Calendar,
-        configuration: PlannerConfiguration
+        configuration: SchedulerConfiguration
     ) -> [(task: TonyTask, check: TaskCheck)] {
         let day = context.interval
         let sleep = energy.sleep.filter { $0.interval.end > day.start && $0.interval.start < day.end }

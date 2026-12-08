@@ -1,8 +1,8 @@
 import Foundation
 
-enum Planner {}
+enum Scheduler {}
 
-extension Planner {
+extension Scheduler {
     struct Candidate: Sendable, Hashable {
         var task: TonyTask
         /// The task's steps that were not done today, in order.
@@ -19,7 +19,7 @@ extension Planner {
         context: DayContext,
         now: Date,
         calendar: Calendar,
-        configuration: PlannerConfiguration
+        configuration: SchedulerConfiguration
     ) -> [Candidate] {
         let today = completions.filter { calendar.isDate($0.date, inSameDayAs: now) }
 
@@ -73,7 +73,7 @@ extension Planner {
         completions: [Completion],
         now: Date,
         calendar: Calendar,
-        configuration: PlannerConfiguration
+        configuration: SchedulerConfiguration
     ) -> Double {
         let rankScore = 1 / Double(1 + max(task.rank, 0))
         let neglect = min(task.neglect(completions: completions, on: now, calendar: calendar), configuration.maximumNeglect)

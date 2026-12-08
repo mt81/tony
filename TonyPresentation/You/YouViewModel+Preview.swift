@@ -21,7 +21,7 @@ extension YouViewModel {
                 PreviewPermissionProvider(fixedStatus: access),
                 PreviewPermissionProvider(permission: .health, fixedStatus: healthAccess)
             ]) {},
-            coordinator: PlanCoordinator(repository: repository, calendarSource: PreviewCalendarSource(), weatherSource: PreviewWeatherSource(), healthSource: PreviewHealthSource(), calendar: .current) { .now },
+            coordinator: SchedulerCoordinator(repository: repository, calendarSource: PreviewCalendarSource(), weatherSource: PreviewWeatherSource(), healthSource: PreviewHealthSource(), calendar: .current) { .now },
             calendar: .current,
             locale: .current
         )            { .now }

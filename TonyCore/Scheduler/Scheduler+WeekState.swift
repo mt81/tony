@@ -12,7 +12,7 @@ struct WeekState {
 
     /// Slides the task to the next day after `index` that keeps it, first in line there; false when there is none.
     mutating func slide(_ task: TonyTask, after index: Int, input: PlanInput) -> Bool {
-        guard let later = Planner.nextLaterDay(for: task, after: index, days: input.days, completions: completions, calendar: input.calendar) else {
+        guard let later = Scheduler.nextLaterDay(for: task, after: index, days: input.days, completions: completions, calendar: input.calendar) else {
             return false
         }
         movedTo[task.id] = later
@@ -60,7 +60,7 @@ struct DayEnergy {
 
     /// The day with its fixed load and the steps given.
     func forecast(with items: [DayPlan.Item]) -> EnergyForecast {
-        forecast(adding: items.compactMap { Planner.activity(of: $0, in: input.tasks) })
+        forecast(adding: items.compactMap { Scheduler.activity(of: $0, in: input.tasks) })
     }
 
     /// The charge stays above the minimum until bedtime, and above the bedtime minimum then.
@@ -99,22 +99,22 @@ struct DayDraft {
     }
 
     /// The tasks to place: the ones the user decided, else the day's due tasks.
-    func toPlace(state: WeekState) -> [Planner.Candidate] {
+    func toPlace(state: WeekState) -> [Scheduler.Candidate] {
         if let today {
             return today.toPlace
         }
         let userPlaced = ahead?.toPlace ?? []
-        return userPlaced + Planner.candidates(index, context: context, from: energy.from, input: input, state: state)
+        return userPlaced + Scheduler.candidates(index, context: context, from: energy.from, input: input, state: state)
             .filter { ahead?.leaves($0.task.id) != true }
     }
 
     /// A task the user added or put on this day.
-    func isAdded(_ candidate: Planner.Candidate) -> Bool {
+    func isAdded(_ candidate: Scheduler.Candidate) -> Bool {
         decisions?.added.contains(candidate.task.id) == true || ahead?.toPlace.contains { $0.task.id == candidate.task.id } == true
     }
 
     /// The candidate's steps among the ones already placed; an added task goes in the first free slot when none fits its windows.
-    func placed(_ candidate: Planner.Candidate, among items: [DayPlan.Item]) -> [DayPlan.Item] {
+    func placed(_ candidate: Scheduler.Candidate, among items: [DayPlan.Item]) -> [DayPlan.Item] {
         let steps = place(candidate, among: items)
         return steps.nonEmpty ?? (isAdded(candidate) ? place(candidate.inAnyWindow, among: items) : [])
     }
@@ -123,11 +123,11 @@ struct DayDraft {
     func leaving(_ items: [DayPlan.Item]) -> Set<UUID> {
         guard let mode = decisions?.mode else { return [] }
         let stays = Set((decisions?.added ?? []) + input.tasks.filter { $0.kind == .rest }.map(\.id))
-        return Planner.modeLeaves(mode, items: items, stays: stays, input: input)
+        return Scheduler.modeLeaves(mode, items: items, stays: stays, input: input)
     }
 
-    private func place(_ candidate: Planner.Candidate, among items: [DayPlan.Item]) -> [DayPlan.Item] {
-        Planner.place(
+    private func place(_ candidate: Scheduler.Candidate, among items: [DayPlan.Item]) -> [DayPlan.Item] {
+        Scheduler.place(
             candidate,
             completions: todays.filter { $0.taskID == candidate.task.id },
             context: context,
@@ -140,7 +140,7 @@ struct DayDraft {
     }
 }
 
-extension Planner.Candidate {
+extension Scheduler.Candidate {
     /// The same task with no window on it or its steps.
     var inAnyWindow: Self {
         var candidate = self

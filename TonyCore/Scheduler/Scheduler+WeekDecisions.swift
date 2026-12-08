@@ -5,7 +5,7 @@ struct Today {
     /// Pinned steps not done, not refused, not on a meeting, and not postponed past their time.
     let fixed: [DayPlan.Item]
     /// Tasks to place at the first free slot: added, or pinned steps that no longer hold, or due by their deadline.
-    let toPlace: [Planner.Candidate]
+    let toPlace: [Scheduler.Candidate]
     /// Pinned steps done today, kept so that an unchecked step goes back to its time.
     let done: [DayPlan.Item]
     private let saved: SavedPlan
@@ -24,7 +24,7 @@ struct Today {
         var held: [DayPlan.Item] = []
         for item in open
         where !busy.contains(where: { $0.overlaps(item.interval) })
-            && Planner.postponedUntil(item.stepID, completions: todays, context: context).map({ item.interval.start >= $0 }) ?? true
+            && Scheduler.postponedUntil(item.stepID, completions: todays, context: context).map({ item.interval.start >= $0 }) ?? true
             && !held.contains(where: { $0.taskID != item.taskID && $0.interval.overlaps(item.interval) }) {
             held.append(item)
         }
@@ -48,7 +48,7 @@ struct Today {
         done = kept.filter { isDone($0.taskID, step: $0.stepID) }
         self.toPlace = toPlace.compactMap { taskID in
             input.tasks.first { $0.id == taskID }.map { task in
-                Planner.Candidate(task: task, remainingSteps: task.steps.filter { !isDone(taskID, step: $0.id) }, score: 0, hasDeadline: task.mustHappenBy != nil)
+                Scheduler.Candidate(task: task, remainingSteps: task.steps.filter { !isDone(taskID, step: $0.id) }, score: 0, hasDeadline: task.mustHappenBy != nil)
             }
         }
         self.saved = saved
@@ -71,7 +71,7 @@ struct Ahead {
     /// The steps the user put on the day that still hold.
     let fixed: [DayPlan.Item]
     /// Tasks the user put on the day whose steps no longer hold, as on a meeting added since: placed again that day.
-    let toPlace: [Planner.Candidate]
+    let toPlace: [Scheduler.Candidate]
     /// Not that day.
     let refused: [UUID]
     private let left: Set<UUID>
@@ -91,7 +91,7 @@ struct Ahead {
         let unheld = Set(pins.filter { !holds($0) }.map(\.taskID))
         fixed = pins.filter { !unheld.contains($0.taskID) }
         toPlace = input.tasks.filter { unheld.contains($0.id) }.map { task in
-            Planner.Candidate(task: task, remainingSteps: task.steps, score: 0, hasDeadline: task.mustHappenBy != nil)
+            Scheduler.Candidate(task: task, remainingSteps: task.steps, score: 0, hasDeadline: task.mustHappenBy != nil)
         }
         refused = saved.refused
         left = Set(pins.map(\.taskID) + saved.refused + saved.movedOff)

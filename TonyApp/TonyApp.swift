@@ -39,7 +39,7 @@ struct TonyApp: App {
 @MainActor
 struct AppStores {
     let now: @Sendable () -> Date
-    let coordinator: PlanCoordinator
+    let coordinator: SchedulerCoordinator
     let permissions: PermissionStore
     let today: TodayStore
     let notifications: NotificationFeed
@@ -66,7 +66,7 @@ struct AppStores {
         self.healthSource = healthSource
 
         self.now = now
-        coordinator = PlanCoordinator(
+        coordinator = SchedulerCoordinator(
             repository: repository,
             calendarSource: calendarSource,
             weatherSource: MetNorwayWeatherSource(calendar: .current),

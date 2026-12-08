@@ -5,7 +5,7 @@ extension Subject {
     public static let plan = Subject(rawValue: "plan")
 }
 
-extension PlanCoordinator {
+extension SchedulerCoordinator {
     func logPlan(_ planned: PlannedDay, checks: [(task: TonyTask, check: TaskCheck)], nights: [Night], calendar: Calendar) {
         let log = Logger.shared
         let mode = planned.mode?.rawValue ?? "none"

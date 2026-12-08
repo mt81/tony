@@ -11,14 +11,14 @@ public struct PlanInput: Sendable {
     public var now: Date
     public var energy: EnergyContext
     public var calendar: Calendar
-    public var configuration: PlannerConfiguration
+    public var configuration: SchedulerConfiguration
     /// What the user decided about today; nil plans today afresh.
     public var today: SavedPlan? = nil
     /// What the user did to the days after today, and to today while it is not planned yet.
     public var laterDays: [SavedPlan.LaterDay] = []
 }
 
-extension Planner {
+extension Scheduler {
     /// The one planning function. Days are planned in order, each from the charge the day before leaves.
     /// Today is planned afresh the first time, then rebuilt from what the user decided. The later days are always planned
     /// afresh around what the user did to them: tasks by score while the charge stays within the budget; a task that does
@@ -46,7 +46,7 @@ extension Planner {
         now: Date,
         energy: EnergyContext,
         calendar: Calendar,
-        configuration: PlannerConfiguration
+        configuration: SchedulerConfiguration
     ) -> WeekPlan {
         plan(PlanInput(tasks: tasks, completions: completions, days: days, now: now, energy: energy, calendar: calendar, configuration: configuration)).week
     }
@@ -59,7 +59,7 @@ extension Planner {
         now: Date,
         energy: EnergyContext,
         calendar: Calendar,
-        configuration: PlannerConfiguration
+        configuration: SchedulerConfiguration
     ) -> DayPlan {
         planWeek(tasks: tasks, completions: completions, days: [context], now: now, energy: energy, calendar: calendar, configuration: configuration)
             .days.first?.plan ?? DayPlan(items: [])

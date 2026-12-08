@@ -1,6 +1,6 @@
 import Foundation
 
-extension Planner {
+extension Scheduler {
     /// Places every remaining step of one task in order: each at the first free time after the step before it and its gap,
     /// lasting as long as the charge at its start makes it. None of them when one does not fit.
     static func place(

@@ -135,7 +135,7 @@ private struct Setup {
     let calendarSource: FakeCalendarSource
     let weatherSource: FakeWeatherSource
     let healthSource: FakeHealthSource
-    let coordinator: PlanCoordinator
+    let coordinator: SchedulerCoordinator
     let tasks: [TonyTask]
 
     /// `plantsNeed` is the only weather the first task can be done in.
@@ -146,7 +146,7 @@ private struct Setup {
         plantsNeed: Set<WeatherCondition> = [],
         day: Int = 7,
         health: FakeHealthSource = FakeHealthSource(),
-        configuration: PlannerConfiguration? = nil
+        configuration: SchedulerConfiguration? = nil
     ) throws {
         tasks = [
             try Fixtures.task(1, "Plants", rank: 0, requirements: Requirements(neededWeather: plantsNeed)),
@@ -158,7 +158,7 @@ private struct Setup {
         calendarSource = FakeCalendarSource(access: access)
         weatherSource = FakeWeatherSource(forecast: forecast)
         healthSource = health
-        coordinator = PlanCoordinator(
+        coordinator = SchedulerCoordinator(
             repository: repository,
             calendarSource: calendarSource,
             weatherSource: weatherSource,
@@ -434,7 +434,7 @@ private final class Arrivals: Sendable {
     }
 }
 
-extension PlanCoordinator {
+extension SchedulerCoordinator {
     /// Counts the request, then makes it, in one turn of the coordinator: once counted, the request has arrived.
     fileprivate func refresh(counting arrivals: Arrivals) async {
         arrivals.arrive()
@@ -710,7 +710,7 @@ private func taskIDsToday(_ planned: PlannedDay) -> Set<UUID> {
 }
 
 /// No floor and no evening reserve: every due task fits today, so only the day mode decides.
-private func lenient() throws -> PlannerConfiguration {
+private func lenient() throws -> SchedulerConfiguration {
     var configuration = try Fixtures.configuration()
     configuration.energy.minimumChargePercent = 0
     configuration.energy.minimumBedtimeChargePercent = 0
@@ -1221,7 +1221,7 @@ private func item(of taskID: UUID, onDay index: Int, in setup: Setup) async thro
     let six = try Fixtures.november(11, hour: 18)
     await setup.coordinator.move(try await item(of: sheets.id, onDay: wednesday, in: setup), to: six)
 
-    let relaunched = PlanCoordinator(
+    let relaunched = SchedulerCoordinator(
         repository: setup.repository,
         calendarSource: setup.calendarSource,
         weatherSource: setup.weatherSource,

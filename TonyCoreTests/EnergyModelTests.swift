@@ -323,7 +323,7 @@ private func afterSleeping(from reservoir: Double, capacity: Double = 2880, at h
         until: day,
         inputs: EnergyInputs(
             sleep: routine.sleepPeriods(in: DateInterval(start: warmUpStart, end: try Fixtures.november(10)), calendar: Fixtures.calendar),
-            activities: Planner.fixedLoad(routine: routine, busyIntervals: [], in: DateInterval(start: warmUpStart, end: try Fixtures.november(10)), calendar: Fixtures.calendar)
+            activities: Scheduler.fixedLoad(routine: routine, busyIntervals: [], in: DateInterval(start: warmUpStart, end: try Fixtures.november(10)), calendar: Fixtures.calendar)
         ),
         calendar: Fixtures.calendar,
         configuration: configuration

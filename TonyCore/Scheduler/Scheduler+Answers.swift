@@ -1,7 +1,7 @@
 import Foundation
 
 /// What to record when the user answers: an item of today's plan, or yesterday's list.
-extension Planner {
+extension Scheduler {
     /// The completions to record when the user answers an item. Plan again with them to get the new day.
     static func completions(for action: PlanAction, on item: DayPlan.Item, of task: TonyTask, at now: Date) -> [Completion] {
         switch action {

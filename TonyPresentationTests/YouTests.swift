@@ -17,7 +17,7 @@ private struct You {
         language: String = "en"
     ) throws {
         let now = try Sample.november(10)
-        let coordinator = PlanCoordinator(repository: repository, calendarSource: FakeCalendarSource(), weatherSource: FakeWeatherSource(), healthSource: FakeHealthSource(), calendar: Sample.calendar) { now }
+        let coordinator = SchedulerCoordinator(repository: repository, calendarSource: FakeCalendarSource(), weatherSource: FakeWeatherSource(), healthSource: FakeHealthSource(), calendar: Sample.calendar) { now }
         permissions = .fake(calendar, health)
         store = YouStore(
             repository: repository,

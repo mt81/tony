@@ -3,9 +3,9 @@ import Testing
 import TonyCore
 @testable import TonyPresentation
 
-private func plannedDay(tasks: [TonyTask]) async throws -> (coordinator: PlanCoordinator, planned: PlannedDay) {
+private func plannedDay(tasks: [TonyTask]) async throws -> (coordinator: SchedulerCoordinator, planned: PlannedDay) {
     let clock = try Sample.november(10, hour: 6)
-    let coordinator = PlanCoordinator(
+    let coordinator = SchedulerCoordinator(
         repository: FakeRepository(tasks: tasks),
         calendarSource: FakeCalendarSource(events: []),
         weatherSource: FakeWeatherSource(),
@@ -158,7 +158,7 @@ private actor HoldingNotificationScheduler: NotificationScheduler {
 @Test func aRefreshThatChangesThePlanReschedulesTheNotificationsOfTheNewPlan() async throws {
     let repository = FakeRepository(tasks: [try Sample.task(1, "Plants")])
     let clock = try Sample.november(10, hour: 6)
-    let coordinator = PlanCoordinator(
+    let coordinator = SchedulerCoordinator(
         repository: repository,
         calendarSource: FakeCalendarSource(events: []),
         weatherSource: FakeWeatherSource(),

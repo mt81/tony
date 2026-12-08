@@ -1,6 +1,6 @@
 import Foundation
 
-extension PlanCoordinator {
+extension SchedulerCoordinator {
     /// Moves the step, on today or a later day, to start at `start`, on that day, or at the first free minute after it
     /// that is not past or on a meeting. The later steps of its task shift by as much, keeping their order and gaps.
     public func move(_ item: DayPlan.Item, to start: Date) async {
@@ -9,12 +9,12 @@ extension PlanCoordinator {
 
     /// Moves the step to the nearest free slot of its day that ends before it starts.
     public func moveEarlier(_ item: DayPlan.Item) async {
-        await moveStep(item) { item, plan, context in Planner.earlierSlot(for: item, in: plan, context: context, now: self.now()) }
+        await moveStep(item) { item, plan, context in Scheduler.earlierSlot(for: item, in: plan, context: context, now: self.now()) }
     }
 
     /// Moves the step to the nearest free slot of its day that starts after it ends.
     public func moveLater(_ item: DayPlan.Item) async {
-        await moveStep(item) { item, plan, context in Planner.laterSlot(for: item, in: plan, context: context, now: self.now()) }
+        await moveStep(item) { item, plan, context in Scheduler.laterSlot(for: item, in: plan, context: context, now: self.now()) }
     }
 
     /// Not that day: takes the task off the later day the item is on, to its next good day. A task with a deadline stays.
@@ -46,7 +46,7 @@ extension PlanCoordinator {
         let stepIDs = Set(steps.map(\.stepID))
         // The day's plan holds the moving steps, so they shift together and only the others are in the way.
         let plan = DayPlan(items: shown.week.days[to].plan.items.filter { $0.taskID != shownItem.taskID } + steps)
-        let moved = Planner.move(shownItem, to: start, in: plan, tasks: shown.tasks, context: shown.contexts[to], now: now()).items
+        let moved = Scheduler.move(shownItem, to: start, in: plan, tasks: shown.tasks, context: shown.contexts[to], now: now()).items
         await editDecisions { decisions in
             decisions.move(moved.filter { stepIDs.contains($0.stepID) }, from: shown.week.days[from].date, now: self.now(), calendar: self.calendar)
         }

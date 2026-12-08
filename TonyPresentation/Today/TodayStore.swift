@@ -6,7 +6,7 @@ import TonyCore
 public final class TodayStore {
     let state = TodayState()
 
-    let coordinator: PlanCoordinator
+    let coordinator: SchedulerCoordinator
     private let permissions: PermissionStore
     private let briefingWriter: BriefingWriter
     let repository: any Repository
@@ -30,7 +30,7 @@ public final class TodayStore {
     private var wordingPlan: DayPlan?
 
     public init(
-        coordinator: PlanCoordinator,
+        coordinator: SchedulerCoordinator,
         permissions: PermissionStore,
         briefingWriter: BriefingWriter,
         repository: any Repository,

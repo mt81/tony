@@ -24,12 +24,12 @@ public struct PlannedDay: Sendable, Hashable {
 }
 
 /// The one place that plans. It keeps what the user decided about today and the next days; every action edits that, then
-/// the whole week is planned again from it, the tasks, the completions and the calendar, with `Planner.plan`.
-public actor PlanCoordinator {
+/// the whole week is planned again from it, the tasks, the completions and the calendar, with `Scheduler.plan`.
+public actor SchedulerCoordinator {
     let sources: PlanSources
     let now: @Sendable () -> Date
     /// Nil when the shipped values cannot be read: then nothing is planned.
-    private let configuration: PlannerConfiguration?
+    private let configuration: SchedulerConfiguration?
 
     /// Today and the next 6 days.
     static let dayCount = 7
@@ -56,7 +56,7 @@ public actor PlanCoordinator {
         weatherSource: any WeatherSource,
         healthSource: any HealthSource,
         calendar: Calendar,
-        configuration: PlannerConfiguration? = try? .bundled(),
+        configuration: SchedulerConfiguration? = try? .bundled(),
         now: @escaping @Sendable () -> Date
     ) {
         sources = PlanSources(
@@ -106,7 +106,7 @@ public actor PlanCoordinator {
     /// done takes the step off the plan, later places the task again after the current block, not today moves it to a later day.
     public func record(_ action: PlanAction, on item: DayPlan.Item) async throws {
         guard let task = current?.tasks.first(where: { $0.id == item.taskID }) else { return }
-        for completion in Planner.completions(for: action, on: item, of: task, at: now()) {
+        for completion in Scheduler.completions(for: action, on: item, of: task, at: now()) {
             try await repository.save(completion)
         }
         await update()
@@ -150,7 +150,7 @@ public actor PlanCoordinator {
         await readDecisions()
         if let yesterday = decisions {
             let completions = try await repository.completions()
-            for completion in Planner.completions(forTicked: taskIDs, in: yesterday, completions: completions) {
+            for completion in Scheduler.completions(forTicked: taskIDs, in: yesterday, completions: completions) {
                 try await repository.save(completion)
             }
         }
@@ -246,7 +246,7 @@ public actor PlanCoordinator {
         // Today is planned from what the user decided about it; a new day waits for yesterday's answer first.
         let decided = PlanDecisions(saved: saved, inputs: inputs)
         let unchecked = inputs.unchecked(saved: saved, decisions: decided, plansAfreshOn: plansAfreshOn)
-        let result = Planner.plan(inputs.planInput(decided))
+        let result = Scheduler.plan(inputs.planInput(decided))
         let kept = keptDecisions(after: result, decided: decided, waiting: !unchecked.isEmpty, inputs: inputs)
         // An action that came in meanwhile is planned in the next pass.
         guard decisions == saved else { return }

@@ -45,7 +45,7 @@ extension TodayViewModel {
             CalendarEvent(interval: DateInterval(start: time(10, minute), duration: 20 * 60), title: title)
         }
         let now = time(8)
-        let coordinator = PlanCoordinator(
+        let coordinator = SchedulerCoordinator(
             repository: repository,
             calendarSource: PreviewCalendarSource(events: meetings),
             weatherSource: PreviewWeatherSource(),

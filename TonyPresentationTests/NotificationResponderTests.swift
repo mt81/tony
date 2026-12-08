@@ -13,7 +13,7 @@ private final class ReloadCounter: Sendable {
 private struct Setup {
     let repository: FakeRepository
     let clock: TestClock
-    let coordinator: PlanCoordinator
+    let coordinator: SchedulerCoordinator
     let scheduler = FakeNotificationScheduler()
     let reloads = ReloadCounter()
     let responder: NotificationResponder
@@ -22,7 +22,7 @@ private struct Setup {
         let clock = TestClock(try Sample.november(10, hour: 6).addingTimeInterval(after))
         self.clock = clock
         repository = FakeRepository(tasks: tasks)
-        coordinator = PlanCoordinator(
+        coordinator = SchedulerCoordinator(
             repository: repository,
             calendarSource: FakeCalendarSource(events: []),
             weatherSource: FakeWeatherSource(),

@@ -1,10 +1,10 @@
 import Foundation
 
-extension Planner {
+extension Scheduler {
     /// The due tasks of a day not planned afresh by the user: tasks slid here first, in the order they slid, then the ones
     /// with a deadline, then the rest by score. A nap joins a day only when the user adds it.
     static func candidates(_ index: Int, context: DayContext, from: Date, input: PlanInput, state: WeekState) -> [Candidate] {
-        let candidates = Planner.candidates(
+        let candidates = Scheduler.candidates(
             tasks: input.tasks.filter { $0.kind != .rest },
             completions: state.completions,
             context: context.remaining(from: from),
@@ -60,7 +60,7 @@ extension Planner {
             .reduce(0, +)
     }
 
-    /// The tasks the planner scores, by score, then the others.
+    /// The tasks the scheduler scores, by score, then the others.
     private static func rankedByScore(_ taskIDs: [UUID], context: DayContext, input: PlanInput) -> [UUID] {
         let ranked = candidates(
             tasks: input.tasks.filter { taskIDs.contains($0.id) },

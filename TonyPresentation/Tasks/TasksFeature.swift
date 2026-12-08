@@ -51,7 +51,7 @@ public enum TasksFeature: Feature {
         /// How long typing must pause before the catalogue is asked.
         public var suggestionDelay: Duration = .milliseconds(400)
         /// Told when the tasks change, so the next days are planned again; nil when nothing follows the plan.
-        public var coordinator: PlanCoordinator? = nil
+        public var coordinator: SchedulerCoordinator? = nil
     }
 
     static let kinds: [TonyTask.Kind] = [.recurring, .goal, .oneTime]
@@ -160,7 +160,7 @@ public enum TasksFeature: Feature {
     }
 
     /// Applies a change, then reads everything back so the screen shows what the store holds.
-    private static func change(_ repository: any Repository, coordinator: PlanCoordinator?, _ change: () async throws -> Void) async -> Action {
+    private static func change(_ repository: any Repository, coordinator: SchedulerCoordinator?, _ change: () async throws -> Void) async -> Action {
         do {
             try await change()
         } catch {

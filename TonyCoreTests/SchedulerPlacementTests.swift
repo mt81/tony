@@ -26,7 +26,7 @@ private struct LaundryDay {
     }
 
     func plan(at hour: Int, minute: Int = 0, completions: [Completion] = []) throws -> DayPlan {
-        Planner.plan(
+        Scheduler.plan(
             tasks: [laundry],
             completions: completions,
             context: context,
@@ -78,7 +78,7 @@ private func time(_ hour: Int, _ minute: Int = 0) throws -> Date {
     let day = try LaundryDay()
     let load = try day.item("Load", in: try day.plan(at: 7))
 
-    let completions = Planner.completions(for: .done, on: load, of: day.laundry, at: try time(8, 40))
+    let completions = Scheduler.completions(for: .done, on: load, of: day.laundry, at: try time(8, 40))
     let plan = try day.plan(at: 8, minute: 40, completions: completions)
 
     // Without its wait, moving to the dryer would fit at once, before work.
@@ -91,7 +91,7 @@ private func time(_ hour: Int, _ minute: Int = 0) throws -> Date {
     let day = try LaundryDay()
     let fold = try day.item("Fold", in: try day.plan(at: 7))
 
-    let completions = Planner.completions(for: .done, on: fold, of: day.laundry, at: try time(17, 10))
+    let completions = Scheduler.completions(for: .done, on: fold, of: day.laundry, at: try time(17, 10))
 
     #expect(completions.map(\.stepID) == [fold.stepID, nil])
     #expect(try day.plan(at: 18, completions: completions).items.isEmpty)
@@ -102,7 +102,7 @@ private func time(_ hour: Int, _ minute: Int = 0) throws -> Date {
     let day = try LaundryDay()
     let load = try day.item("Load", in: try day.plan(at: 7))
 
-    let completions = Planner.completions(for: .later, on: load, of: day.laundry, at: try time(8, 35))
+    let completions = Scheduler.completions(for: .later, on: load, of: day.laundry, at: try time(8, 35))
     let plan = try day.plan(at: 8, minute: 35, completions: completions)
 
     #expect(plan.items.map(\.interval.start).prefix(2) == [try time(12, 30), try time(17)])
@@ -112,7 +112,7 @@ private func time(_ hour: Int, _ minute: Int = 0) throws -> Date {
     let day = try LaundryDay()
     let load = try day.item("Load", in: try day.plan(at: 7))
 
-    let completions = Planner.completions(for: .notToday, on: load, of: day.laundry, at: try time(9))
+    let completions = Scheduler.completions(for: .notToday, on: load, of: day.laundry, at: try time(9))
 
     #expect(try day.plan(at: 9, completions: completions).items.isEmpty)
 }
@@ -129,7 +129,7 @@ private func time(_ hour: Int, _ minute: Int = 0) throws -> Date {
             let step = Subtask(id: try Fixtures.identifier(number * 100), name: "Step", duration: 30 * 60)
             return try Fixtures.task(number, "Task \(number)", rank: number, steps: [step])
         }
-        return Planner.plan(
+        return Scheduler.plan(
             tasks: tasks,
             completions: [],
             context: try Fixtures.dayContext(day: 7),
@@ -153,7 +153,7 @@ private func time(_ hour: Int, _ minute: Int = 0) throws -> Date {
     func input(completions: [Completion], today: SavedPlan?) throws -> PlanInput {
         PlanInput(tasks: tasks, completions: completions, days: [try Fixtures.dayContext(day: 7)], now: eight, energy: energy, calendar: Fixtures.calendar, configuration: try Fixtures.configuration(), today: today)
     }
-    let planned = Planner.plan(try input(completions: [], today: nil))
+    let planned = Scheduler.plan(try input(completions: [], today: nil))
     let plan = try #require(planned.week.days.first).plan
     let first = try #require(plan.items.first)
     let doneEarly = eight.addingTimeInterval(5 * 60)
@@ -162,7 +162,7 @@ private func time(_ hour: Int, _ minute: Int = 0) throws -> Date {
         Completion(id: UUID(), taskID: first.taskID, date: doneEarly, outcome: .done)
     ]
 
-    let after = Planner.plan(try input(completions: done, today: SavedPlan(day: try Fixtures.november(7), madeAt: eight, pinned: planned.pinned)))
+    let after = Scheduler.plan(try input(completions: done, today: SavedPlan(day: try Fixtures.november(7), madeAt: eight, pinned: planned.pinned)))
 
     #expect(plan.items.map(\.taskID) == [tasks[0].id, tasks[1].id])
     #expect(after.week.days[0].plan.items.map(\.interval) == plan.items.dropFirst().map(\.interval))
@@ -181,7 +181,7 @@ private func time(_ hour: Int, _ minute: Int = 0) throws -> Date {
 /// One task planned alone on Friday 6 November, a home working day with lunch from 12:30 to 13:30.
 private func friday(_ step: Subtask, at hour: Int) throws -> DayPlan.Item? {
     let task = try Fixtures.task(1, "Task", steps: [step])
-    return Planner.plan(
+    return Scheduler.plan(
         tasks: [task],
         completions: [],
         context: try Fixtures.dayContext(day: 6),
@@ -200,7 +200,7 @@ private func friday(_ step: Subtask, at hour: Int) throws -> DayPlan.Item? {
 }
 
 @Test func aStepAwayFromMeetingsAndWithoutAnEveningNeedIsAnEarliestFit() throws {
-    let plan = Planner.plan(
+    let plan = Scheduler.plan(
         tasks: [try Fixtures.task(1, "Vacuum")],
         completions: [],
         context: try Fixtures.dayContext(day: 7),

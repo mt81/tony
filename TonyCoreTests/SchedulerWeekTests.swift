@@ -10,12 +10,12 @@ private func week(
     hour: Int = 7,
     dayCount: Int = 2,
     routine: Routine = Fixtures.routine(),
-    configuration: PlannerConfiguration? = nil
+    configuration: SchedulerConfiguration? = nil
 ) throws -> WeekPlan {
     let days = try (0..<dayCount).map { offset in
         try Fixtures.dayContext(day: day + offset, routine: routine, busyIntervals: busyIntervals)
     }
-    return Planner.planWeek(
+    return Scheduler.planWeek(
         tasks: tasks,
         completions: [],
         days: days,
@@ -32,7 +32,7 @@ private func heavyFriday() throws -> [DateInterval] {
 }
 
 /// Drains high enough for a heavy day of meetings, or a few moderate tasks, to use up the budget.
-private func draining() throws -> PlannerConfiguration {
+private func draining() throws -> SchedulerConfiguration {
     var configuration = try Fixtures.configuration()
     configuration.energy.meetingPercentPerHour = 6
     configuration.energy.physicalPercentPerHour.moderate = 20
@@ -265,9 +265,9 @@ private func fridayAndWeekend() throws -> [DayContext] {
     var sundays = try Fixtures.task(3, "Call home", cadence: .every(1, .day), requirements: Requirements(weekdays: [.sunday]))
     sundays.createdAt = try Fixtures.november(7)
 
-    #expect(Planner.nextLaterDay(for: bySaturday, after: 0, days: days, completions: [], calendar: Fixtures.calendar) == 1)
-    #expect(Planner.nextLaterDay(for: byFriday, after: 0, days: days, completions: [], calendar: Fixtures.calendar) == nil)
-    #expect(Planner.nextLaterDay(for: sundays, after: 0, days: days, completions: [], calendar: Fixtures.calendar) == 2)
+    #expect(Scheduler.nextLaterDay(for: bySaturday, after: 0, days: days, completions: [], calendar: Fixtures.calendar) == 1)
+    #expect(Scheduler.nextLaterDay(for: byFriday, after: 0, days: days, completions: [], calendar: Fixtures.calendar) == nil)
+    #expect(Scheduler.nextLaterDay(for: sundays, after: 0, days: days, completions: [], calendar: Fixtures.calendar) == 2)
 }
 
 @Test(.tags(.toVerify)) func notTodayWithNoLaterDayTakesTheTaskOffTheWeek() throws {
@@ -281,10 +281,10 @@ private func fridayAndWeekend() throws -> [DayContext] {
     func input(completions: [Completion], today: SavedPlan?) -> PlanInput {
         PlanInput(tasks: [market], completions: completions, days: days, now: seven, energy: energy, calendar: Fixtures.calendar, configuration: configuration, today: today)
     }
-    let planned = Planner.plan(input(completions: [], today: nil))
+    let planned = Scheduler.plan(input(completions: [], today: nil))
     let notToday = Completion(id: UUID(), taskID: market.id, date: seven, outcome: .notToday)
 
-    let refused = Planner.plan(input(completions: [notToday], today: SavedPlan(day: try Fixtures.november(7), madeAt: seven, pinned: planned.pinned)))
+    let refused = Scheduler.plan(input(completions: [notToday], today: SavedPlan(day: try Fixtures.november(7), madeAt: seven, pinned: planned.pinned)))
 
     #expect(taskIDs(planned.week.days[0]) == [market.id])
     #expect(refused.week.days.allSatisfy { taskIDs($0).isEmpty })
@@ -292,7 +292,7 @@ private func fridayAndWeekend() throws -> [DayContext] {
 
 // MARK: Rests
 
-private func tired() throws -> PlannerConfiguration {
+private func tired() throws -> SchedulerConfiguration {
     var configuration = try Fixtures.configuration()
     configuration.energy.minimumChargePercent = 95
     configuration.energy.minimumBedtimeChargePercent = 105
@@ -354,10 +354,10 @@ private func nap() throws -> TonyTask {
 @Test func aDoneNapCountsAsSleep() throws {
     let nap = try nap()
 
-    #expect(Planner.activityKind(of: nap.steps[0], in: nap) == .nap)
+    #expect(Scheduler.activityKind(of: nap.steps[0], in: nap) == .nap)
 }
 
-@Test(.tags(.toVerify)) func thePlannerNeverPlansARestTaskByItself() throws {
+@Test(.tags(.toVerify)) func theSchedulerNeverPlansARestTaskByItself() throws {
     let plan = try week([try nap()], day: 7, dayCount: 2)
 
     #expect(plan.days.allSatisfy { $0.plan.items.isEmpty })

@@ -8,7 +8,7 @@ public final class YouStore {
 
     private let repository: any Repository
     private let permissions: PermissionStore
-    private let coordinator: PlanCoordinator
+    private let coordinator: SchedulerCoordinator
     /// Reads the description of the week; nil when there is no model.
     private let languageService: (any LanguageService)?
     private let calendar: Calendar
@@ -18,7 +18,7 @@ public final class YouStore {
     public init(
         repository: any Repository,
         permissions: PermissionStore,
-        coordinator: PlanCoordinator,
+        coordinator: SchedulerCoordinator,
         languageService: (any LanguageService)? = nil,
         calendar: Calendar,
         locale: Locale,

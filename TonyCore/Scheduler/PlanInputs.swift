@@ -51,7 +51,7 @@ struct PlanInputs {
     let yesterday: Date
     let horizonEnd: Date
     let calendar: Calendar
-    let configuration: PlannerConfiguration
+    let configuration: SchedulerConfiguration
     let routine: Routine
     let tasks: [TonyTask]
     let completions: [Completion]
@@ -62,7 +62,7 @@ struct PlanInputs {
     let energy: EnergyContext
 
     /// Nil when the tasks or the completions cannot be read.
-    static func read(from sources: PlanSources, configuration: PlannerConfiguration, now: Date) async -> PlanInputs? {
+    static func read(from sources: PlanSources, configuration: SchedulerConfiguration, now: Date) async -> PlanInputs? {
         let calendar = sources.calendar
         let today = calendar.startOfDay(for: now)
         guard
@@ -74,7 +74,7 @@ struct PlanInputs {
         }
         let routine = (try? await sources.repository.routine()) ?? .standard
         let warmUpStart = calendar.date(byAdding: .day, value: -configuration.energy.warmUpDays, to: today) ?? today
-        let horizonEnd = calendar.date(byAdding: .day, value: PlanCoordinator.dayCount, to: today) ?? today
+        let horizonEnd = calendar.date(byAdding: .day, value: SchedulerCoordinator.dayCount, to: today) ?? today
         let span = DateInterval(start: warmUpStart, end: horizonEnd)
         let events = (try? await sources.calendarSource.events(in: span)) ?? []
         let busyIntervals = events.busyIntervals(in: span)
@@ -82,7 +82,7 @@ struct PlanInputs {
         let nights = (try? await sources.repository.nights()) ?? []
         let workoutDays = (try? await sources.repository.workoutDays()) ?? []
         let weather = await todaysWeather(for: routine, tasks: tasks, now: now, from: sources)
-        let days = (0..<PlanCoordinator.dayCount).map { offset in
+        let days = (0..<SchedulerCoordinator.dayCount).map { offset in
             DayContext(
                 routine: routine,
                 busyIntervals: busyIntervals,
@@ -91,7 +91,7 @@ struct PlanInputs {
                 calendar: calendar
             )
         }
-        let energy = Planner.energyContext(
+        let energy = Scheduler.energyContext(
             routine: routine,
             nights: nights,
             workoutDays: workoutDays,
@@ -99,7 +99,7 @@ struct PlanInputs {
             tasks: tasks,
             completions: completions,
             from: today,
-            dayCount: PlanCoordinator.dayCount,
+            dayCount: SchedulerCoordinator.dayCount,
             calendar: calendar,
             configuration: configuration.energy
         )
@@ -143,7 +143,7 @@ struct PlanInputs {
     /// Yesterday's tasks not checked off, while today is not decided and not planned afresh.
     func unchecked(saved: SavedPlan?, decisions: PlanDecisions, plansAfreshOn: Date?) -> [TonyTask] {
         guard decisions.today == nil, plansAfreshOn != today else { return [] }
-        return Planner.unchecked(in: saved, yesterday: yesterday, tasks: tasks, completions: completions, calendar: calendar)
+        return Scheduler.unchecked(in: saved, yesterday: yesterday, tasks: tasks, completions: completions, calendar: calendar)
     }
 
     /// Today's charge minute by minute, with the plan's steps.
@@ -156,7 +156,7 @@ struct PlanInputs {
             inputs: EnergyInputs(
                 sleep: energy.sleep.filter { $0.interval.end > day.start && $0.interval.start < day.end },
                 activities: energy.activities.filter { $0.interval.end > day.start && $0.interval.start < day.end }
-                    + plan.items.compactMap { Planner.activity(of: $0, in: tasks) }
+                    + plan.items.compactMap { Scheduler.activity(of: $0, in: tasks) }
             ),
             calendar: calendar,
             configuration: configuration.energy
@@ -164,7 +164,7 @@ struct PlanInputs {
     }
 
     func checks(of plan: DayPlan) -> [(task: TonyTask, check: TaskCheck)] {
-        Planner.check(
+        Scheduler.check(
             tasks: tasks,
             completions: completions,
             plan: plan,

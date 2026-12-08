@@ -1,4 +1,4 @@
-/// Tony's logic: domain model, cadence, context builder, planner, consistency
+/// Tony's logic: domain model, cadence, context builder, scheduler, consistency
 /// and the protocols that system frameworks sit behind.
 ///
 /// This package must not import UIKit, SwiftUI, EventKit or HealthKit

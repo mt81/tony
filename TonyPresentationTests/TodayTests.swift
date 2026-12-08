@@ -10,7 +10,7 @@ private struct Day {
     let clock: TestClock
     let repository: FakeRepository
     let permissions: PermissionStore
-    let coordinator: PlanCoordinator
+    let coordinator: SchedulerCoordinator
     let store: TodayStore
 
     init(
@@ -24,12 +24,12 @@ private struct Day {
         languageService: (any LanguageService)? = nil,
         language: String = "en_GB",
         flags: FeatureFlags = FeatureFlags(showsCharge: false),
-        configuration: PlannerConfiguration? = nil
+        configuration: SchedulerConfiguration? = nil
     ) throws {
         let clock = TestClock(try Sample.november(10, hour: hour))
         self.clock = clock
         self.repository = repository ?? FakeRepository(tasks: tasks)
-        let coordinator = PlanCoordinator(
+        let coordinator = SchedulerCoordinator(
             repository: self.repository,
             calendarSource: FakeCalendarSource(events: meetings),
             weatherSource: FakeWeatherSource(),
@@ -1417,7 +1417,7 @@ private func heavyMorning() throws -> [CalendarEvent] {
 @Test func theBriefingSaysWhichTaskMovedForEnergyAndToWhichDayInBothLanguages() async throws {
     var vacuum = try Sample.task(1, "Vacuum")
     vacuum.effort = Effort(physical: .hard, mental: .none, feeling: .neutral)
-    var draining = try PlannerConfiguration.bundled()
+    var draining = try SchedulerConfiguration.bundled()
     draining.energy.meetingPercentPerHour = 10
     let day = try Day(hour: 8, tasks: [vacuum], meetings: try heavyMorning(), configuration: draining)
     let english = await day.open()
@@ -1445,8 +1445,8 @@ private func heavyMorning() throws -> [CalendarEvent] {
 // MARK: Rest question
 
 /// A floor high enough that the evening task gets a rest proposal before it.
-private func tired() throws -> PlannerConfiguration {
-    var configuration = try PlannerConfiguration.bundled()
+private func tired() throws -> SchedulerConfiguration {
+    var configuration = try SchedulerConfiguration.bundled()
     configuration.energy.minimumChargePercent = 95
     configuration.energy.minimumBedtimeChargePercent = 105
     return configuration

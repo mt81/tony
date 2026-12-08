@@ -1,4 +1,4 @@
-/// The numbers of the energy model, read from `PlannerConfiguration.yaml`. Percentages are of a full reservoir.
+/// The numbers of the energy model, read from `SchedulerConfiguration.yaml`. Percentages are of a full reservoir.
 public struct EnergyConfiguration: Codable, Sendable, Hashable {
     /// SAFTE, with the defaults of Hursh et al. 2004. Times are in minutes and hours of the day.
     public struct Safte: Codable, Sendable, Hashable {

@@ -1,5 +1,5 @@
-# Every tunable number of the planner. Percentages are of a full charge (a full reservoir).
-# Except where SAFTE is named, the values are starting guesses (Planner page in Notion).
+# Every tunable number of the scheduler. Percentages are of a full charge (a full reservoir).
+# Except where SAFTE is named, the values are starting guesses (Scheduler page in Notion).
 
 # A task's score, higher first:
 #   rankWeight / (1 + rank) + neglectWeight × neglect + goalPressureWeight × (times left in the period / allowed days left in it)

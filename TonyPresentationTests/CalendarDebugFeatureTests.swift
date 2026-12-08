@@ -13,7 +13,7 @@ private func environment(
     let source = FakeCalendarSource(busyIntervals: access == .granted ? busy : [])
     let now = try Sample.november(2, hour: 8)
     let repository = FakeRepository(tasks: tasks)
-    let coordinator = PlanCoordinator(
+    let coordinator = SchedulerCoordinator(
         repository: repository,
         calendarSource: source,
         weatherSource: FakeWeatherSource(forecast: forecast),
@@ -72,7 +72,7 @@ private func environment(
 }
 
 @MainActor
-@Test func choosingACitySavesItAndTheWeatherLineShowsWhatThePlannerSaw() async throws {
+@Test func choosingACitySavesItAndTheWeatherLineShowsWhatTheSchedulerSaw() async throws {
     var outdoor = try Sample.task(1, "Run")
     outdoor.requirements.neededWeather = [.clear]
     let environment = try environment(access: .granted, tasks: [outdoor], forecast: .rain)
