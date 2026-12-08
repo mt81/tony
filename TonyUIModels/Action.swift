@@ -30,12 +30,12 @@ public struct NoParameters: Equatable, Sendable {}
 public struct Action<Parameters: Equatable, Argument>: Executable {
     public let id: String
     private let parameters: Parameters
-    private let executionClosure: @MainActor (_ parameters: Parameters, _ argument: Argument) -> ()
+    private let executionClosure: @MainActor (_ parameters: Parameters, _ argument: Argument) -> Void
 
     public init(
         id: String,
         parameters: Parameters,
-        executionClosure: @escaping @MainActor (_ parameters: Parameters, _ argument: Argument) -> ()
+        executionClosure: @escaping @MainActor (_ parameters: Parameters, _ argument: Argument) -> Void
     ) {
         self.id = id
         self.parameters = parameters
@@ -54,7 +54,7 @@ public struct Action<Parameters: Equatable, Argument>: Executable {
 }
 
 extension Action where Parameters == NoParameters {
-    public init(id: String, executionClosure: @escaping @MainActor (_ argument: Argument) -> ()) {
+    public init(id: String, executionClosure: @escaping @MainActor (_ argument: Argument) -> Void) {
         self.init(id: id, parameters: NoParameters()) { _, argument in executionClosure(argument) }
     }
 }

@@ -7,7 +7,7 @@ private func request(
     items: [BriefingRequest.Item] = [
         .init(time: "08:00", title: "Plants"),
         .init(time: "12:30", title: "Laundry · Load"),
-        .init(time: "18:00", title: "Gym"),
+        .init(time: "18:00", title: "Gym")
     ],
     otherTaskNames: [String] = ["Vacuum", "Passport"]
 ) -> BriefingRequest {
@@ -64,7 +64,7 @@ struct BriefingCase: Sendable, CustomTestStringConvertible {
     BriefingCase(testDescription: "a task that is not planned today", text: "Plants first, then vacuum the flat.", problems: [.unplannedTask("Vacuum")]),
     BriefingCase(testDescription: "none of the planned tasks", text: "Have a lovely day.", problems: [.namesNoTask]),
     BriefingCase(testDescription: "nothing", text: "  \n", problems: [.empty]),
-    BriefingCase(testDescription: "too long", text: "Plants. " + String(repeating: "Take it easy. ", count: 50), problems: [.tooLong]),
+    BriefingCase(testDescription: "too long", text: "Plants. " + String(repeating: "Take it easy. ", count: 50), problems: [.tooLong])
 ])
 func aBriefingMayOnlyNameWhatIsInThePlan(_ briefingCase: BriefingCase) {
     #expect(BriefingValidator.problems(in: briefingCase.text, for: request()) == briefingCase.problems)

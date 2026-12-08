@@ -32,7 +32,7 @@ enum PreviewSamples {
                     rows: [
                         row("🧺", "Laundry", "Every 7 days after last time · wash, dry, fold", ChipDataModel(title: "Today")),
                         row("🥀", "Water the plants", "Every 5 days after last time", ChipDataModel(title: "Due", style: .warning), isNeglected: true),
-                        row("🗑️", "Take out the trash", "Every Tuesday", ChipDataModel(title: "In 2 days")),
+                        row("🗑️", "Take out the trash", "Every Tuesday", ChipDataModel(title: "In 2 days"))
                     ],
                     move: Action(id: "preview") { _ in }
                 ),
@@ -49,7 +49,7 @@ enum PreviewSamples {
                     hint: nil,
                     rows: [row("🛂", "Renew the passport", "By November 30", ChipDataModel(title: "In 18 days"))],
                     move: Action(id: "preview") { _ in }
-                ),
+                )
             ],
             editor: editor,
             dismissEditor: Action(id: "preview") { _ in },
@@ -143,7 +143,7 @@ enum PreviewSamples {
                     subtasks: [
                         subtask("Load the washing machine", minutes: 10, waitMinutes: 45),
                         subtask("Move to the dryer", minutes: 5, waitMinutes: 60),
-                        subtask("Fold", minutes: 15),
+                        subtask("Fold", minutes: 15)
                     ],
                     add: ButtonDataModel(title: "Add a sub task", systemImage: "plus", action: noAction),
                     canDelete: true,
@@ -223,10 +223,10 @@ enum PreviewSamples {
                     rows: [
                         row("🥗", "Meal prep", "Every Sunday", "Thursday"),
                         row("🛏️", "Bed sheets", "Every 2 weeks", "Friday"),
-                        row("🛒", "Groceries", "2 times a week", "Saturday"),
+                        row("🛒", "Groceries", "2 times a week", "Saturday")
                     ]
                 ),
-                TaskPickSectionDataModel(id: "today", title: "Already today", rows: [row("🪴", "Water the plants", "Every 5 days", "3:30")]),
+                TaskPickSectionDataModel(id: "today", title: "Already today", rows: [row("🪴", "Water the plants", "Every 5 days", "3:30")])
             ],
             close: ButtonDataModel(title: "Close", systemImage: "xmark", action: Action(id: "preview") { _ in })
         )

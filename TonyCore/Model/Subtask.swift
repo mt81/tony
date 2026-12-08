@@ -4,7 +4,7 @@ import MemberwiseInit
 /// One part of a multi-step task. Steps run in the order of `TonyTask.steps`; a wait between two of them, while something
 /// runs on its own, is the gap to the next step.
 @MemberwiseInit(.public)
-public struct Step: Codable, Sendable, Hashable, Identifiable {
+public struct Subtask: Codable, Sendable, Hashable, Identifiable {
     public var id: UUID
     public var name: String
     public var duration: TimeInterval
@@ -15,9 +15,9 @@ public struct Step: Codable, Sendable, Hashable, Identifiable {
     public var effort: Effort? = nil
 }
 
-extension Step {
+extension Subtask {
     /// A step with no name yet, as long as new steps start.
-    public static func blank(id: UUID) -> Step {
-        Step(id: id, name: "", duration: 30 * 60)
+    public static func blank(id: UUID) -> Subtask {
+        Subtask(id: id, name: "", duration: 30 * 60)
     }
 }

@@ -95,7 +95,7 @@ extension DayContext {
             (wake, .morning),
             (workStart, .workday),
             (workEnd, .evening),
-            (nightStart, .night),
+            (nightStart, .night)
         ]
     }
 

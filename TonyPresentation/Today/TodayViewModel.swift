@@ -155,7 +155,7 @@ public struct TodayViewModel {
                     systemImage: "list.bullet",
                     accessibilityIdentifier: "addExistingTask",
                     action: Action(id: "add_existing") { _ in store.openAddExisting() }
-                ),
+                )
             ],
             accessibilityIdentifier: "addTask"
         )
@@ -179,7 +179,7 @@ public struct TodayViewModel {
                     title: localized("Done", locale),
                     accessibilityIdentifier: "alreadyDone",
                     action: Action(id: "already_done") { _ in store.answerAlreadyDone() }
-                ),
+                )
             ],
             dismiss: ButtonDataModel(
                 title: localized("Not yet", locale),

@@ -63,7 +63,7 @@ public enum TaskEditor {
         case stepsDeleted(IndexSet)
         case waitMinutesChanged(id: UUID, minutes: Int)
         /// The catalogue's answer for a name; nil when it does not know it.
-        case stepsSuggested(forName: String, steps: [Step]?, effort: Effort? = nil)
+        case stepsSuggested(forName: String, steps: [Subtask]?, effort: Effort? = nil)
         case physicalEffortChanged(Effort.Physical)
         case mentalEffortChanged(Effort.Mental)
         case feelingChanged(Effort.Feeling)

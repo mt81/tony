@@ -42,7 +42,7 @@ enum Sample {
             schedule: schedule,
             rank: number,
             requirements: requirements,
-            steps: [Step(id: try identifier(number * 100), name: name, duration: 30 * 60)],
+            steps: [Subtask(id: try identifier(number * 100), name: name, duration: 30 * 60)],
             createdAt: try november(1)
         )
     }
@@ -150,7 +150,7 @@ struct FakeCatalog: TaskCatalog {
         return TaskTemplate(
             steps: [
                 StepTemplate(name: "Load", duration: 600, minimumGapToNextStep: 2700),
-                StepTemplate(name: "Fold", duration: 900),
+                StepTemplate(name: "Fold", duration: 900)
             ],
             effort: Effort(physical: .light, mental: .none, feeling: .tedious)
         )

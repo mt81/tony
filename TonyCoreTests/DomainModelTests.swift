@@ -33,7 +33,7 @@ private func expectRoundTrip<Value: Codable & Sendable & Equatable>(_ value: Val
     Schedule.repeating(Cadence(interval: Cadence.Interval(count: 1, unit: .month), countedFrom: .schedule(from: Fixtures.date(november: 15)))),
     Schedule.goal(Goal(target: 3, period: .week)),
     Schedule.goal(Goal(target: 1, period: .day)),
-    Schedule.rest,
+    Schedule.rest
 ])
 func scheduleRoundTrips(schedule: Schedule) throws {
     try expectRoundTrip(schedule)
@@ -43,7 +43,7 @@ func scheduleRoundTrips(schedule: Schedule) throws {
     Schedule.once(deadline: Fixtures.date(november: 8)),
     Schedule.repeating(.every(5, .day)),
     Schedule.goal(Goal(target: 3, period: .week)),
-    Schedule.rest,
+    Schedule.rest
 ])
 func taskWithAScheduleAndDaysRoundTrips(schedule: Schedule) throws {
     var task = try Fixtures.laundry()
@@ -134,7 +134,7 @@ private func savedTask(steps: [[String: Any]]) throws -> TonyTask {
         ["name": "Wash", "mode": "background", "duration": 2700, "minimumGapToNextStep": 300],
         ["name": "Move to the dryer", "mode": "active", "duration": 300, "minimumGapToNextStep": 0],
         ["name": "Dry", "mode": "background", "duration": 3600, "minimumGapToNextStep": 0],
-        ["name": "Fold", "mode": "active", "duration": 900, "minimumGapToNextStep": 0],
+        ["name": "Fold", "mode": "active", "duration": 900, "minimumGapToNextStep": 0]
     ])
 
     #expect(task.steps.map(\.name) == ["Load", "Move to the dryer", "Fold"])
@@ -145,7 +145,7 @@ private func savedTask(steps: [[String: Any]]) throws -> TonyTask {
     let task = try savedTask(steps: [
         ["name": "Soak", "mode": "background", "duration": 1800, "minimumGapToNextStep": 0],
         ["name": "Mop the floor", "mode": "active", "duration": 1200, "minimumGapToNextStep": 0],
-        ["name": "Let it dry", "mode": "background", "duration": 1800, "minimumGapToNextStep": 0],
+        ["name": "Let it dry", "mode": "background", "duration": 1800, "minimumGapToNextStep": 0]
     ])
 
     #expect(task.steps.map(\.name) == ["Mop the floor"])

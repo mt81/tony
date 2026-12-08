@@ -28,7 +28,7 @@ struct TodayAddExisting {
     private func sheet() -> AddToTodayDataModel {
         let sections = [
             TaskPickSectionDataModel(id: "notToday", title: localized("Not planned today", locale), rows: notTodayRows()),
-            TaskPickSectionDataModel(id: "today", title: localized("Already today", locale), rows: todayRows()),
+            TaskPickSectionDataModel(id: "today", title: localized("Already today", locale), rows: todayRows())
         ]
         return AddToTodayDataModel(
             title: localized("Add to today", locale),

@@ -6,7 +6,7 @@ extension Planner {
     struct Candidate: Sendable, Hashable {
         var task: TonyTask
         /// The task's steps that were not done today, in order.
-        var remainingSteps: [Step]
+        var remainingSteps: [Subtask]
         var score: Double
         /// A task with a deadline is never dropped (D7).
         var hasDeadline: Bool
@@ -52,7 +52,7 @@ extension Planner {
     }
 
     /// Whether the block meets the step's requirements and is long enough for it, or for `minimumDuration` when given.
-    static func fits(_ step: Step, of task: TonyTask, in block: DayContext.Block, conditions: DayConditions, minimumDuration: TimeInterval? = nil) -> Bool {
+    static func fits(_ step: Subtask, of task: TonyTask, in block: DayContext.Block, conditions: DayConditions, minimumDuration: TimeInterval? = nil) -> Bool {
         let requirements = task.requirements.merged(with: step.requirements)
 
         if let location = requirements.location, location != block.location {

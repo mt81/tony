@@ -25,9 +25,8 @@ private struct You {
             coordinator: coordinator,
             languageService: languageService,
             calendar: Sample.calendar,
-            locale: Locale(identifier: language),
-            now: { now }
-        )
+            locale: Locale(identifier: language)
+        )            { now }
     }
 
     func open(language: String = "en_GB") async throws -> YouViewModel {

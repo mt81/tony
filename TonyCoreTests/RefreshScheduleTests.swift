@@ -11,7 +11,7 @@ private func utc(_ day: Int, _ hour: Int, _ minute: Int = 0) throws -> Date {
     (now: (10, 1, 0), expected: (10, 3, 0)),
     (now: (10, 2, 0), expected: (10, 3, 0)),
     (now: (10, 8, 0), expected: (10, 10, 30)),
-    (now: (10, 23, 0), expected: (11, 1, 30)),
+    (now: (10, 23, 0), expected: (11, 1, 30))
 ])
 func theNextRunIsThreeOClockWhenItIsNear(now: (Int, Int, Int), expected: (Int, Int, Int)) throws {
     let next = RefreshSchedule.nextRun(after: try utc(now.0, now.1, now.2), calendar: Fixtures.calendar)
@@ -23,7 +23,7 @@ func theNextRunIsThreeOClockWhenItIsNear(now: (Int, Int, Int), expected: (Int, I
     (now: (10, 22, 30), expected: (11, 1, 0)),
     (now: (10, 23, 30), expected: (11, 2, 0)),
     (now: (10, 23, 59), expected: (11, 2, 29)),
-    (now: (11, 0, 30), expected: (11, 3, 0)),
+    (now: (11, 0, 30), expected: (11, 3, 0))
 ])
 func theNextRunCrossesMidnight(now: (Int, Int, Int), expected: (Int, Int, Int)) throws {
     let next = RefreshSchedule.nextRun(after: try utc(now.0, now.1, now.2), calendar: Fixtures.calendar)
@@ -48,7 +48,7 @@ private func parisInstant(_ string: String) throws -> Date {
     // 0:30 CEST: 3:00 CET is 3.5 hours away.
     (now: "2026-10-24T22:30:00Z", expected: "2026-10-25T01:00:00Z"),
     // 2:30 CEST, the first one: 3:00 CET is 1.5 hours away.
-    (now: "2026-10-25T00:30:00Z", expected: "2026-10-25T02:00:00Z"),
+    (now: "2026-10-25T00:30:00Z", expected: "2026-10-25T02:00:00Z")
 ])
 func theNextRunFollowsTheClockAcrossADaylightSavingChange(now: String, expected: String) throws {
     let next = RefreshSchedule.nextRun(after: try parisInstant(now), calendar: paris)

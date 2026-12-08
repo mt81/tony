@@ -99,7 +99,7 @@ extension Planner {
         }
     }
 
-    static func activityKind(of step: Step, in task: TonyTask) -> EnergyActivity.Kind {
+    static func activityKind(of step: Subtask, in task: TonyTask) -> EnergyActivity.Kind {
         if task.kind == .rest {
             return .nap
         }
@@ -149,7 +149,7 @@ extension Planner {
             let duration = stretched(step.duration, atCharge: napped.charge(at: item.interval.start), configuration)
             let rested = forecast(others + [
                 EnergyActivity(kind: .nap, interval: nap),
-                EnergyActivity(kind: activityKind(of: step, in: task), interval: DateInterval(start: item.interval.start, duration: duration)),
+                EnergyActivity(kind: activityKind(of: step, in: task), interval: DateInterval(start: item.interval.start, duration: duration))
             ])
             let restedCharge = rested.charge(at: atBedtime) ?? 0
             let goingOnCharge = final.charge(at: atBedtime) ?? 0

@@ -39,7 +39,7 @@ private func movedCases() -> [CadenceCase] {
         CadenceCase("days, fixed, a month, the moved Friday", fixed(1, .month, from: 3), days: [.friday], done: [3], on: 34, isDue: true),
         // All the days on is the same as no days.
         CadenceCase("days, all on, due day", .every(5, .day), days: everyWeekday, done: [2], on: 7, isDue: true),
-        CadenceCase("days, all on, day before", .every(5, .day), days: everyWeekday, done: [2], on: 6, isDue: false),
+        CadenceCase("days, all on, day before", .every(5, .day), days: everyWeekday, done: [2], on: 6, isDue: false)
     ]
 }
 
@@ -54,7 +54,7 @@ private func missedCases() -> [CadenceCase] {
         CadenceCase("missed, done on a day not allowed, not due again at once", .every(5, .day), days: mondays, done: [2, 10], on: 11, isDue: false),
         CadenceCase("missed, done on a day not allowed, the next due day is moved", .every(5, .day), days: mondays, done: [2, 10], on: 15, isDue: false),
         CadenceCase("missed, done on a day not allowed, the next moved day", .every(5, .day), days: mondays, done: [2, 10], on: 16, isDue: true),
-        CadenceCase("missed, skipped, still due on any day", .every(1, .week), days: mondays, done: [2], unfinished: [9, 10], on: 11, isDue: true, neglect: expm1(2.0 / 7)),
+        CadenceCase("missed, skipped, still due on any day", .every(1, .week), days: mondays, done: [2], unfinished: [9, 10], on: 11, isDue: true, neglect: expm1(2.0 / 7))
     ]
 }
 
@@ -83,7 +83,7 @@ private func neglectCases() -> [CadenceCase] {
         CadenceCase("neglect, a month is 30 days", .every(1, .month), days: mondays, done: [2], on: 40, isDue: true, neglect: expm1(3.0 / 30)),
         CadenceCase("neglect, all days on, the interval only", .every(2, .day), days: everyWeekday, created: 2, on: 6, isDue: true, neglect: expm1(4.0 / 2)),
         CadenceCase("neglect, not overdue on the moved day", .every(1, .day), days: mondays, created: 2, on: 2, isDue: true, neglect: 0),
-        CadenceCase("neglect, not yet due", .every(5, .day), days: mondays, done: [2], on: 8, isDue: false, neglect: 0),
+        CadenceCase("neglect, not yet due", .every(5, .day), days: mondays, done: [2], on: 8, isDue: false, neglect: 0)
     ]
 }
 
@@ -134,7 +134,7 @@ private let deadlineCases: [DeadlineCase] = [
     DeadlineCase("the only allowed day is after the deadline, on the deadline", days: [.saturday], on: 6, isDue: true),
     DeadlineCase("the last allowed day passed, until the deadline", days: [.tuesday, .saturday], on: 5, isDue: true),
     DeadlineCase("the deadline day is the allowed day, on it", days: [.friday], on: 6, isDue: true),
-    DeadlineCase("no allowed day left, done", days: [.saturday], done: [3], on: 4, isDue: false),
+    DeadlineCase("no allowed day left, done", days: [.saturday], done: [3], on: 4, isDue: false)
 ]
 
 @Test(arguments: deadlineCases)
@@ -158,7 +158,7 @@ private let oneTimeCases: [DeadlineCase] = [
     DeadlineCase("the allowed day passed, any day", days: [.wednesday], on: 5, isDue: true),
     DeadlineCase("the allowed day passed, long after", days: [.wednesday], on: 20, isDue: true),
     DeadlineCase("done on the allowed day", days: [.wednesday], done: [4], on: 5, isDue: false),
-    DeadlineCase("done before the allowed day", days: [.wednesday], done: [3], on: 4, isDue: false),
+    DeadlineCase("done before the allowed day", days: [.wednesday], done: [3], on: 4, isDue: false)
 ]
 
 @Test(arguments: oneTimeCases)

@@ -18,8 +18,8 @@ private func reviewing() throws -> TaskEditor.State {
 }
 
 private let suggested = [
-    Step(id: UUID(), name: "Load", duration: 600, minimumGapToNextStep: 2700),
-    Step(id: UUID(), name: "Fold", duration: 900),
+    Subtask(id: UUID(), name: "Load", duration: 600, minimumGapToNextStep: 2700),
+    Subtask(id: UUID(), name: "Fold", duration: 900)
 ]
 
 // MARK: Composer
@@ -89,7 +89,7 @@ private let suggested = [
     _ = TaskEditor.reduce(&state, .sentenceSent)
     let subtasks = [
         StepTemplate(name: "Wash", duration: 600),
-        StepTemplate(name: "Fold", duration: 900),
+        StepTemplate(name: "Fold", duration: 900)
     ]
     let ids = [try Sample.identifier(5), try Sample.identifier(6)]
 
@@ -228,7 +228,7 @@ private func laundryWithAWait() throws -> TaskEditor.State {
     (.everyWeek, .repeating(.every(1, .week))),
     (.everyTwoWeeks, .repeating(.every(2, .week))),
     (.everyMonth, .repeating(.every(1, .month))),
-    (.everyYear, .repeating(.every(1, .year))),
+    (.everyYear, .repeating(.every(1, .year)))
 ] as [(TaskEditor.Repeats, Schedule)])
 func eachRepeatsChoiceSetsItsSchedule(repeats: TaskEditor.Repeats, schedule: Schedule) throws {
     var state = try reviewing()
@@ -320,7 +320,7 @@ func otherChoicesKeepTheDaysThatWerePicked(repeats: TaskEditor.Repeats) throws {
     (Set<Locale.Weekday>(), TaskEditor.Repeats.everyDay),
     ([.tuesday], .everyDay),
     ([.monday, .wednesday], .everyDay),
-    ([.monday, .tuesday, .wednesday, .thursday, .friday], .weekdays),
+    ([.monday, .tuesday, .wednesday, .thursday, .friday], .weekdays)
 ] as [(Set<Locale.Weekday>, TaskEditor.Repeats)])
 func everyDayWithDaysIsNeverCustom(weekdays: Set<Locale.Weekday>, repeats: TaskEditor.Repeats) throws {
     var state = try reviewing()
@@ -445,7 +445,7 @@ func everyDayWithDaysIsNeverCustom(weekdays: Set<Locale.Weekday>, repeats: TaskE
     (requested: 0, turnedOff: [], expected: 1),
     (requested: 7, turnedOff: [.saturday, .sunday], expected: 5),
     (requested: 3, turnedOff: [.sunday], expected: 3),
-    (requested: 4, turnedOff: [.tuesday, .wednesday, .thursday, .friday], expected: 3),
+    (requested: 4, turnedOff: [.tuesday, .wednesday, .thursday, .friday], expected: 3)
 ])
 func theWeeklyTargetStaysWithinTheAllowedDays(requested: Int, turnedOff: [Locale.Weekday], expected: Int) throws {
     var state = try reviewing()
@@ -592,7 +592,7 @@ func theWeeklyTargetStaysWithinTheAllowedDays(requested: Int, turnedOff: [Locale
         .nameChanged(" Plants "),
         .typeChanged(.goal),
         .deadlineToggled(true),
-        .deadlineChanged(deadline),
+        .deadlineChanged(deadline)
     ] {
         _ = TaskEditor.reduce(&state, action)
     }
@@ -609,7 +609,7 @@ func theWeeklyTargetStaysWithinTheAllowedDays(requested: Int, turnedOff: [Locale
 @Test(arguments: [
     (TaskEditor.Repeats.never, TonyTask.Kind.oneTime),
     (.everyWeek, .recurring),
-    (.weekdays, .recurring),
+    (.weekdays, .recurring)
 ] as [(TaskEditor.Repeats, TonyTask.Kind)])
 func theKindFollowsTheRepeats(repeats: TaskEditor.Repeats, kind: TonyTask.Kind) throws {
     var state = try reviewing()
@@ -622,7 +622,7 @@ func theKindFollowsTheRepeats(repeats: TaskEditor.Repeats, kind: TonyTask.Kind) 
 @Test(arguments: [
     (name: "", weekday: nil, isValid: false),
     (name: "Plants", weekday: nil, isValid: true),
-    (name: "Plants", weekday: Locale.Weekday.tuesday, isValid: true),
+    (name: "Plants", weekday: Locale.Weekday.tuesday, isValid: true)
 ] as [(name: String, weekday: Locale.Weekday?, isValid: Bool)])
 func aTaskNeedsAName(name: String, weekday: Locale.Weekday?, isValid: Bool) throws {
     var state = try reviewing()

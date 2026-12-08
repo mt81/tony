@@ -20,8 +20,8 @@ private func plannedDay(tasks: [TonyTask]) async throws -> (coordinator: PlanCoo
 private func twoStepTask() throws -> TonyTask {
     var task = try Sample.task(2, "Closet")
     task.steps = [
-        Step(id: try Sample.identifier(201), name: "Sort", duration: 30 * 60),
-        Step(id: try Sample.identifier(202), name: "Fold", duration: 30 * 60),
+        Subtask(id: try Sample.identifier(201), name: "Sort", duration: 30 * 60),
+        Subtask(id: try Sample.identifier(202), name: "Fold", duration: 30 * 60)
     ]
     return task
 }
@@ -29,7 +29,7 @@ private func twoStepTask() throws -> TonyTask {
 /// A task with one step reads as the task; with several, as the step.
 @Test(arguments: [
     (language: "en", morning: "Check your plan today", step: "Hey, it’s time to Sort", task: "Hey, it’s time to Plants"),
-    (language: "fr", morning: "Regarde ton plan du jour", step: "Hé, c’est le moment de Sort", task: "Hé, c’est le moment de Plants"),
+    (language: "fr", morning: "Regarde ton plan du jour", step: "Hé, c’est le moment de Sort", task: "Hé, c’est le moment de Plants")
 ])
 func notificationsAreWordedInTheLanguageOfTheLocale(language: String, morning: String, step: String, task: String) async throws {
     let planned = try await plannedDay(tasks: [try Sample.task(1, "Plants"), try twoStepTask()]).planned

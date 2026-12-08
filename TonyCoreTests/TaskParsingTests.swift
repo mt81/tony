@@ -53,7 +53,7 @@ struct SentenceCase: Sendable, CustomTestStringConvertible {
     SentenceCase("Préparer les repas le dimanche et le mercredi", "fr", "Préparer les repas", .every(1, .day), weekdays: [.sunday, .wednesday]),
     SentenceCase("Aller à la salle de sport 3 fois par semaine", "fr", "Aller à la salle de sport", nil, goal: Goal(target: 3, period: .week)),
     SentenceCase("Courir deux fois par semaine", "fr", "Courir", nil, goal: Goal(target: 2, period: .week)),
-    SentenceCase("Renouveler mon passeport", "fr", "Renouveler mon passeport", nil),
+    SentenceCase("Renouveler mon passeport", "fr", "Renouveler mon passeport", nil)
 ])
 func theRulesReadTheCadenceAndLeaveTheName(_ sentenceCase: SentenceCase) {
     let draft = CadenceRules.draft(from: sentenceCase.sentence, locale: Locale(identifier: sentenceCase.language))
@@ -82,7 +82,7 @@ func theRulesReadTheCadenceAndLeaveTheName(_ sentenceCase: SentenceCase) {
     SentenceCase("Étirements tous les jours", "fr", "Étirements", .every(1, .day)),
     SentenceCase("Balayer toutes les 2 semaines le samedi", "fr", "Balayer", .every(2, .week), weekdays: [.saturday]),
     SentenceCase("Salle de sport 3 fois par semaine le lundi, le mercredi et le vendredi", "fr", "Salle de sport", nil, goal: Goal(target: 3, period: .week), weekdays: [.monday, .wednesday, .friday]),
-    SentenceCase("Courir deux fois par semaine en semaine", "fr", "Courir", nil, goal: Goal(target: 2, period: .week), weekdays: [.monday, .tuesday, .wednesday, .thursday, .friday]),
+    SentenceCase("Courir deux fois par semaine en semaine", "fr", "Courir", nil, goal: Goal(target: 2, period: .week), weekdays: [.monday, .tuesday, .wednesday, .thursday, .friday])
 ])
 func theRulesReadRepeatsOrGoalAndDaysTogether(_ sentenceCase: SentenceCase) {
     let draft = CadenceRules.draft(from: sentenceCase.sentence, locale: Locale(identifier: sentenceCase.language))
@@ -104,7 +104,7 @@ func theRulesReadRepeatsOrGoalAndDaysTogether(_ sentenceCase: SentenceCase) {
     (Goal(target: 0, period: .week), [], false),
     (Goal(target: 2, period: .week), [.monday, .thursday], true),
     (Goal(target: 3, period: .week), [.monday, .thursday], false),
-    (Goal(target: 1, period: .day), [.monday], true),
+    (Goal(target: 1, period: .day), [.monday], true)
 ] as [(Goal, Set<Locale.Weekday>, Bool)])
 func aGoalIsSensibleWithinItsPeriodAndDays(goal: Goal, weekdays: Set<Locale.Weekday>, isSensible: Bool) {
     let draft = TaskDraft(name: "Gym", cadence: nil, goal: goal, requirements: Requirements(weekdays: weekdays))
@@ -117,7 +117,7 @@ func aGoalIsSensibleWithinItsPeriodAndDays(goal: Goal, weekdays: Set<Locale.Week
     (Goal(target: 2, period: .day), [], false),
     (Goal(target: 8, period: .week), [], false),
     (Goal(target: 3, period: .week), [.monday, .thursday], true),
-    (Goal(target: 2, period: .week), [.monday, .thursday], true),
+    (Goal(target: 2, period: .week), [.monday, .thursday], true)
 ] as [(Goal, Set<Locale.Weekday>, Bool)])
 func theModelsGoalIsValidWhateverItsDays(goal: Goal, weekdays: Set<Locale.Weekday>, isValid: Bool) {
     let reading = TaskReading(name: "Gym", goal: goal, requirements: Requirements(weekdays: weekdays))
@@ -297,7 +297,7 @@ func theIconIsOneEmoji(icon: String) async throws {
     TaskReading(name: "Feed the cat", cadence: .every(3, .day)),
     TaskReading(name: "", cadence: .every(3, .day)),
     TaskReading(name: "Water the plants", cadence: .every(0, .day)),
-    TaskReading(name: "Water the plants", goal: Goal(target: 9, period: .week)),
+    TaskReading(name: "Water the plants", goal: Goal(target: 9, period: .week))
 ])
 func anAnswerThatInventsANameOrAnImpossibleCadenceIsDropped(fromModel: TaskReading) async throws {
     let sentence = "Water the plants every couple of days or so"

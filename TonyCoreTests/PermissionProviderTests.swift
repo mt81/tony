@@ -34,7 +34,7 @@ final class FakePermissionProvider: PermissionProvider {
     (before: PermissionStatus.notDetermined, answer: PermissionStatus.granted, after: PermissionStatus.granted),
     (before: .notDetermined, answer: .denied, after: .denied),
     (before: .denied, answer: .granted, after: .denied),
-    (before: .granted, answer: .denied, after: .granted),
+    (before: .granted, answer: .denied, after: .granted)
 ])
 func askingOnlyChangesAnUndecidedAnswer(before: PermissionStatus, answer: PermissionStatus, after: PermissionStatus) {
     let provider = FakePermissionProvider(status: before, answer: answer)

@@ -18,7 +18,7 @@ public struct TonyTask: Codable, Sendable, Hashable, Identifiable {
     public var schedule: Schedule
     public var rank: Int
     public var requirements: Requirements = Requirements()
-    public var steps: [Step] = []
+    public var steps: [Subtask] = []
     public var createdAt: Date
     /// How hard the task is; a step's own effort wins over it.
     public var effort: Effort = Effort()
@@ -135,7 +135,7 @@ extension TonyTask {
             rank: try container.decode(Int.self, forKey: .rank),
             requirements: requirements,
             steps: Self.waits(
-                folding: try container.decode([Step].self, forKey: .steps),
+                folding: try container.decode([Subtask].self, forKey: .steps),
                 runningInTheBackground: try container.decode([SavedMode].self, forKey: .steps).map { $0.mode == "background" }
             ),
             createdAt: try container.decode(Date.self, forKey: .createdAt),
@@ -169,8 +169,8 @@ extension TonyTask {
     }
 
     /// Each background step's run and gap added to the gap of the step before it; none first or last.
-    private static func waits(folding steps: [Step], runningInTheBackground: [Bool]) -> [Step] {
-        var folded: [Step] = []
+    private static func waits(folding steps: [Subtask], runningInTheBackground: [Bool]) -> [Subtask] {
+        var folded: [Subtask] = []
         for (step, isBackground) in zip(steps, runningInTheBackground) {
             guard isBackground else {
                 folded.append(step)
@@ -187,7 +187,7 @@ extension TonyTask {
     }
 
     /// The effort of one of its steps: the step's own, or the task's.
-    public func effort(of step: Step) -> Effort {
+    public func effort(of step: Subtask) -> Effort {
         step.effort ?? effort
     }
 }

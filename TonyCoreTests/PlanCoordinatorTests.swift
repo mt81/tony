@@ -150,7 +150,7 @@ private struct Setup {
     ) throws {
         tasks = [
             try Fixtures.task(1, "Plants", rank: 0, requirements: Requirements(neededWeather: plantsNeed)),
-            try Fixtures.task(2, "Vacuum", rank: 1),
+            try Fixtures.task(2, "Vacuum", rank: 1)
         ]
         let clock = TestClock(try Fixtures.november(day, hour: 8))
         self.clock = clock
@@ -489,7 +489,7 @@ extension PlanCoordinator {
     (.thunder, false),
     (.clear, true),
     (.fair, true),
-    (nil, true),
+    (nil, true)
 ])
 func theDaysWeatherDecidesWhetherATaskThatNeedsSomeIsPlanned(forecast: WeatherCondition?, isPlanned: Bool) async throws {
     let setup = try Setup(routine: Fixtures.routineWithPlace, forecast: forecast, plantsNeed: [.clear, .fair])
@@ -580,7 +580,7 @@ func theDaysWeatherDecidesWhetherATaskThatNeedsSomeIsPlanned(forecast: WeatherCo
 
 /// Due only on Sundays, from Sunday 8 November: planned on a later day, not today.
 private func mealPrep(windows: Set<Window> = [], effort: Effort = Effort(), hours: Double = 0.5) throws -> TonyTask {
-    let step = Step(id: try Fixtures.identifier(900), name: "Meal prep", duration: hours * 3600, requirements: Requirements(windows: windows))
+    let step = Subtask(id: try Fixtures.identifier(900), name: "Meal prep", duration: hours * 3600, requirements: Requirements(windows: windows))
     var task = try Fixtures.task(9, "Meal prep", rank: 2, cadence: .every(1, .day), requirements: Requirements(weekdays: [.sunday]), steps: [step])
     task.createdAt = try Fixtures.november(8)
     task.effort = effort
@@ -722,7 +722,7 @@ private func lenient() throws -> PlannerConfiguration {
 private func busySaturday() throws -> (setup: Setup, tasks: [TonyTask]) {
     let setup = try Setup(configuration: lenient())
     let longer = try (3...6).map { number in
-        var task = try Fixtures.task(number, "Task \(number)", rank: number, steps: [Step(id: try Fixtures.identifier(number * 100), name: "Task \(number)", duration: 150 * 60)])
+        var task = try Fixtures.task(number, "Task \(number)", rank: number, steps: [Subtask(id: try Fixtures.identifier(number * 100), name: "Task \(number)", duration: 150 * 60)])
         task.effort = Effort(physical: .none, mental: .none, feeling: .neutral)
         return task
     }
@@ -886,7 +886,7 @@ private func tiredSaturday() async throws -> (setup: Setup, taxReturn: TonyTask)
         await setup.repository.save(Completion(id: UUID(), taskID: task.id, stepID: task.steps[0].id, date: doneAt, outcome: .done))
         await setup.repository.save(Completion(id: UUID(), taskID: task.id, date: doneAt, outcome: .done))
     }
-    let step = Step(id: try Fixtures.identifier(300), name: "Tax return", duration: 30 * 60, requirements: Requirements(windows: [.evening]))
+    let step = Subtask(id: try Fixtures.identifier(300), name: "Tax return", duration: 30 * 60, requirements: Requirements(windows: [.evening]))
     var taxReturn = try Fixtures.task(3, "Tax return", cadence: nil, steps: [step], mustHappenBy: try Fixtures.november(7))
     taxReturn.effort = Effort(physical: .none, mental: .none, feeling: .neutral)
     await setup.repository.save(taxReturn)
@@ -931,8 +931,8 @@ private func tiredSaturday() async throws -> (setup: Setup, taxReturn: TonyTask)
 /// Strip the bed, then make it an hour later: two steps of 15 minutes.
 private func bedSheets() throws -> TonyTask {
     try Fixtures.task(7, "Bed sheets", rank: 2, steps: [
-        Step(id: try Fixtures.identifier(701), name: "Strip the bed", duration: 15 * 60, minimumGapToNextStep: 60 * 60),
-        Step(id: try Fixtures.identifier(702), name: "Make the bed", duration: 15 * 60),
+        Subtask(id: try Fixtures.identifier(701), name: "Strip the bed", duration: 15 * 60, minimumGapToNextStep: 60 * 60),
+        Subtask(id: try Fixtures.identifier(702), name: "Make the bed", duration: 15 * 60)
     ])
 }
 
@@ -1067,7 +1067,7 @@ private func isAsleep(atHour hour: Int, in setup: Setup) async throws -> Bool {
         sleep: [
             asleep(try Fixtures.november(6, hour: 23), try Fixtures.november(7, hour: 7)),
             // Before the 7 warm-up days.
-            asleep(try Fixtures.november(4, hour: 23) - 6 * 86_400, try Fixtures.november(5, hour: 7) - 6 * 86_400),
+            asleep(try Fixtures.november(4, hour: 23) - 6 * 86_400, try Fixtures.november(5, hour: 7) - 6 * 86_400)
         ],
         workouts: [WorkoutSample(interval: DateInterval(start: try Fixtures.november(6, hour: 18), duration: 3600), averageMETs: 7)]
     )

@@ -30,7 +30,7 @@ private func context(
         try interval(13, 0, 13, 30),
         try interval(10, 0, 10, 20),
         try interval(10, 25, 10, 45),
-        try interval(10, 45, 11, 0),
+        try interval(10, 45, 11, 0)
     ]
 
     let blocks = try context(busyIntervals: busyIntervals).blocks
@@ -53,7 +53,7 @@ private func context(
             location: .home,
             availability: .free,
             window: .night
-        ),
+        )
     ]
     #expect(blocks == expected)
 }
@@ -61,12 +61,12 @@ private func context(
 @Test(arguments: [
     (gapInMinutes: 0, expectedBusyBlocks: 2),
     (gapInMinutes: 5, expectedBusyBlocks: 2),
-    (gapInMinutes: -10, expectedBusyBlocks: 1),
+    (gapInMinutes: -10, expectedBusyBlocks: 1)
 ])
 func eventsStaySeparateUnlessTheyOverlap(gapInMinutes: Int, expectedBusyBlocks: Int) throws {
     let busyIntervals = [
         try interval(10, 0, 10, 30),
-        try interval(10, 30 + gapInMinutes, 11, 0),
+        try interval(10, 30 + gapInMinutes, 11, 0)
     ]
 
     let busyBlocks = try context(busyIntervals: busyIntervals).blocks.filter { $0.availability == .busy }
@@ -77,7 +77,7 @@ func eventsStaySeparateUnlessTheyOverlap(gapInMinutes: Int, expectedBusyBlocks: 
 @Test func overlappingEventsMergeAndKeepTheLatestEnd() throws {
     let busyIntervals = [
         try interval(10, 0, 12, 0),
-        try interval(10, 30, 11, 0),
+        try interval(10, 30, 11, 0)
     ]
 
     let busyBlocks = try context(busyIntervals: busyIntervals).blocks.filter { $0.availability == .busy }

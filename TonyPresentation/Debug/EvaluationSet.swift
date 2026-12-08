@@ -55,7 +55,7 @@ extension EvaluationCase {
             items: [
                 .init(time: "08:00", title: "Water the plants"),
                 .init(time: "12:30", title: "Laundry · Start the wash"),
-                .init(time: "18:00", title: "Gym"),
+                .init(time: "18:00", title: "Gym")
             ],
             overdue: [],
             busy: [("14:00", "15:30")],
@@ -64,7 +64,7 @@ extension EvaluationCase {
         (
             day: "Saturday 14 November",
             items: [
-                .init(time: "10:00", title: "Vacuum"),
+                .init(time: "10:00", title: "Vacuum")
             ],
             overdue: ["Vacuum"],
             busy: [],
@@ -81,7 +81,7 @@ extension EvaluationCase {
             day: "Monday 9 November",
             items: [
                 .init(time: "07:30", title: "Supplements"),
-                .init(time: "19:00", title: "Meal prep"),
+                .init(time: "19:00", title: "Meal prep")
             ],
             overdue: [],
             busy: [("10:00", "11:00"), ("13:00", "14:30")],
@@ -93,7 +93,7 @@ extension EvaluationCase {
                 .init(time: "08:00", title: "Take out the trash"),
                 .init(time: "08:15", title: "Water the plants"),
                 .init(time: "12:00", title: "Laundry · Start the wash"),
-                .init(time: "20:00", title: "Laundry · Fold"),
+                .init(time: "20:00", title: "Laundry · Fold")
             ],
             overdue: [],
             busy: [],
@@ -102,7 +102,7 @@ extension EvaluationCase {
         (
             day: "Friday 13 November",
             items: [
-                .init(time: "17:30", title: "Run"),
+                .init(time: "17:30", title: "Run")
             ],
             overdue: [],
             busy: [("15:00", "17:30")],
@@ -112,7 +112,7 @@ extension EvaluationCase {
             day: "Sunday 15 November",
             items: [
                 .init(time: "09:00", title: "Change bed sheets"),
-                .init(time: "11:00", title: "Meal prep"),
+                .init(time: "11:00", title: "Meal prep")
             ],
             overdue: ["Change bed sheets"],
             busy: [],
@@ -121,7 +121,7 @@ extension EvaluationCase {
         (
             day: "Tuesday 17 November",
             items: [
-                .init(time: "18:30", title: "Renew the passport"),
+                .init(time: "18:30", title: "Renew the passport")
             ],
             overdue: [],
             busy: [("09:00", "18:00")],
@@ -132,7 +132,7 @@ extension EvaluationCase {
             items: [
                 .init(time: "08:00", title: "Gym"),
                 .init(time: "13:00", title: "Laundry · Move to the dryer"),
-                .init(time: "21:00", title: "Laundry · Fold"),
+                .init(time: "21:00", title: "Laundry · Fold")
             ],
             overdue: [],
             busy: [],
@@ -141,12 +141,12 @@ extension EvaluationCase {
         (
             day: "Monday 16 November",
             items: [
-                .init(time: "12:15", title: "Call the dentist"),
+                .init(time: "12:15", title: "Call the dentist")
             ],
             overdue: [],
             busy: [("13:00", "14:00")],
             others: ["Gym", "Run", "Vacuum"]
-        ),
+        )
     ]
 
     private static let frenchPlans: [Plan] = [
@@ -155,7 +155,7 @@ extension EvaluationCase {
             items: [
                 .init(time: "08:00", title: "Arroser les plantes"),
                 .init(time: "12:30", title: "Lessive · Lancer la machine"),
-                .init(time: "18:00", title: "Sport"),
+                .init(time: "18:00", title: "Sport")
             ],
             overdue: [],
             busy: [("14:00", "15:30")],
@@ -164,7 +164,7 @@ extension EvaluationCase {
         (
             day: "samedi 14 novembre",
             items: [
-                .init(time: "10:00", title: "Aspirateur"),
+                .init(time: "10:00", title: "Aspirateur")
             ],
             overdue: ["Aspirateur"],
             busy: [],
@@ -181,7 +181,7 @@ extension EvaluationCase {
             day: "lundi 9 novembre",
             items: [
                 .init(time: "07:30", title: "Compléments"),
-                .init(time: "19:00", title: "Préparer les repas"),
+                .init(time: "19:00", title: "Préparer les repas")
             ],
             overdue: [],
             busy: [("10:00", "11:00"), ("13:00", "14:30")],
@@ -193,7 +193,7 @@ extension EvaluationCase {
                 .init(time: "08:00", title: "Sortir les poubelles"),
                 .init(time: "08:15", title: "Arroser les plantes"),
                 .init(time: "12:00", title: "Lessive · Lancer la machine"),
-                .init(time: "20:00", title: "Lessive · Plier"),
+                .init(time: "20:00", title: "Lessive · Plier")
             ],
             overdue: [],
             busy: [],
@@ -202,7 +202,7 @@ extension EvaluationCase {
         (
             day: "vendredi 13 novembre",
             items: [
-                .init(time: "17:30", title: "Courir"),
+                .init(time: "17:30", title: "Courir")
             ],
             overdue: [],
             busy: [("15:00", "17:30")],
@@ -212,7 +212,7 @@ extension EvaluationCase {
             day: "dimanche 15 novembre",
             items: [
                 .init(time: "09:00", title: "Changer les draps"),
-                .init(time: "11:00", title: "Préparer les repas"),
+                .init(time: "11:00", title: "Préparer les repas")
             ],
             overdue: ["Changer les draps"],
             busy: [],
@@ -221,7 +221,7 @@ extension EvaluationCase {
         (
             day: "mardi 17 novembre",
             items: [
-                .init(time: "18:30", title: "Renouveler le passeport"),
+                .init(time: "18:30", title: "Renouveler le passeport")
             ],
             overdue: [],
             busy: [("09:00", "18:00")],
@@ -232,7 +232,7 @@ extension EvaluationCase {
             items: [
                 .init(time: "08:00", title: "Sport"),
                 .init(time: "13:00", title: "Lessive · Passer au sèche-linge"),
-                .init(time: "21:00", title: "Lessive · Plier"),
+                .init(time: "21:00", title: "Lessive · Plier")
             ],
             overdue: [],
             busy: [],
@@ -241,12 +241,12 @@ extension EvaluationCase {
         (
             day: "lundi 16 novembre",
             items: [
-                .init(time: "12:15", title: "Appeler le dentiste"),
+                .init(time: "12:15", title: "Appeler le dentiste")
             ],
             overdue: [],
             busy: [("13:00", "14:00")],
             others: ["Sport", "Courir", "Aspirateur"]
-        ),
+        )
     ]
 
     private static let englishSentences: [(String, String, TaskDraft, EffortReading)] = [
@@ -264,7 +264,7 @@ extension EvaluationCase {
         ("Yoga on Mondays, Wednesdays and Fridays", "yoga", TaskDraft(name: "", cadence: .every(1, .day), requirements: Requirements(weekdays: [.monday, .wednesday, .friday])), EffortReading()),
         ("Clean out the garage, it's exhausting", "garage", TaskDraft(name: "", cadence: nil), EffortReading(physical: .hard)),
         ("Do my tax return by April 30, it stresses me out", "tax", TaskDraft(name: "", cadence: nil), EffortReading(feeling: .stressful)),
-        ("Play the piano 3 times a week, I love it", "piano", TaskDraft(name: "", cadence: nil, goal: Goal(target: 3, period: .week)), EffortReading(feeling: .enjoyable)),
+        ("Play the piano 3 times a week, I love it", "piano", TaskDraft(name: "", cadence: nil, goal: Goal(target: 3, period: .week)), EffortReading(feeling: .enjoyable))
     ]
 
     private static let frenchSentences: [(String, String, TaskDraft, EffortReading)] = [
@@ -282,20 +282,20 @@ extension EvaluationCase {
         ("Yoga le lundi, le mercredi et le vendredi", "yoga", TaskDraft(name: "", cadence: .every(1, .day), requirements: Requirements(weekdays: [.monday, .wednesday, .friday])), EffortReading()),
         ("Vider le garage, c'est épuisant", "garage", TaskDraft(name: "", cadence: nil), EffortReading(physical: .hard)),
         ("Faire ma déclaration d'impôts avant le 30 avril, ça me stresse", "impôts", TaskDraft(name: "", cadence: nil), EffortReading(feeling: .stressful)),
-        ("Jouer du piano 3 fois par semaine, j'adore ça", "piano", TaskDraft(name: "", cadence: nil, goal: Goal(target: 3, period: .week)), EffortReading(feeling: .enjoyable)),
+        ("Jouer du piano 3 fois par semaine, j'adore ça", "piano", TaskDraft(name: "", cadence: nil, goal: Goal(target: 3, period: .week)), EffortReading(feeling: .enjoyable))
     ]
 
     private static let englishRoutines: [(String, RoutineExpectation)] = [
         ("I work at the office on Tuesdays and Thursdays, at home the other weekdays", RoutineExpectation(homeDays: [.monday, .wednesday, .friday], officeDays: [.tuesday, .thursday])),
         ("I work from 8:30 to 5 pm", RoutineExpectation(workStart: DateComponents(hour: 8, minute: 30), workEnd: DateComponents(hour: 17, minute: 0))),
         ("I get up at 6:30 and go to bed around 10:30 pm", RoutineExpectation(wakeTime: DateComponents(hour: 6, minute: 30), bedtime: DateComponents(hour: 22, minute: 30))),
-        ("I do not work on Fridays", RoutineExpectation(homeDays: [.monday, .tuesday, .wednesday, .thursday], officeDays: [])),
+        ("I do not work on Fridays", RoutineExpectation(homeDays: [.monday, .tuesday, .wednesday, .thursday], officeDays: []))
     ]
 
     private static let frenchRoutines: [(String, RoutineExpectation)] = [
         ("Je travaille au bureau le mardi et le jeudi, à la maison les autres jours de la semaine", RoutineExpectation(homeDays: [.monday, .wednesday, .friday], officeDays: [.tuesday, .thursday])),
         ("Je travaille de 8 h 30 à 17 h", RoutineExpectation(workStart: DateComponents(hour: 8, minute: 30), workEnd: DateComponents(hour: 17, minute: 0))),
         ("Je me lève à 6 h 30 et je me couche vers 22 h 30", RoutineExpectation(wakeTime: DateComponents(hour: 6, minute: 30), bedtime: DateComponents(hour: 22, minute: 30))),
-        ("Je ne travaille pas le vendredi", RoutineExpectation(homeDays: [.monday, .tuesday, .wednesday, .thursday], officeDays: [])),
+        ("Je ne travaille pas le vendredi", RoutineExpectation(homeDays: [.monday, .tuesday, .wednesday, .thursday], officeDays: []))
     ]
 }

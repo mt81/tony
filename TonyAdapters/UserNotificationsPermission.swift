@@ -3,7 +3,7 @@ import UserNotifications
 
 /// Alerts and sounds for Tony's notifications; no badge.
 public actor UserNotificationsPermission: PermissionProvider {
-    public nonisolated let permission = Permission.notifications
+    nonisolated public let permission = Permission.notifications
 
     public init() {}
 

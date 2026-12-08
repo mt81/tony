@@ -1,0 +1,5 @@
+# .swiftlint-autocorrect.yml
+parent_config: .swiftlint.yml
+
+disabled_rules:
+  - implicit_optional_initialization

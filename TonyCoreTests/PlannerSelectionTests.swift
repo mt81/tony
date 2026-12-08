@@ -30,7 +30,7 @@ private func sixTasks() throws -> [TonyTask] {
 @Test func officeDayYieldsNoHomeChores() throws {
     let tasks = [
         try Fixtures.task(1, "Vacuum", rank: 0, requirements: Requirements(location: .home)),
-        try Fixtures.task(2, "Call the bank", rank: 1),
+        try Fixtures.task(2, "Call the bank", rank: 1)
     ]
 
     #expect(try selectedNames(tasks, day: 3) == ["Call the bank"])
@@ -106,22 +106,22 @@ private func sixTasks() throws -> [TonyTask] {
 /// During work hours, steps fit only the lunch break.
 @Test func stepsDuringWorkHoursFitOnlyTheLunchBreak() throws {
     let duringWork = Requirements(windows: [.workday])
-    let longerThanLunch = Step(id: try Fixtures.identifier(100), name: "Vacuum", duration: 90 * 60)
-    let duringLunch = Step(id: try Fixtures.identifier(300), name: "Call", duration: 30 * 60)
+    let longerThanLunch = Subtask(id: try Fixtures.identifier(100), name: "Vacuum", duration: 90 * 60)
+    let duringLunch = Subtask(id: try Fixtures.identifier(300), name: "Call", duration: 30 * 60)
     let tasks = [
         try Fixtures.task(1, "Vacuum", rank: 0, requirements: duringWork, steps: [longerThanLunch]),
-        try Fixtures.task(3, "Call the bank", rank: 2, requirements: duringWork, steps: [duringLunch]),
+        try Fixtures.task(3, "Call the bank", rank: 2, requirements: duringWork, steps: [duringLunch])
     ]
 
     #expect(try selectedNames(tasks, day: 6) == ["Call the bank"])
 }
 
 @Test func stepsDoNotFitTheNightOrABlockThatIsTooShort() throws {
-    let allDay = Step(id: try Fixtures.identifier(100), name: "Deep clean", duration: 9 * 3600)
-    let short = Step(id: try Fixtures.identifier(200), name: "Tidy", duration: 6 * 3600)
+    let allDay = Subtask(id: try Fixtures.identifier(100), name: "Deep clean", duration: 9 * 3600)
+    let short = Subtask(id: try Fixtures.identifier(200), name: "Tidy", duration: 6 * 3600)
     let tasks = [
         try Fixtures.task(1, "Deep clean", rank: 0, steps: [allDay]),
-        try Fixtures.task(2, "Tidy", rank: 1, steps: [short]),
+        try Fixtures.task(2, "Tidy", rank: 1, steps: [short])
     ]
 
     #expect(try selectedNames(tasks) == ["Tidy"])
@@ -169,7 +169,7 @@ private func scores(_ tasks: [TonyTask], completions: [Completion] = [], day: In
     let tasks = [
         try Fixtures.task(1, "First", rank: 0),
         try Fixtures.task(2, "Second", rank: 1),
-        try Fixtures.task(3, "Below zero", rank: -3),
+        try Fixtures.task(3, "Below zero", rank: -3)
     ]
 
     let scores = try scores(tasks, day: 1)
@@ -217,7 +217,7 @@ private let pressureCases: [PressureCase] = [
     PressureCase("weekly, allowed days, the first day", Goal(target: 2, period: .week), days: mondayWednesdayFriday, on: 2, left: 2, allowedDaysLeft: 3),
     PressureCase("weekly, allowed days, one done", Goal(target: 2, period: .week), days: mondayWednesdayFriday, done: [2], on: 4, left: 1, allowedDaysLeft: 2),
     PressureCase("weekly, allowed days, none left", Goal(target: 2, period: .week), days: mondayWednesdayFriday, on: 7, left: 2, allowedDaysLeft: 1),
-    PressureCase("daily", Goal(target: 1, period: .day), on: 10, left: 1, allowedDaysLeft: 1),
+    PressureCase("daily", Goal(target: 1, period: .day), on: 10, left: 1, allowedDaysLeft: 1)
 ]
 
 @Test(arguments: pressureCases)

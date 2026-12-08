@@ -13,7 +13,7 @@ import SwiftUI
         ("glass", TonyColor.glass), ("glassEdge", TonyColor.glassEdge), ("glassBar", TonyColor.glassBar), ("ring", TonyColor.ring),
         ("nowLine", TonyColor.nowLine), ("railToday", TonyColor.railToday), ("railUpcoming", TonyColor.railUpcoming),
         ("areaYellow", TonyColor.areaYellow), ("areaGreen", TonyColor.areaGreen), ("areaBlue", TonyColor.areaBlue),
-        ("areaOrange", TonyColor.areaOrange), ("areaTeal", TonyColor.areaTeal), ("areaIndigo", TonyColor.areaIndigo),
+        ("areaOrange", TonyColor.areaOrange), ("areaTeal", TonyColor.areaTeal), ("areaIndigo", TonyColor.areaIndigo)
     ]
     return ScrollView {
         VStack(alignment: .leading, spacing: TonySpacing.medium) {
@@ -66,7 +66,7 @@ import SwiftUI
         ("tight", TonySpacing.tight), ("small", TonySpacing.small), ("cardVertical", TonySpacing.cardVertical),
         ("snug", TonySpacing.snug), ("medium", TonySpacing.medium), ("inset", TonySpacing.inset),
         ("large", TonySpacing.large), ("panelInset", TonySpacing.panelInset), ("page", TonySpacing.page),
-        ("section", TonySpacing.section), ("explanation", TonySpacing.explanation),
+        ("section", TonySpacing.section), ("explanation", TonySpacing.explanation)
     ]
     return ScrollView {
         VStack(alignment: .leading, spacing: TonySpacing.small) {
@@ -85,7 +85,7 @@ import SwiftUI
 #Preview("Radii") {
     let radii: [(name: String, value: CGFloat)] = [
         ("bar", TonyRadius.bar), ("track", TonyRadius.track), ("card", TonyRadius.card), ("question", TonyRadius.question), ("row", TonyRadius.row),
-        ("stat", TonyRadius.stat), ("tile", TonyRadius.tile), ("panel", TonyRadius.panel),
+        ("stat", TonyRadius.stat), ("tile", TonyRadius.tile), ("panel", TonyRadius.panel)
     ]
     return ScrollView {
         VStack(alignment: .leading, spacing: TonySpacing.medium) {

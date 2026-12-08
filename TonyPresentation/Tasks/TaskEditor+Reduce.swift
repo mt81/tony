@@ -190,7 +190,7 @@ extension TaskEditor {
 }
 
 extension TaskEditor.State {
-    fileprivate mutating func updateStep(_ id: UUID, _ change: (inout Step) -> Void) {
+    fileprivate mutating func updateStep(_ id: UUID, _ change: (inout Subtask) -> Void) {
         guard let index = task.steps.firstIndex(where: { $0.id == id }) else { return }
         change(&task.steps[index])
     }

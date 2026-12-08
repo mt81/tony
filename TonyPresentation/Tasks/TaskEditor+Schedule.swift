@@ -8,7 +8,7 @@ extension TaskEditor {
     static func type(_ state: State, locale: Locale, edit: @escaping Edit) -> MenuRowDataModel {
         let types: [(TaskType, String)] = [
             (.task, localized("Task", locale)),
-            (.goal, localized("Goal", locale)),
+            (.goal, localized("Goal", locale))
         ]
         return MenuRowDataModel(
             PickerDataModel(
@@ -31,7 +31,7 @@ extension TaskEditor {
             (.everyTwoWeeks, Cadence.Interval(count: 2, unit: .week).text(locale: locale)),
             (.everyMonth, Cadence.Interval(count: 1, unit: .month).text(locale: locale)),
             (.everyYear, Cadence.Interval(count: 1, unit: .year).text(locale: locale)),
-            (.custom, localized("Custom", locale)),
+            (.custom, localized("Custom", locale))
         ]
         let picker = PickerDataModel(
             title: localized("Repeats", locale),
@@ -50,7 +50,7 @@ extension TaskEditor {
     static func goal(_ goal: Goal, state: State, locale: Locale, edit: @escaping Edit) -> GoalDataModel {
         let frequencies: [(Goal.Period, String)] = [
             (.day, localized("Daily", locale)),
-            (.week, localized("Weekly", locale)),
+            (.week, localized("Weekly", locale))
         ]
         return GoalDataModel(
             target: StepperDataModel(
@@ -78,7 +78,7 @@ extension TaskEditor {
             (.day, localized("Daily", locale)),
             (.week, localized("Weekly", locale)),
             (.month, localized("Monthly", locale)),
-            (.year, localized("Yearly", locale)),
+            (.year, localized("Yearly", locale))
         ]
         let interval = state.task.cadence?.interval
 

@@ -23,8 +23,8 @@ extension TaskEditor {
         var picksWeather: Bool
         var isMoreExpanded: Bool
         /// The steps the task started with, which the catalogue may replace while they are untouched.
-        var initialSteps: [Step]
-        var suggestedSteps: [Step]?
+        var initialSteps: [Subtask]
+        var suggestedSteps: [Subtask]?
         /// The effort the sentence made clear, and the catalogue's, which fills in the rest while the user has not set it.
         var readEffort: EffortReading
         var catalogueEffort: Effort?

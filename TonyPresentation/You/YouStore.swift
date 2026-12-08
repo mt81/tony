@@ -163,7 +163,7 @@ struct RoutineWording {
             localized("Office days: \(names(routine.officeDays))", locale),
             localized("Work from \(time(routine.workStart)) to \(time(routine.workEnd))", locale),
             localized("Up at \(time(routine.wakeTime)), bed at \(time(routine.bedtime))", locale),
-            localized("Description: \(description)", locale),
+            localized("Description: \(description)", locale)
         ].joined(separator: "\n")
     }
 }

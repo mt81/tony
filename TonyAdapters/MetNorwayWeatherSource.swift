@@ -30,7 +30,7 @@ public actor MetNorwayWeatherSource: WeatherSource {
         var components = URLComponents(string: "https://api.met.no/weatherapi/locationforecast/2.0/compact")
         components?.queryItems = [
             URLQueryItem(name: "lat", value: String(format: "%.1f", place.latitude)),
-            URLQueryItem(name: "lon", value: String(format: "%.1f", place.longitude)),
+            URLQueryItem(name: "lon", value: String(format: "%.1f", place.longitude))
         ]
         guard let url = components?.url else { return nil }
         var request = URLRequest(url: url)
@@ -88,15 +88,7 @@ extension WeatherCondition {
     /// light, heavy and showers fold in, and thunder wins over what falls with it.
     fileprivate init(symbol: String) {
         self =
-            if symbol.contains("thunder") { .thunder }
-            else if symbol.contains("snow") { .snow }
-            else if symbol.contains("sleet") { .sleet }
-            else if symbol.contains("rain") { .rain }
-            else if symbol.hasPrefix("clearsky") { .clear }
-            else if symbol.hasPrefix("fair") { .fair }
-            else if symbol.hasPrefix("partlycloudy") { .partlyCloudy }
-            else if symbol.hasPrefix("fog") { .fog }
-            else { .cloudy }
+            if symbol.contains("thunder") { .thunder } else if symbol.contains("snow") { .snow } else if symbol.contains("sleet") { .sleet } else if symbol.contains("rain") { .rain } else if symbol.hasPrefix("clearsky") { .clear } else if symbol.hasPrefix("fair") { .fair } else if symbol.hasPrefix("partlycloudy") { .partlyCloudy } else if symbol.hasPrefix("fog") { .fog } else { .cloudy }
     }
 
     fileprivate var severity: Int {
