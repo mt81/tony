@@ -10,7 +10,7 @@ public struct EnergyContext: Sendable, Hashable {
     var activities: [EnergyActivity]
 }
 
-/// The energy side of planning: the week's starting charge and fixed load, what a step drains, and the rest proposal.
+/// The energy side of scheduling: the first morning's charge and the fixed load, and what a step drains.
 extension Scheduler {
 
     /// The energy context of `dayCount` days from the start of `day`. The first morning's charge comes from the nights
@@ -21,8 +21,7 @@ extension Scheduler {
         nights: [Night],
         workoutDays: [WorkoutDay],
         busyIntervals: [DateInterval],
-        tasks: [TonyTask],
-        completions: [Completion],
+        log: [SchedulerTask],
         from day: Date,
         dayCount: Int,
         calendar: Calendar,
@@ -40,7 +39,7 @@ extension Scheduler {
             .map { EnergyActivity(kind: .workout($0.intensity), interval: $0.interval) }
         let activities = fixedLoad(routine: routine, busyIntervals: busyIntervals, in: span, calendar: calendar)
             + workouts
-            + doneSteps(tasks: tasks, completions: completions)
+            + log.compactMap(doneActivity)
         let warmUp = EnergyModel.forecast(
             from: .rested(configuration),
             at: warmUpStart,
@@ -84,77 +83,12 @@ extension Scheduler {
         return activities.filter { $0.interval.end > span.start && $0.interval.start < span.end }
     }
 
-    /// The steps done, each ending when it was checked.
-    static func doneSteps(tasks: [TonyTask], completions: [Completion]) -> [EnergyActivity] {
-        completions.compactMap { completion in
-            guard
-                completion.outcome == .done,
-                let stepID = completion.stepID,
-                let task = tasks.first(where: { $0.id == completion.taskID }),
-                let step = task.steps.first(where: { $0.id == stepID })
-            else {
-                return nil
-            }
-            return EnergyActivity(kind: activityKind(of: step, in: task), interval: DateInterval(start: completion.date.addingTimeInterval(-step.duration), end: completion.date))
-        }
+    /// A step done, ending when it was checked.
+    static func doneActivity(_ task: SchedulerTask) -> EnergyActivity? {
+        task.completedAt.map { EnergyActivity(kind: .task(task.effort), interval: DateInterval(start: $0.addingTimeInterval(-task.duration), end: $0)) }
     }
 
-    static func activityKind(of step: Subtask, in task: TonyTask) -> EnergyActivity.Kind {
-        if task.kind == .rest {
-            return .nap
-        }
-        return .task(task.effort(of: step))
-    }
-
-    static func activity(of item: DayPlan.Item, in tasks: [TonyTask]) -> EnergyActivity? {
-        guard let task = tasks.first(where: { $0.id == item.taskID }), let step = task.steps.first(where: { $0.id == item.stepID }) else { return nil }
-        return EnergyActivity(kind: activityKind(of: step, in: task), interval: item.interval)
-    }
-
-    /// Before the first step that would drop the charge below the floor, a nap when it ends the day with more charge
-    /// than going on: the step then starts groggier but with more in the reservoir.
-    static func restProposal(
-        items: [DayPlan.Item],
-        tasks: [TonyTask],
-        context: DayContext,
-        from: Date,
-        bedtime: Date,
-        final: EnergyForecast,
-        /// The day with its fixed load and the activities given, without the planned steps.
-        forecast: ([EnergyActivity]) -> EnergyForecast,
-        configuration: EnergyConfiguration
-    ) -> DayPlan.Rest? {
-        let length = configuration.restMinutes * 60
-        let atBedtime = bedtime.addingTimeInterval(-60)
-        for item in items {
-            guard
-                let task = tasks.first(where: { $0.id == item.taskID }),
-                let step = task.steps.first(where: { $0.id == item.stepID }),
-                (final.lowestCharge(in: item.interval) ?? 100) < configuration.minimumChargePercent
-            else {
-                continue
-            }
-            let nap = DateInterval(start: item.interval.start.addingTimeInterval(-length), duration: length)
-            let isFree = nap.start >= from
-                && context.blocks.filter { $0.interval.overlaps(nap) }.allSatisfy { $0.availability == .free }
-                && !items.contains { $0.stepID != item.stepID && $0.interval.overlaps(nap) }
-            guard isFree else { return nil }
-
-            // Every planned step as it is, but this one at the speed it would have after the nap.
-            let others = items.filter { $0.stepID != item.stepID }.compactMap { other -> EnergyActivity? in
-                guard let otherTask = tasks.first(where: { $0.id == other.taskID }), let otherStep = otherTask.steps.first(where: { $0.id == other.stepID }) else { return nil }
-                return EnergyActivity(kind: activityKind(of: otherStep, in: otherTask), interval: other.interval)
-            }
-            let napped = forecast(others + [EnergyActivity(kind: .nap, interval: nap)])
-            let duration = stretched(step.duration, atCharge: napped.charge(at: item.interval.start), configuration)
-            let rested = forecast(others + [
-                EnergyActivity(kind: .nap, interval: nap),
-                EnergyActivity(kind: activityKind(of: step, in: task), interval: DateInterval(start: item.interval.start, duration: duration))
-            ])
-            let restedCharge = rested.charge(at: atBedtime) ?? 0
-            let goingOnCharge = final.charge(at: atBedtime) ?? 0
-            return restedCharge > goingOnCharge ? DayPlan.Rest(interval: nap, beforeStepID: item.stepID) : nil
-        }
-        return nil
+    static func activity(of task: SchedulerTask) -> EnergyActivity {
+        EnergyActivity(kind: .task(task.effort), interval: task.interval)
     }
 }

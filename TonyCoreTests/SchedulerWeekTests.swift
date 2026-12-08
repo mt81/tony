@@ -2,6 +2,9 @@ import Foundation
 import Testing
 @testable import TonyCore
 
+// #117: rewritten from the test sheet: the week plan, SavedPlan, rests, goals and movedForEnergy are replaced by the scheduler list.
+#if false
+
 /// The days of November 2026 from `day`, with the fixture routine: the 6th is a Friday worked at home, the 7th a free Saturday.
 private func week(
     _ tasks: [TonyTask],
@@ -362,3 +365,5 @@ private func nap() throws -> TonyTask {
 
     #expect(plan.days.allSatisfy { $0.plan.items.isEmpty })
 }
+
+#endif

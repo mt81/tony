@@ -6,15 +6,13 @@ import Testing
 private func planned(
     now: Date,
     today: [DayPlan.Item] = [],
-    todayRests: [DayPlan.Rest] = [],
     tomorrow: [DayPlan.Item] = [],
     afterTomorrow: [DayPlan.Item] = [],
     emptyWeek: Bool = false,
-    completions: [Completion] = [],
-    unchecked: [TonyTask] = []
+    log: [SchedulerTask] = []
 ) throws -> PlannedDay {
     let week = emptyWeek ? WeekPlan(days: []) : WeekPlan(days: [
-        WeekPlan.Day(date: try Fixtures.november(10), plan: DayPlan(items: today, rests: todayRests)),
+        WeekPlan.Day(date: try Fixtures.november(10), plan: DayPlan(items: today)),
         WeekPlan.Day(date: try Fixtures.november(11), plan: DayPlan(items: tomorrow)),
         WeekPlan.Day(date: try Fixtures.november(12), plan: DayPlan(items: afterTomorrow))
     ])
@@ -24,15 +22,17 @@ private func planned(
         routine: Fixtures.routine(),
         plan: week.days.first?.plan ?? DayPlan(items: []),
         week: week,
+        days: week.days,
         tasks: [],
-        completions: completions,
-        events: [],
-        unchecked: unchecked
+        scheduled: [],
+        log: log,
+        events: []
     )
 }
 
 private func item(_ number: Int, day: Int, hour: Int, minute: Int = 0) throws -> DayPlan.Item {
     DayPlan.Item(
+        schedulerTaskID: UUID(),
         taskID: try Fixtures.identifier(number),
         stepID: try Fixtures.identifier(number * 100),
         interval: DateInterval(start: try Fixtures.november(day, hour: hour, minute: minute), duration: 30 * 60),
@@ -89,11 +89,11 @@ func eachStepStillToStartGetsANotificationAtItsStart(nowHour: Int, nowMinute: In
 }
 
 @Test func aStepDoneTodayGetsNone() throws {
-    let done = Completion(id: UUID(), taskID: try Fixtures.identifier(1), stepID: try Fixtures.identifier(100), date: try Fixtures.november(10, hour: 7), outcome: .done)
+    let done = Fixtures.done(taskID: try Fixtures.identifier(1), at: try Fixtures.november(10, hour: 7), subtaskID: try Fixtures.identifier(100))
     let day = try planned(
         now: try Fixtures.november(10, hour: 8),
         today: [try item(1, day: 10, hour: 9), try item(2, day: 10, hour: 10)],
-        completions: [done]
+        log: [done]
     )
 
     let steps = stepNotifications(schedule(day))
@@ -113,38 +113,11 @@ func eachStepStillToStartGetsANotificationAtItsStart(nowHour: Int, nowMinute: In
     #expect(steps.map(\.date) == [try Fixtures.november(11, hour: 9)])
 }
 
-@Test func aProposedRestGetsNone() throws {
-    let rest = DayPlan.Rest(
-        interval: DateInterval(start: try Fixtures.november(10, hour: 12), duration: 30 * 60),
-        beforeStepID: try Fixtures.identifier(100)
-    )
-    let day = try planned(now: try Fixtures.november(10, hour: 8), today: [try item(1, day: 10, hour: 13)], todayRests: [rest])
+// #117: rewritten from the test sheet
+// aProposedRestGetsNone and whileYesterdaysTasksAreUncheckedTheDraftsStepsComeAsWell: rests and yesterday's question are gone.
 
-    let steps = stepNotifications(schedule(day))
-
-    #expect(steps.map(\.date) == [try Fixtures.november(10, hour: 13)])
-}
-
-@Test func whileYesterdaysTasksAreUncheckedTheDraftsStepsComeAsWell() throws {
-    let day = try planned(
-        now: try Fixtures.november(10, hour: 5),
-        today: [try item(1, day: 10, hour: 9)],
-        tomorrow: [try item(2, day: 11, hour: 9)],
-        unchecked: [try Fixtures.task(1, "Dishes")]
-    )
-
-    let notifications = schedule(day)
-
-    #expect(notifications.map(\.date) == [
-        try Fixtures.november(10, hour: 7), try Fixtures.november(10, hour: 9),
-        try Fixtures.november(11, hour: 7), try Fixtures.november(11, hour: 9)
-    ])
-    #expect(stepNotifications(notifications).count == 2)
-}
-
-/// The coordinator publishes no week while yesterday's tasks wait.
 @Test func theMorningSummariesComeEvenWhenThePlanHasNoWeek() throws {
-    let day = try planned(now: try Fixtures.november(10, hour: 5), emptyWeek: true, unchecked: [try Fixtures.task(1, "Dishes")])
+    let day = try planned(now: try Fixtures.november(10, hour: 5), emptyWeek: true)
 
     let notifications = schedule(day)
 

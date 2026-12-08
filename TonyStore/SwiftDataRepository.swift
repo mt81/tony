@@ -23,19 +23,24 @@ public actor SwiftDataRepository: Repository {
 
     static func container(_ configuration: ModelConfiguration) throws -> ModelContainer {
         try ModelContainer(
-            for: TaskRecord.self, CompletionRecord.self, RoutineRecord.self, PreferenceRecord.self, PlanRecord.self,
-            NightRecord.self, WorkoutDayRecord.self,
+            for: TaskRecord.self, SchedulerListRecord.self, TaskLogRecord.self, RoutineRecord.self, PreferenceRecord.self,
+            DayModeRecord.self, NightRecord.self, WorkoutDayRecord.self,
             configurations: configuration
         )
     }
 
     // MARK: Tasks
 
+    /// Naps saved before rests were dropped are left out.
     public func tasks() throws -> [TonyTask] {
-        try taskRecords().map { record in
-            var task = try JSONDecoder().decode(TonyTask.self, from: record.json)
-            task.rank = record.rank
-            return task
+        try taskRecords().compactMap { record in
+            do {
+                var task = try JSONDecoder().decode(TonyTask.self, from: record.json)
+                task.rank = record.rank
+                return task
+            } catch TonyTask.DecodingError.rest {
+                return nil
+            }
         }
     }
 
@@ -55,16 +60,6 @@ public actor SwiftDataRepository: Repository {
         for record in try taskRecords() where record.id == id {
             modelContext.delete(record)
         }
-        for record in try completionRecords() where record.taskID == id {
-            modelContext.delete(record)
-        }
-        try modelContext.save()
-    }
-
-    public func deleteCompletions(ids: Set<UUID>) throws {
-        for record in try completionRecords() where ids.contains(record.id) {
-            modelContext.delete(record)
-        }
         try modelContext.save()
     }
 
@@ -78,21 +73,44 @@ public actor SwiftDataRepository: Repository {
         try modelContext.save()
     }
 
-    // MARK: Completions
+    // MARK: Scheduler list and task log
 
-    public func completions() throws -> [Completion] {
-        try completionRecords().map { try JSONDecoder().decode(Completion.self, from: $0.json) }
+    public func schedulerTasks() throws -> [SchedulerTask] {
+        try modelContext.fetch(FetchDescriptor<SchedulerListRecord>()).first
+            .map { try JSONDecoder().decode([SchedulerTask].self, from: $0.json) } ?? []
     }
 
-    public func save(_ completion: Completion) throws {
-        let json = try JSONEncoder().encode(completion)
-        if let record = try completionRecords().first(where: { $0.id == completion.id }) {
-            record.taskID = completion.taskID
-            record.date = completion.date
+    public func save(_ schedulerTasks: [SchedulerTask]) throws {
+        let json = try JSONEncoder().encode(schedulerTasks)
+        if let record = try modelContext.fetch(FetchDescriptor<SchedulerListRecord>()).first {
             record.json = json
         } else {
-            modelContext.insert(CompletionRecord(id: completion.id, taskID: completion.taskID, date: completion.date, json: json))
+            modelContext.insert(SchedulerListRecord(json: json))
         }
+        try modelContext.save()
+    }
+
+    public func taskLog() throws -> [SchedulerTask] {
+        try modelContext.fetch(FetchDescriptor<TaskLogRecord>(sortBy: [SortDescriptor(\.completedAt)]))
+            .map { try JSONDecoder().decode(SchedulerTask.self, from: $0.json) }
+    }
+
+    public func complete(_ task: SchedulerTask) throws {
+        let json = try JSONEncoder().encode(task)
+        let id = task.id
+        let completedAt = task.completedAt ?? task.scheduledAt
+        if let record = try modelContext.fetch(FetchDescriptor<TaskLogRecord>(predicate: #Predicate { $0.id == id })).first {
+            record.completedAt = completedAt
+            record.json = json
+        } else {
+            modelContext.insert(TaskLogRecord(id: id, completedAt: completedAt, json: json))
+        }
+        try modelContext.save()
+    }
+
+    public func undo(_ task: SchedulerTask) throws {
+        let id = task.id
+        try modelContext.delete(model: TaskLogRecord.self, where: #Predicate { $0.id == id })
         try modelContext.save()
     }
 
@@ -131,19 +149,24 @@ public actor SwiftDataRepository: Repository {
         try modelContext.save()
     }
 
-    // MARK: Plan
+    // MARK: Day modes
 
-    public func savedPlan() throws -> SavedPlan? {
-        try modelContext.fetch(FetchDescriptor<PlanRecord>()).first
-            .map { try JSONDecoder().decode(SavedPlan.self, from: $0.json) }
+    public func dayModes() throws -> [Date: DayMode] {
+        let records = try modelContext.fetch(FetchDescriptor<DayModeRecord>())
+        return Dictionary(records.compactMap { record in DayMode(rawValue: record.mode).map { (record.day, $0) } }) { first, _ in first }
     }
 
-    public func save(_ plan: SavedPlan) throws {
-        let json = try JSONEncoder().encode(plan)
-        if let record = try modelContext.fetch(FetchDescriptor<PlanRecord>()).first {
-            record.json = json
-        } else {
-            modelContext.insert(PlanRecord(json: json))
+    public func save(_ mode: DayMode?, on day: Date) throws {
+        let record = try modelContext.fetch(FetchDescriptor<DayModeRecord>(predicate: #Predicate { $0.day == day })).first
+        switch (mode, record) {
+        case (nil, let record?):
+            modelContext.delete(record)
+        case (let mode?, let record?):
+            record.mode = mode.rawValue
+        case (let mode?, nil):
+            modelContext.insert(DayModeRecord(day: day, mode: mode.rawValue))
+        case (nil, nil):
+            return
         }
         try modelContext.save()
     }
@@ -191,9 +214,5 @@ public actor SwiftDataRepository: Repository {
 
     private func taskRecords() throws -> [TaskRecord] {
         try modelContext.fetch(FetchDescriptor<TaskRecord>(sortBy: [SortDescriptor(\.rank)]))
-    }
-
-    private func completionRecords() throws -> [CompletionRecord] {
-        try modelContext.fetch(FetchDescriptor<CompletionRecord>(sortBy: [SortDescriptor(\.date)]))
     }
 }

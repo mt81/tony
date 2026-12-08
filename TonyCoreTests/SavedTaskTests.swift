@@ -48,6 +48,7 @@ struct SavedTaskCase: Sendable, CustomTestStringConvertible {
 
 private let deadlineSeconds = 815_270_400
 private let deadline = Date(timeIntervalSinceReferenceDate: TimeInterval(deadlineSeconds))
+private let createdAt = Date(timeIntervalSinceReferenceDate: 815_184_000)
 private let everyTwoWeeks = #"{"interval":{"_0":{"count":2,"unit":"week"},"countedFrom":{"lastCompletion":{}}}}"#
 private let fixedMonthly = #"{"interval":{"_0":{"count":1,"unit":"month"},"countedFrom":{"schedule":{"from":800000000}}}}"#
 private let mondayAndThursday = #"{"weekdays":{"_0":["mon","thu"]}}"#
@@ -59,9 +60,9 @@ private let savedTaskCases: [SavedTaskCase] = [
         "interval on a fixed schedule",
         kind: "recurring",
         cadence: fixedMonthly,
-        becomes: .repeating(Cadence(interval: Cadence.Interval(count: 1, unit: .month), countedFrom: .schedule(from: Date(timeIntervalSinceReferenceDate: 800_000_000))))
+        becomes: .repeating(.every(1, .month))
     ),
-    SavedTaskCase("times a week is a goal of that target, weekly", kind: "goal", cadence: threeAWeek, becomes: .goal(Goal(target: 3, period: .week))),
+    SavedTaskCase("times a week repeats every week", kind: "goal", cadence: threeAWeek, becomes: .repeating(.every(1, .week))),
     SavedTaskCase(
         "weekdays are every day on those days",
         kind: "recurring",
@@ -86,10 +87,10 @@ private let savedTaskCases: [SavedTaskCase] = [
         becomes: .repeating(.every(1, .day)),
         weekdays: [.monday, .thursday]
     ),
-    SavedTaskCase("the deadline of a goal is dropped", kind: "goal", cadence: threeAWeek, mustHappenBy: deadlineSeconds, becomes: .goal(Goal(target: 3, period: .week))),
-    SavedTaskCase("a one-time task keeps its deadline", kind: "oneTime", mustHappenBy: deadlineSeconds, becomes: .once(deadline: deadline)),
-    SavedTaskCase("a one-time task without a deadline", kind: "oneTime", becomes: .once(deadline: nil)),
-    SavedTaskCase("a nap", kind: "rest", becomes: .rest)
+    SavedTaskCase("the deadline of a goal is dropped", kind: "goal", cadence: threeAWeek, mustHappenBy: deadlineSeconds, becomes: .repeating(.every(1, .week))),
+    SavedTaskCase("a one-time task keeps its deadline", kind: "oneTime", mustHappenBy: deadlineSeconds, becomes: .onceBetween(start: createdAt, end: deadline)),
+    SavedTaskCase("a one-time task without a deadline", kind: "oneTime", becomes: .onceBetween(start: createdAt, end: nil))
+    // #117: rewritten from the test sheet. A nap ("rest") no longer loads: the decoder throws TonyTask.DecodingError.rest.
 ]
 
 @Test(arguments: savedTaskCases)
@@ -98,10 +99,10 @@ func aSavedTaskLoadsConverted(savedTaskCase: SavedTaskCase) throws {
 
     #expect(task.schedule == savedTaskCase.schedule)
     #expect(task.requirements.weekdays == savedTaskCase.weekdays)
-    #expect(task.mustHappenBy == { if case .once(let deadline) = savedTaskCase.schedule { deadline } else { nil } }())
+    #expect(task.mustHappenBy == { if case .onceBetween(_, let end) = savedTaskCase.schedule { end } else { nil } }())
 }
 
-@Test(arguments: savedTaskCases.filter { $0.kind != "rest" })
+@Test(arguments: savedTaskCases)
 func aConvertedTaskKeepsItsOtherFields(savedTaskCase: SavedTaskCase) throws {
     let task = try JSONDecoder().decode(TonyTask.self, from: savedTaskCase.json)
 

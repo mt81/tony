@@ -14,6 +14,7 @@ public struct DayPlan: Codable, Sendable, Hashable {
 
     @MemberwiseInit(.public)
     public struct Item: Codable, Sendable, Hashable, Identifiable {
+        public var schedulerTaskID: UUID
         public var taskID: UUID
         public var stepID: UUID
         /// As long as the step takes at the charge it starts with.
@@ -22,41 +23,13 @@ public struct DayPlan: Codable, Sendable, Hashable {
         /// The forecast charge when the step starts, in %.
         public var charge: Double? = nil
 
-        public var id: UUID { stepID }
-    }
-
-    /// A nap the scheduler finds better than going on tired, before a step.
-    @MemberwiseInit
-    public struct Rest: Codable, Sendable, Hashable, Identifiable {
-        public var interval: DateInterval
-        public var beforeStepID: UUID
-
-        public var id: UUID { beforeStepID }
+        public var id: UUID { schedulerTaskID }
     }
 
     public var items: [Item]
-    public var rests: [Rest] = []
-    /// Tasks that did not fit today's energy and went to a later day, in the order they were left out.
-    public var movedForEnergy: [UUID] = []
 }
 
-extension DayPlan {
-    private enum CodingKeys: String, CodingKey {
-        case items, rests, movedForEnergy
-    }
-
-    /// Plans saved before `rests` or `movedForEnergy` existed read with none.
-    public init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        self.init(
-            items: try container.decode([Item].self, forKey: .items),
-            rests: try container.decodeIfPresent([Rest].self, forKey: .rests) ?? [],
-            movedForEnergy: try container.decodeIfPresent([UUID].self, forKey: .movedForEnergy) ?? []
-        )
-    }
-}
-
-/// Today planned to the minute, and the next days with the tasks the scheduler gave them.
+/// Days with the tasks the scheduler gave them.
 @MemberwiseInit
 public struct WeekPlan: Codable, Sendable, Hashable {
     @MemberwiseInit(.public)
@@ -66,7 +39,7 @@ public struct WeekPlan: Codable, Sendable, Hashable {
         public var plan: DayPlan
     }
 
-    /// Today first, then the days after it.
+    /// In date order.
     public var days: [Day]
 }
 

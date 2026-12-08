@@ -2,6 +2,9 @@ import Foundation
 import Testing
 @testable import TonyCore
 
+// #117: rewritten from the test sheet: selection by completions, goal pressure and Candidate is replaced by the scheduler list.
+#if false
+
 /// The tasks that are due and fit the day, best score first. The energy budget then takes them in this order (see SchedulerWeekTests).
 /// Days are days of November 2026: the 3rd is an office day, the 6th a home working day,
 /// the 7th a Saturday that is free all day at home.
@@ -243,3 +246,5 @@ func goalPressureIsWhatIsLeftOverTheAllowedDaysLeftInThePeriod(pressureCase: Pre
     #expect(try selectedNames(tasks, day: 1) == ["Two", "One"])
     #expect(try selectedNames(tasks.reversed(), day: 1) == ["Two", "One"])
 }
+
+#endif

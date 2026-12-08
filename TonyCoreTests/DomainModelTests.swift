@@ -19,7 +19,7 @@ private func expectRoundTrip<Value: Codable & Sendable & Equatable>(_ value: Val
         id: try Fixtures.identifier(5),
         name: "Renew passport",
         icon: "doc",
-        schedule: .once(deadline: nil),
+        schedule: .onceBetween(start: nil, end: nil),
         rank: 3,
         createdAt: try Fixtures.november(1)
     )
@@ -27,23 +27,18 @@ private func expectRoundTrip<Value: Codable & Sendable & Equatable>(_ value: Val
 }
 
 @Test(arguments: [
-    Schedule.once(deadline: nil),
-    Schedule.once(deadline: Fixtures.date(november: 8)),
-    Schedule.repeating(.every(5, .day)),
-    Schedule.repeating(Cadence(interval: Cadence.Interval(count: 1, unit: .month), countedFrom: .schedule(from: Fixtures.date(november: 15)))),
-    Schedule.goal(Goal(target: 3, period: .week)),
-    Schedule.goal(Goal(target: 1, period: .day)),
-    Schedule.rest
+    Schedule.onceBetween(start: nil, end: nil),
+    Schedule.onceBetween(start: Fixtures.date(november: 2), end: Fixtures.date(november: 8)),
+    Schedule.onceAt(exactlyAt: Fixtures.date(november: 8)),
+    Schedule.repeating(.every(5, .day))
 ])
 func scheduleRoundTrips(schedule: Schedule) throws {
     try expectRoundTrip(schedule)
 }
 
 @Test(arguments: [
-    Schedule.once(deadline: Fixtures.date(november: 8)),
-    Schedule.repeating(.every(5, .day)),
-    Schedule.goal(Goal(target: 3, period: .week)),
-    Schedule.rest
+    Schedule.onceBetween(start: nil, end: Fixtures.date(november: 8)),
+    Schedule.repeating(.every(5, .day))
 ])
 func taskWithAScheduleAndDaysRoundTrips(schedule: Schedule) throws {
     var task = try Fixtures.laundry()
@@ -57,17 +52,8 @@ func taskWithAScheduleAndDaysRoundTrips(schedule: Schedule) throws {
     try expectRoundTrip(Requirements(location: .home, windows: [.evening], weekdays: [.monday, .sunday], neededWeather: [.rain]))
 }
 
-@Test(arguments: Completion.Outcome.allCases)
-func completionRoundTrips(outcome: Completion.Outcome) throws {
-    let completion = Completion(
-        id: try Fixtures.identifier(6),
-        taskID: try Fixtures.identifier(1),
-        stepID: try Fixtures.identifier(2),
-        date: try Fixtures.november(3, hour: 8, minute: 30),
-        outcome: outcome
-    )
-    try expectRoundTrip(completion)
-}
+// #117: rewritten from the test sheet
+// completionRoundTrips: Completion is gone; a SchedulerTask round trip comes with the test sheet.
 
 @Test func routineRoundTrips() throws {
     try expectRoundTrip(Fixtures.routine())

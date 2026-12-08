@@ -1,6 +1,6 @@
 import Foundation
 
-/// Reads how a task repeats, its goal and its allowed days from a sentence, with rules, in English and French:
+/// Reads how a task repeats and its allowed days from a sentence, with rules, in English and French:
 /// "every 5 days", "3 times a week", "once a day", "every Tuesday", "every 2 weeks on Saturday", "tous les 5 jours", "3 fois par semaine".
 /// Each is cut from the sentence in turn; what is left is the task's name.
 public enum CadenceRules {
@@ -9,17 +9,13 @@ public enum CadenceRules {
         let language = Language.rules(for: locale)
         var draft = TaskDraft(name: "", cadence: nil)
 
-        draft.goal = reader.take(language.goals) { $0.isSensible }
         if let days = reader.take(language.days, where: { !$0.isEmpty }) {
             draft.requirements.weekdays = days
         }
-        if draft.goal == nil {
-            draft.cadence = reader.take(language.cadences) { $0.isSensible }
-        }
-        if draft.goal == nil, draft.cadence == nil, !draft.requirements.weekdays.isEmpty {
+        draft.cadence = reader.take(language.cadences) { $0.isSensible }
+        if draft.cadence == nil, !draft.requirements.weekdays.isEmpty {
             draft.cadence = .every(1, .day)
         }
-        draft.goal = draft.goal?.lowered(toFit: draft.requirements.weekdays)
         draft.name = name(reader.sentence, locale: locale)
         return draft
     }
@@ -60,7 +56,6 @@ public enum CadenceRules {
     }
 
     private struct Language {
-        let goals: [Rule<Goal>]
         let cadences: [Rule<Cadence>]
         let days: [Rule<Set<Locale.Weekday>>]
 
@@ -73,13 +68,10 @@ public enum CadenceRules {
             let number = builder.number
             let day = builder.day
             return Language(
-                goals: [
-                    builder.goal(number + " times (?:a|per) week", .week),
-                    builder.fixedGoal("once (?:a|per) week", 1, .week),
-                    builder.fixedGoal("twice (?:a|per) week", 2, .week),
-                    builder.fixedGoal("once (?:a|per) day", 1, .day)
-                ],
                 cadences: [
+                    builder.fixed(number + " times (?:a|per) week", 1, .week),
+                    builder.fixed("(?:once|twice) (?:a|per) week", 1, .week),
+                    builder.fixed("once (?:a|per) day", 1, .day),
                     builder.every("every " + number + " days", .day),
                     builder.every("every " + number + " weeks", .week),
                     builder.every("every " + number + " months", .month),
@@ -102,11 +94,9 @@ public enum CadenceRules {
             let number = builder.number
             let day = builder.day
             return Language(
-                goals: [
-                    builder.goal(number + " fois par semaine", .week),
-                    builder.fixedGoal("une fois par jour", 1, .day)
-                ],
                 cadences: [
+                    builder.fixed(number + " fois par semaine", 1, .week),
+                    builder.fixed("une fois par jour", 1, .day),
                     builder.every("tou(?:s|tes) les " + number + " jours", .day),
                     builder.every("toutes les " + number + " semaines", .week),
                     builder.every("tous les " + number + " mois", .month),
@@ -142,14 +132,6 @@ public enum CadenceRules {
 
         private func count(_ text: Substring?) -> Int? {
             text.flatMap { Int($0) ?? numbers[String($0)] }
-        }
-
-        func goal(_ pattern: String, _ period: Goal.Period) -> Rule<Goal> {
-            Rule(pattern: pattern) { number, _ in count(number).map { Goal(target: $0, period: period) } }
-        }
-
-        func fixedGoal(_ pattern: String, _ target: Int, _ period: Goal.Period) -> Rule<Goal> {
-            Rule(pattern: pattern) { _, _ in Goal(target: target, period: period) }
         }
 
         func every(_ pattern: String, _ unit: Cadence.Interval.Unit) -> Rule<Cadence> {
@@ -196,8 +178,8 @@ public enum CadenceRules {
 }
 
 extension TaskDraft {
-    /// A schedule the task form can show, with a goal that fits its days.
+    /// A schedule the task form can show.
     var isSensible: Bool {
-        (cadence?.isSensible ?? true) && (goal.map { $0.isSensible && $0 == $0.lowered(toFit: requirements.weekdays) } ?? true)
+        cadence?.isSensible ?? true
     }
 }

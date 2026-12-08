@@ -85,8 +85,8 @@ extension PlannedDay {
     }
 
     /// The steps done on the day, as they were checked.
-    public func stepsDone(on day: Date, calendar: Calendar) -> [Completion] {
-        completions.filter { $0.outcome == .done && $0.stepID != nil && calendar.isDate($0.date, inSameDayAs: day) }
+    public func stepsDone(on day: Date, calendar: Calendar) -> [SchedulerTask] {
+        log.filter { $0.completedAt.map { calendar.isDate($0, inSameDayAs: day) } ?? false }
     }
 
     public var kind: DayKind {
@@ -102,20 +102,8 @@ extension PlannedDay {
     public func overdueTasks(on day: Date, calendar: Calendar) -> (planned: [TonyTask], others: [TonyTask]) {
         let planned = plannedTasks
         let plannedIDs = Set(planned.map(\.id))
-        let overdue = { (task: TonyTask) in task.isOverdue(completions: completions, on: day, calendar: calendar) }
+        let history = TaskHistory(log: log, scheduled: scheduled)
+        let overdue = { (task: TonyTask) in task.isOverdue(history: history, on: day, calendar: calendar) }
         return (planned.filter(overdue), tasks.filter { !plannedIDs.contains($0.id) && overdue($0) })
-    }
-
-    /// The tasks that left today for its energy and are on a later day, with that day.
-    public var tasksMovedForEnergy: [(task: TonyTask, day: Date)] {
-        let today = Set(plan.items.map(\.taskID))
-        return plan.movedForEnergy.compactMap { taskID in
-            guard
-                !today.contains(taskID),
-                let task = tasks.first(where: { $0.id == taskID }),
-                let day = week.days.dropFirst().first(where: { $0.plan.items.contains { $0.taskID == taskID } })
-            else { return nil }
-            return (task, day.date)
-        }
     }
 }

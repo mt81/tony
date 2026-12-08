@@ -16,17 +16,25 @@ final class TaskRecord {
     }
 }
 
+/// The scheduler list, whole: the first undone task of each set, each linking to the rest.
 @Model
-final class CompletionRecord {
-    @Attribute(.unique) var id: UUID
-    var taskID: UUID
-    var date: Date
+final class SchedulerListRecord {
     var json: Data
 
-    init(id: UUID, taskID: UUID, date: Date, json: Data) {
+    init(json: Data) {
+        self.json = json
+    }
+}
+
+@Model
+final class TaskLogRecord {
+    @Attribute(.unique) var id: UUID
+    var completedAt: Date
+    var json: Data
+
+    init(id: UUID, completedAt: Date, json: Data) {
         self.id = id
-        self.taskID = taskID
-        self.date = date
+        self.completedAt = completedAt
         self.json = json
     }
 }
@@ -41,11 +49,13 @@ final class RoutineRecord {
 }
 
 @Model
-final class PlanRecord {
-    var json: Data
+final class DayModeRecord {
+    @Attribute(.unique) var day: Date
+    var mode: String
 
-    init(json: Data) {
-        self.json = json
+    init(day: Date, mode: String) {
+        self.day = day
+        self.mode = mode
     }
 }
 

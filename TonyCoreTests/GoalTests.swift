@@ -2,6 +2,9 @@ import Foundation
 import Testing
 @testable import TonyCore
 
+// #117: rewritten from the test sheet: goals are gone.
+#if false
+
 // Days are days of November 2026: the 1st is a Sunday and the 2nd a Monday. Weeks start on Monday unless the case says Sunday.
 
 private let weekly = Goal(target: 2, period: .week)
@@ -225,3 +228,5 @@ func aGoalIsNeverNeglected(goal: Goal) throws {
 
     #expect(task.neglect(completions: [], on: try Fixtures.november(40, hour: 8), calendar: Fixtures.calendar) == 0)
 }
+
+#endif

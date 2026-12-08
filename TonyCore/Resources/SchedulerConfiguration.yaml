@@ -2,11 +2,11 @@
 # Except where SAFTE is named, the values are starting guesses (Scheduler page in Notion).
 
 # A task's score, higher first:
-#   rankWeight / (1 + rank) + neglectWeight × neglect + goalPressureWeight × (times left in the period / allowed days left in it)
+#   rankWeight / (1 + rank) + neglectWeight × neglect
 rankWeight: 1
 neglectWeight: 1
-goalPressureWeight: 1
 maximumNeglect: 10                        # neglect grows exponentially when overdue; it is capped here before it is weighed
+searchDays: 60                            # starting guess: the cap of days a new set is searched, from today
 
 energy:
   # SAFTE, with the defaults of Hursh et al. 2004. "Minutes" of the reservoir are minutes of effective sleep.
@@ -30,7 +30,7 @@ energy:
     inertiaMinutes: 120                   # the grogginess lasts at most this long
 
   # The budget: a task is planned only if the charge stays above both.
-  minimumChargePercent: 10                # lowest charge allowed during the day; under it, a rest is proposed
+  minimumChargePercent: 10                # lowest charge allowed during the day
   minimumBedtimeChargePercent: 10         # charge still needed at bedtime
 
   # Drains, in % of a full charge.
@@ -69,7 +69,6 @@ energy:
   maximumSlowdownMultiple: 2              # at 0%, a step takes up to 1 + 2 = 3 times as long
   slowdownScalePercent: 10                # smaller: the slowdown stays near 0% longer
 
-  restMinutes: 20                         # the nap the rest question proposes
   warmUpDays: 7                           # days of the routine simulated before today, from a full reservoir
 
   # Health.

@@ -3,7 +3,7 @@ import TonyPresentation
 import TonyUIKit
 import TonyUIModels
 
-/// today's weather and blocks as the planner sees them, to check the calendar and weather on a device.
+/// today's weather and blocks as the scheduler sees them, to check the calendar and weather on a device.
 public struct CalendarDebugScreen: View {
     private let model: CalendarDebugScreenDataModel
 

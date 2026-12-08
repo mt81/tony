@@ -3,58 +3,8 @@ import Foundation
 enum Scheduler {}
 
 extension Scheduler {
-    struct Candidate: Sendable, Hashable {
-        var task: TonyTask
-        /// The task's steps that were not done today, in order.
-        var remainingSteps: [Subtask]
-        var score: Double
-        /// A task with a deadline is never dropped (D7).
-        var hasDeadline: Bool
-    }
-
-    /// Due tasks that fit somewhere in the day, best score first.
-    static func candidates(
-        tasks: [TonyTask],
-        completions: [Completion],
-        context: DayContext,
-        now: Date,
-        calendar: Calendar,
-        configuration: SchedulerConfiguration
-    ) -> [Candidate] {
-        let today = completions.filter { calendar.isDate($0.date, inSameDayAs: now) }
-
-        return tasks
-            .compactMap { task -> Candidate? in
-                let ofTask = today.filter { $0.taskID == task.id }
-                let hasDeadline = task.mustHappenBy != nil
-                let isDoneToday = ofTask.contains { $0.stepID == nil && $0.outcome == .done }
-                let isRefusedToday = ofTask.contains { $0.outcome == .notToday }
-                let doneStepIDs = Set(ofTask.filter { $0.outcome == .done }.compactMap(\.stepID))
-                let remainingSteps = task.steps.filter { !doneStepIDs.contains($0.id) }
-
-                guard
-                    !isDoneToday,
-                    !isRefusedToday || hasDeadline,
-                    !remainingSteps.isEmpty,
-                    task.isDue(completions: completions, on: now, calendar: calendar),
-                    remainingSteps.allSatisfy({ step in context.blocks.contains { fits(step, of: task, in: $0, conditions: context.conditions) } })
-                else {
-                    return nil
-                }
-                return Candidate(
-                    task: task,
-                    remainingSteps: remainingSteps,
-                    score: score(task, completions: completions, now: now, calendar: calendar, configuration: configuration),
-                    hasDeadline: hasDeadline
-                )
-            }
-            .sorted { ($0.score, $1.task.rank, $0.task.id.uuidString) > ($1.score, $0.task.rank, $1.task.id.uuidString) }
-    }
-
-    /// Whether the block meets the step's requirements and is long enough for it, or for `minimumDuration` when given.
-    static func fits(_ step: Subtask, of task: TonyTask, in block: DayContext.Block, conditions: DayConditions, minimumDuration: TimeInterval? = nil) -> Bool {
-        let requirements = task.requirements.merged(with: step.requirements)
-
+    /// Whether the block meets the requirements and is free.
+    static func fits(_ requirements: Requirements, in block: DayContext.Block, conditions: DayConditions) -> Bool {
         if let location = requirements.location, location != block.location {
             return false
         }
@@ -65,24 +15,22 @@ extension Scheduler {
         if let weather = conditions.weather, !requirements.neededWeather.isEmpty, !requirements.neededWeather.contains(weather) {
             return false
         }
-        return block.availability == .free && block.interval.duration >= (minimumDuration ?? step.duration)
+        return block.availability == .free
     }
 
-    private static func score(
-        _ task: TonyTask,
-        completions: [Completion],
-        now: Date,
-        calendar: Calendar,
-        configuration: SchedulerConfiguration
-    ) -> Double {
-        let rankScore = 1 / Double(1 + max(task.rank, 0))
-        let neglect = min(task.neglect(completions: completions, on: now, calendar: calendar), configuration.maximumNeglect)
-        let goalPressure = task.goalProgress(completions: completions, on: now, calendar: calendar)
-            .map { Double($0.target - $0.done) / Double(max($0.allowedDaysLeft, 1)) } ?? 0
+    /// The tasks with a deadline first, then the rest, each by score.
+    static func inOrder(_ tasks: [TonyTask], input: SchedulerInput, history: TaskHistory) -> [TonyTask] {
+        let scored = tasks
+            .map { (task: $0, score: score($0, input: input, history: history)) }
+            .sorted { ($0.score, $1.task.rank, $0.task.id.uuidString) > ($1.score, $0.task.rank, $1.task.id.uuidString) }
+            .map(\.task)
+        return scored.filter { $0.mustHappenBy != nil } + scored.filter { $0.mustHappenBy == nil }
+    }
 
-        return configuration.rankWeight * rankScore
-            + configuration.neglectWeight * neglect
-            + configuration.goalPressureWeight * goalPressure
+    static func score(_ task: TonyTask, input: SchedulerInput, history: TaskHistory) -> Double {
+        let rankScore = 1 / Double(1 + max(task.rank, 0))
+        let neglect = min(task.neglect(history: history, on: input.now, calendar: input.calendar), input.configuration.maximumNeglect)
+        return input.configuration.rankWeight * rankScore + input.configuration.neglectWeight * neglect
     }
 }
 

@@ -1,68 +1,78 @@
 import Foundation
 
 extension Scheduler {
-    /// Places every remaining step of one task in order: each at the first free time after the step before it and its gap,
-    /// lasting as long as the charge at its start makes it. None of them when one does not fit.
-    static func place(
-        _ candidate: Candidate,
-        completions: [Completion],
-        context: DayContext,
-        remainingContext: DayContext,
-        occupied: [DateInterval],
-        now: Date,
-        forecast: EnergyForecast,
-        configuration: EnergyConfiguration
-    ) -> [DayPlan.Item] {
-        let task = candidate.task
-        let remainingIDs = Set(candidate.remainingSteps.map(\.id))
-        var items: [DayPlan.Item] = []
-        var cursor = now
-        for step in task.steps {
-            if let done = completions.last(where: { $0.stepID == step.id && $0.outcome == .done }) {
-                cursor = max(cursor, done.date.addingTimeInterval(step.minimumGapToNextStep))
-                continue
+    /// How much a set may bend to find a place.
+    enum Strictness: Sendable {
+        /// Its requirements and the day's budget hold.
+        case strict
+        /// Its requirements hold, the budget may not.
+        case overBudget
+        /// Neither holds.
+        case anywhere
+    }
+
+    /// A set placed on the first day from `notBefore` to day `last` (the last day searched when nil) where all of it fits.
+    static func placeOnFirstDay(
+        _ tasks: [SchedulerTask],
+        notBefore: Date,
+        through last: Int? = nil,
+        strictness: Strictness,
+        board: inout Board
+    ) -> [SchedulerTask]? {
+        guard let first = board.input.days.firstIndex(where: { $0.interval.end > notBefore }) else { return nil }
+        let last = min(last ?? .max, board.input.days.count - 1)
+        guard first <= last else { return nil }
+        for index in first...last {
+            if let placed = place(tasks, on: index, notBefore: notBefore, strictness: strictness, board: &board) {
+                return placed
             }
-            guard remainingIDs.contains(step.id) else { continue }
-
-            let notBefore = max(cursor, postponedUntil(step.id, completions: completions, context: context) ?? cursor)
-            let placed = slots(for: step, of: task, in: remainingContext, conditions: context.conditions, occupied: occupied)
-                .compactMap { slot -> DateInterval? in
-                    let start = max(slot.start, notBefore)
-                    let interval = DateInterval(start: start, duration: stretched(step.duration, atCharge: forecast.charge(at: start), configuration))
-                    return interval.end <= slot.end ? interval : nil
-                }
-                .min { $0.start < $1.start }
-            guard let placed else { return [] }
-
-            items.append(DayPlan.Item(taskID: task.id, stepID: step.id, interval: placed, reason: reason(for: step, of: task, at: placed, in: context)))
-            cursor = placed.end.addingTimeInterval(step.minimumGapToNextStep)
         }
-        return items
+        return nil
     }
 
-    /// After Later, a step waits until the end of the block it was postponed in; nil when it was not postponed today.
-    static func postponedUntil(_ stepID: UUID, completions: [Completion], context: DayContext) -> Date? {
-        completions.last { $0.stepID == stepID && $0.outcome == .later }
-            .flatMap { later in context.blocks.first { $0.interval.contains(later.date) } }
-            .map(\.interval.end)
+    /// A set placed on one day, in order, each task at the first free time after the one before it and its wait,
+    /// lasting as long as the charge at its start makes it. Nil when they do not all fit.
+    static func place(
+        _ tasks: [SchedulerTask],
+        on index: Int,
+        notBefore: Date,
+        strictness: Strictness,
+        board: inout Board
+    ) -> [SchedulerTask]? {
+        let day = board.input.days[index]
+        let allowsDay = tasks.allSatisfy { $0.requirements.allows(day.interval.start, calendar: board.input.calendar) }
+        guard allowsDay || strictness == .anywhere else { return nil }
+
+        let energy = board.energy(on: index)
+        let excluded = Set(tasks.map(\.id))
+        let others = board.activities(on: index, excluding: excluded)
+        let room = DayRoom(
+            context: day.remaining(from: energy.from),
+            occupied: board.sets.intervals(in: day.interval, excluding: excluded),
+            stretch: Stretch(
+                forecast: energy.forecast(adding: others),
+                configuration: board.input.configuration.energy,
+                baseDurations: board.baseDurations(of: tasks)
+            )
+        )
+        guard let placed = room.layOut(tasks, notBefore: max(notBefore, energy.from), ignoringRequirements: strictness == .anywhere) else {
+            return nil
+        }
+        guard strictness == .strict else { return placed }
+        return energy.isWithinBudget(energy.forecast(adding: others + placed.map(Scheduler.activity(of:)))) ? placed : nil
     }
 
-    /// Where the step can go: the free time of the blocks that meet its requirements, less the steps already placed.
-    private static func slots(for step: Subtask, of task: TonyTask, in context: DayContext, conditions: DayConditions, occupied: [DateInterval]) -> [DateInterval] {
-        context.blocks
-            .filter { fits(step, of: task, in: $0, conditions: conditions, minimumDuration: 0) }
-            .flatMap { $0.interval.subtracting(occupied) }
-    }
-
-    private static func reason(for step: Subtask, of task: TonyTask, at interval: DateInterval, in context: DayContext) -> DayPlan.Reason {
-        if task.requirements.merged(with: step.requirements).windows == [.evening] {
+    /// Why a task sits where it does on the day.
+    static func reason(for task: SchedulerTask, in context: DayContext?) -> DayPlan.Reason {
+        if task.requirements.windows == [.evening] {
             return .needsEvening
         }
+        guard let context else { return .earliestFit }
         let busyBlocks = context.blocks.filter { $0.availability == .busy }
-        if busyBlocks.contains(where: { $0.interval.end == interval.start }) {
+        if busyBlocks.contains(where: { $0.interval.end == task.scheduledAt }) {
             return .afterBlock
         }
-        let containingBlock = context.blocks.first { $0.interval.start <= interval.start && interval.start < $0.interval.end }
+        let containingBlock = context.blocks.first { $0.interval.start <= task.scheduledAt && task.scheduledAt < $0.interval.end }
         if let containingBlock, busyBlocks.contains(where: { $0.interval.start == containingBlock.interval.end }) {
             return .beforeBlock
         }
@@ -73,19 +83,70 @@ extension Scheduler {
         (EnergyModel.duration(of: duration, atCharge: charge ?? 100, configuration) / 60).rounded() * 60
     }
 
-    /// The first day after `index` on which the task is still due, fits, and meets its deadline; nil when there is none.
-    static func nextLaterDay(for task: TonyTask, after index: Int, days: [DayContext], completions: [Completion], calendar: Calendar) -> Int? {
-        let lastDay = task.mustHappenBy.map { calendar.startOfDay(for: $0) }
-        return days.indices.first { later in
-            guard later > index else { return false }
-            let context = days[later]
-            let day = context.interval.start
-            if let lastDay, day > lastDay {
-                return false
-            }
-            return task.isDue(completions: completions, on: day, calendar: calendar)
-                && task.steps.allSatisfy { step in context.blocks.contains { fits(step, of: task, in: $0, conditions: context.conditions) } }
+    /// The tasks one after the other from `start`, each after the one before it and its wait, whatever else is there.
+    static func stacked(_ tasks: [SchedulerTask], from start: Date) -> [SchedulerTask] {
+        var cursor = start
+        return tasks.map { task in
+            let placed = task.with(scheduledAt: cursor)
+            cursor = placed.interval.end.addingTimeInterval(task.minimumGapToNextStep)
+            return placed
         }
+    }
+}
+
+/// How a day's charge slows a task.
+struct Stretch {
+    let forecast: EnergyForecast
+    let configuration: EnergyConfiguration
+    /// What each subtask lasts before the charge stretches it, by subtask.
+    let baseDurations: [UUID: TimeInterval]
+}
+
+/// Where a set can go on one day: the free time of its blocks, less what is already on it.
+struct DayRoom {
+    /// The day from the time it can start on.
+    let context: DayContext
+    let occupied: [DateInterval]
+    /// Nil keeps each task as long as it is.
+    let stretch: Stretch?
+
+    /// The tasks in order, each at the first free time after the one before it and its wait; nil when one does not fit.
+    func layOut(_ tasks: [SchedulerTask], notBefore: Date, ignoringRequirements: Bool = false) -> [SchedulerTask]? {
+        var placed: [SchedulerTask] = []
+        var cursor = notBefore
+        for task in tasks {
+            let after = cursor
+            let interval = slots(for: ignoringRequirements ? Requirements() : task.requirements)
+                .compactMap { slot -> DateInterval? in
+                    let start = max(slot.start, after)
+                    let interval = DateInterval(start: start, duration: duration(of: task, startingAt: start))
+                    return interval.end <= slot.end ? interval : nil
+                }
+                .min { $0.start < $1.start }
+            guard let interval else { return nil }
+            placed.append(task.with(scheduledAt: interval.start, duration: interval.duration))
+            cursor = interval.end.addingTimeInterval(task.minimumGapToNextStep)
+        }
+        return placed
+    }
+
+    private func duration(of task: SchedulerTask, startingAt start: Date) -> TimeInterval {
+        guard let stretch else { return task.duration }
+        return Scheduler.stretched(stretch.baseDurations[task.subtaskID] ?? task.duration, atCharge: stretch.forecast.charge(at: start), stretch.configuration)
+    }
+
+    /// The free time of the blocks that meet the requirements, less what is occupied.
+    private func slots(for requirements: Requirements) -> [DateInterval] {
+        context.blocks
+            .filter { Scheduler.fits(requirements, in: $0, conditions: context.conditions) }
+            .flatMap { $0.interval.subtracting(occupied) }
+    }
+}
+
+extension Board {
+    /// What each task's subtask lasts before the charge stretches it, by subtask.
+    func baseDurations(of tasks: [SchedulerTask]) -> [UUID: TimeInterval] {
+        Dictionary(tasks.map { ($0.subtaskID, baseDuration(of: $0)) }) { first, _ in first }
     }
 }
 
@@ -118,5 +179,15 @@ extension DateInterval {
             parts.append(DateInterval(start: cursor, end: end))
         }
         return parts
+    }
+
+    /// Whether the date is from the start of the interval up to, not including, its end.
+    func holds(_ date: Date) -> Bool {
+        start <= date && date < end
+    }
+
+    /// Whether the two share some time; touching ends do not count.
+    func overlaps(_ other: DateInterval) -> Bool {
+        start < other.end && other.start < end
     }
 }
