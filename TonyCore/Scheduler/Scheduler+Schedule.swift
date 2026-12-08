@@ -22,7 +22,7 @@ public struct SchedulerInput: Sendable {
 extension Scheduler {
     /// The one scheduling function: the scheduler list after this run. Placed tasks keep their time, except:
     /// a future task a meeting now overlaps moves to the next free time that fits; the tasks a day mode takes off a day go to
-    /// the next day that fits. A task with no undone set gets a new one. A task scheduled before now is not touched.
+    /// the next day that fits. A task with no undone set gets a new one. A task scheduled before now, or placed by the user, is not touched.
     static func schedule(_ input: SchedulerInput) -> [SchedulerTask] {
         var board = Board(input, heads: input.list)
         dropSetsOfDeletedTasks(&board)
@@ -66,9 +66,10 @@ extension Scheduler {
 }
 
 extension SchedulerTask {
-    /// Not at a set time, and not started before now.
+    /// Not at a set time, not placed by the user, and not started before now.
     func isMovable(at now: Date) -> Bool {
         if case .exactlyAt = timing { return false }
+        guard !placedByUser else { return false }
         return scheduledAt >= now
     }
 

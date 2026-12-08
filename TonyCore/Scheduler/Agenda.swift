@@ -1,7 +1,7 @@
 import Foundation
 
 /// What the user's actions on the schedule read: the days and the undone tasks. Each returns the tasks it changes, with
-/// new times; nothing else about a task changes.
+/// new times; the tasks of the set acted on are marked placed by the user, and nothing else about a task changes.
 struct Agenda {
     let days: [DayContext]
     let sets: TaskSets
@@ -22,7 +22,7 @@ struct Agenda {
             newStart = clash.end
         }
         let shift = newStart.timeIntervalSince(task.scheduledAt)
-        return set[index...].map { $0.with(scheduledAt: $0.scheduledAt.addingTimeInterval(shift)) }
+        return set[index...].map { $0.with(scheduledAt: $0.scheduledAt.addingTimeInterval(shift), placedByUser: true) }
     }
 
     /// The start of the nearest free slot, as long as the task, that ends by the time the task starts; nil when there is none
@@ -62,7 +62,7 @@ struct Agenda {
         guard let placed = firstFit([task], from: index, notBefore: max(now, block?.interval.end ?? task.interval.end), occupied: outside) else {
             return []
         }
-        return settled(placed)
+        return byUser(settled(placed), setID: task.setID)
     }
 
     /// Not that day: the set's tasks take the earliest fitting time of the next day they fit on after day `index`, and the
@@ -71,7 +71,7 @@ struct Agenda {
         let ids = Set(set.map(\.id))
         let fixed = sets.tasks.filter { !ids.contains($0.id) && !$0.isMovable(at: now) }.map(\.interval)
         guard let placed = firstFit(set, from: index + 1, notBefore: notBefore, occupied: fixed) else { return [] }
-        return settled(placed + pushed(after: placed, excluding: ids))
+        return byUser(settled(placed + pushed(after: placed, excluding: ids)), setID: set.first?.setID)
     }
 
     /// Add to today: the set goes to today's first free slot that fits its windows, else the first free slot.
@@ -82,10 +82,15 @@ struct Agenda {
         guard let placed = room.layOut(set, notBefore: start) ?? room.layOut(set, notBefore: start, ignoringRequirements: true) else {
             return []
         }
-        return settled(placed)
+        return byUser(settled(placed), setID: set.first?.setID)
     }
 
     // MARK: Helpers
+
+    /// The tasks of the set acted on marked placed by the user; the others, pushed out of its way, as they are.
+    private func byUser(_ tasks: [SchedulerTask], setID: UUID?) -> [SchedulerTask] {
+        tasks.map { $0.setID == setID ? $0.with(placedByUser: true) : $0 }
+    }
 
     private func day(of task: SchedulerTask) -> DateInterval? {
         days.first { $0.interval.holds(task.scheduledAt) }?.interval
@@ -151,12 +156,12 @@ struct Agenda {
 
 extension Scheduler {
     /// The tasks in order, each pushed later, when it must, to start after the wait of the one before it, and the first
-    /// not before `notBefore`. A task at a set time stays.
+    /// not before `notBefore`. A task at a set time or placed by the user stays.
     static func keepingWaits(_ tasks: [SchedulerTask], notBefore: Date? = nil) -> [SchedulerTask] {
         var earliest = notBefore
         return tasks.map { task in
             var kept = task
-            if let earliest, task.scheduledAt < earliest, case .flexible = task.timing {
+            if let earliest, task.scheduledAt < earliest, case .flexible = task.timing, !task.placedByUser {
                 kept = task.with(scheduledAt: earliest)
             }
             earliest = kept.nextStart

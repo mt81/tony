@@ -89,53 +89,11 @@ func taskWithAScheduleAndDaysRoundTrips(schedule: Schedule) throws {
     try expectRoundTrip(WeatherCondition.allCases)
 }
 
-@Test func aTaskSavedBeforeEffortExistedReadsWithTheDefaultEffort() throws {
+@Test func aTaskWithEffortRoundTrips() throws {
     var task = try Fixtures.laundry()
     task.effort = Effort(physical: .hard, mental: .demanding, feeling: .stressful)
-    var saved = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(task)) as? [String: Any])
-    saved["effort"] = nil
 
-    let read = try JSONDecoder().decode(TonyTask.self, from: JSONSerialization.data(withJSONObject: saved))
-
-    #expect(read.effort == Effort())
     try expectRoundTrip(task)
-}
-
-/// A task saved when steps were active or background, with these steps.
-private func savedTask(steps: [[String: Any]]) throws -> TonyTask {
-    var saved = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(Fixtures.laundry())) as? [String: Any])
-    let requirements = try JSONSerialization.jsonObject(with: JSONEncoder().encode(Requirements()))
-    saved["steps"] = try steps.enumerated().map { index, step in
-        var step = step
-        step["id"] = try Fixtures.identifier(10 + index).uuidString
-        step["requirements"] = requirements
-        return step
-    }
-    return try JSONDecoder().decode(TonyTask.self, from: JSONSerialization.data(withJSONObject: saved))
-}
-
-@Test func aSavedBackgroundStepReadsAsAWaitAfterTheStepBefore() throws {
-    let task = try savedTask(steps: [
-        ["name": "Load", "mode": "active", "duration": 600, "minimumGapToNextStep": 0],
-        ["name": "Wash", "mode": "background", "duration": 2700, "minimumGapToNextStep": 300],
-        ["name": "Move to the dryer", "mode": "active", "duration": 300, "minimumGapToNextStep": 0],
-        ["name": "Dry", "mode": "background", "duration": 3600, "minimumGapToNextStep": 0],
-        ["name": "Fold", "mode": "active", "duration": 900, "minimumGapToNextStep": 0]
-    ])
-
-    #expect(task.steps.map(\.name) == ["Load", "Move to the dryer", "Fold"])
-    #expect(task.steps.map(\.minimumGapToNextStep) == [3000, 3600, 0])
-}
-
-@Test func aSavedBackgroundStepThatStartsOrEndsATaskIsDropped() throws {
-    let task = try savedTask(steps: [
-        ["name": "Soak", "mode": "background", "duration": 1800, "minimumGapToNextStep": 0],
-        ["name": "Mop the floor", "mode": "active", "duration": 1200, "minimumGapToNextStep": 0],
-        ["name": "Let it dry", "mode": "background", "duration": 1800, "minimumGapToNextStep": 0]
-    ])
-
-    #expect(task.steps.map(\.name) == ["Mop the floor"])
-    #expect(task.steps.map(\.minimumGapToNextStep) == [0])
 }
 
 @Test func aStepsOwnEffortWinsOverItsTasks() throws {

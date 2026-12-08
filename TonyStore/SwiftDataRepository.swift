@@ -31,16 +31,11 @@ public actor SwiftDataRepository: Repository {
 
     // MARK: Tasks
 
-    /// Naps saved before rests were dropped are left out.
     public func tasks() throws -> [TonyTask] {
-        try taskRecords().compactMap { record in
-            do {
-                var task = try JSONDecoder().decode(TonyTask.self, from: record.json)
-                task.rank = record.rank
-                return task
-            } catch TonyTask.DecodingError.rest {
-                return nil
-            }
+        try taskRecords().map { record in
+            var task = try JSONDecoder().decode(TonyTask.self, from: record.json)
+            task.rank = record.rank
+            return task
         }
     }
 
