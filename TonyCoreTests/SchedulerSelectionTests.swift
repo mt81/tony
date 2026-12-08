@@ -2,249 +2,196 @@ import Foundation
 import Testing
 @testable import TonyCore
 
-// #117: rewritten from the test sheet: selection by completions, goal pressure and Candidate is replaced by the scheduler list.
-#if false
-
-/// The tasks that are due and fit the day, best score first. The energy budget then takes them in this order (see SchedulerWeekTests).
-/// Days are days of November 2026: the 3rd is an office day, the 6th a home working day,
-/// the 7th a Saturday that is free all day at home.
-private func selectedNames(
-    _ tasks: [TonyTask],
-    completions: [Completion] = [],
-    day: Int = 7,
-    conditions: DayConditions = DayConditions(),
-    configuration: SchedulerConfiguration? = nil
-) throws -> [String] {
-    Scheduler.candidates(
-        tasks: tasks,
-        completions: completions,
-        context: try Fixtures.dayContext(day: day, conditions: conditions),
-        now: try Fixtures.november(day, hour: 7),
-        calendar: Fixtures.calendar,
-        configuration: try configuration ?? Fixtures.configuration()
-    )
-    .map(\.task.name)
-}
+// Which tasks get a set on which day. Days are days of November 2026: the 3rd is an office day, the 6th a home working day,
+// the 7th a Saturday that is free all day at home.
 
 private func sixTasks() throws -> [TonyTask] {
     try (1...6).map { try Fixtures.task($0, "Task \($0)", rank: $0) }
 }
 
-@Test func officeDayYieldsNoHomeChores() throws {
+@Test func anOfficeDayGetsNoHomeChores() throws {
+    // Sheet row 72
     let tasks = [
-        try Fixtures.task(1, "Vacuum", rank: 0, requirements: Requirements(location: .home)),
-        try Fixtures.task(2, "Call the bank", rank: 1)
+        try Fixtures.task(1, "Vacuum", rank: 0, cadence: .every(1, .day), requirements: Requirements(location: .home)),
+        try Fixtures.task(2, "Call the bank", rank: 1, cadence: .every(1, .day))
     ]
 
-    #expect(try selectedNames(tasks, day: 3) == ["Call the bank"])
-    #expect(try selectedNames(tasks, day: 7) == ["Vacuum", "Call the bank"])
+    let list = try SchedulerScene(tasks, day: 3).schedule()
+
+    #expect(try list.set(of: tasks[0].id).allSatisfy { $0.day != (try Fixtures.november(3)) })
+    #expect(list.set(of: tasks[1].id).map(\.day) == [try Fixtures.november(3)])
 }
 
-@Test func deadlineTasksAreMarkedAndAllDueTasksAreCandidates() throws {
+@Test func everyDueTaskGetsASetAndTheOnesWithAnEndDateAreMarked() throws {
+    // Sheet row 73
     let deadline = try Fixtures.task(7, "Tax return", rank: 9, cadence: nil, mustHappenBy: try Fixtures.november(8))
     let tasks = try sixTasks() + [deadline]
-    let candidates = Scheduler.candidates(
-        tasks: tasks,
-        completions: [],
-        context: try Fixtures.dayContext(day: 7),
-        now: try Fixtures.november(7, hour: 7),
-        calendar: Fixtures.calendar,
-        configuration: try Fixtures.configuration()
-    )
 
-    #expect(candidates.count == 7)
-    #expect(candidates.filter(\.hasDeadline).map(\.task.name) == ["Tax return"])
+    let list = try SchedulerScene(tasks).schedule()
+
+    #expect(list.count == 7)
+    #expect(list.filter { if case .flexible(_, let by) = $0.timing { by != nil } else { false } }.map(\.taskID) == [deadline.id])
 }
 
-@Test func neglectOutweighsRank() throws {
-    let recent = try Fixtures.task(1, "Top rank, just due", rank: 0)
-    let neglected = try Fixtures.task(2, "Low rank, long overdue", rank: 5)
-    let doneOnTheSecond = Completion(id: UUID(), taskID: recent.id, date: try Fixtures.november(2), outcome: .done)
+@Test func anOverdueTaskOfLowRankComesBeforeAnOnTimeTaskOfTopRank() throws {
+    // Sheet row 74
+    let onTime = try Fixtures.task(1, "Top rank, just due", rank: 0)
+    let overdue = try Fixtures.task(2, "Low rank, long overdue", rank: 5, cadence: .every(1, .day))
+    var scene = try SchedulerScene([onTime, overdue])
+    scene.log = [Fixtures.done(taskID: onTime.id, at: try Fixtures.november(2, hour: 18))]
 
-    let names = try selectedNames([recent, neglected], completions: [doneOnTheSecond])
+    let list = try scene.schedule()
 
-    #expect(names == ["Low rank, long overdue", "Top rank, just due"])
+    #expect(try #require(list.set(of: overdue.id).first).scheduledAt < (try #require(list.set(of: onTime.id).first).scheduledAt))
 }
 
-@Test func goalPressureRisesAsTheWeekRunsOut() throws {
-    let chore = try Fixtures.task(1, "Chore", rank: 0, cadence: .every(1, .day), requirements: Requirements(weekdays: [.saturday]))
-    let goal = try Fixtures.task(2, "Gym", rank: 3, goal: Goal(target: 4, period: .week))
+// MARK: Not today
 
-    #expect(try selectedNames([chore, goal], day: 7).first == "Gym")
-
-    let threeSessions = try [2, 3, 4].map { day in
-        Completion(id: UUID(), taskID: goal.id, date: try Fixtures.november(day), outcome: .done)
-    }
-    #expect(try selectedNames([chore, goal], completions: threeSessions, day: 7).first == "Chore")
-}
-
-@Test func notTodayExcludesATaskUnlessItHasADeadline() throws {
+/// Saturday 7 November at 8:00, a task and a task that must happen by that evening.
+private func refusable() throws -> (setup: Setup, chore: TonyTask, deadline: TonyTask) {
     let chore = try Fixtures.task(1, "Chore")
-    let deadline = try Fixtures.task(2, "Tax return", cadence: nil, mustHappenBy: try Fixtures.november(8))
-    let refusals = try [chore, deadline].map { task in
-        Completion(id: UUID(), taskID: task.id, date: try Fixtures.november(7, hour: 6), outcome: .notToday)
-    }
-
-    #expect(try selectedNames([chore, deadline], completions: refusals) == ["Tax return"])
+    let deadline = try Fixtures.task(2, "Tax return", cadence: nil, mustHappenBy: try Fixtures.november(7, hour: 20))
+    return (try Setup(tasks: [chore, deadline]), chore, deadline)
 }
 
-@Test func taskDoneTodayIsNotSuggestedAgain() throws {
-    let goal = try Fixtures.task(1, "Gym", goal: Goal(target: 4, period: .week))
-    let doneThisMorning = Completion(id: UUID(), taskID: goal.id, date: try Fixtures.november(7, hour: 6), outcome: .done)
+@Test func notTodayMovesATaskToTheNextDayThatFitsAndCannotRefuseOneWithAnEndDate() async throws {
+    // Sheet row 76
+    let (setup, chore, deadline) = try refusable()
+    await setup.coordinator.start()
+    let choreTask = try #require(try await setup.undone(of: chore.id).first)
+    let deadlineTask = try #require(try await setup.undone(of: deadline.id).first)
 
-    #expect(try selectedNames([goal], completions: [doneThisMorning]).isEmpty)
+    try await setup.coordinator.record(.notToday, on: choreTask.planItem)
+    try await setup.coordinator.record(.notToday, on: deadlineTask.planItem)
+
+    let kept = await setup.kept()
+    #expect(try #require(kept.first { $0.taskID == chore.id }).day == (try Fixtures.november(8)))
+    #expect(try #require(kept.first { $0.taskID == deadline.id }).scheduledAt == deadlineTask.scheduledAt)
 }
 
-@Test func weatherExcludesTasks() throws {
+// MARK: Done today
+
+struct DoneToday: Sendable, CustomTestStringConvertible {
+    var testDescription: String
+    var interval: Int
+    /// The days of the done subtasks of the set, at 6:00; the last is today.
+    var doneDays: [Int]
+    var isPlacedToday: Bool
+}
+
+private let doneToday = [
+    DoneToday(testDescription: "its next set is not due", interval: 5, doneDays: [7], isPlacedToday: false),
+    DoneToday(testDescription: "its next set is already due", interval: 3, doneDays: [3, 7], isPlacedToday: true)
+]
+
+@Test(arguments: doneToday)
+func aTaskDoneTodayIsNotPlacedAgainTodayUnlessItsNextSetIsDue(doneToday: DoneToday) throws {
+    // Sheet row 77
+    let task = try Fixtures.task(1, "Plants", cadence: .every(doneToday.interval, .day))
+    let set = UUID()
+    var scene = try SchedulerScene([task])
+    scene.log = try doneToday.doneDays.map { Fixtures.done(taskID: task.id, at: try Fixtures.november($0, hour: 6), setID: set) }
+
+    let placed = try scene.schedule().set(of: task.id)
+
+    #expect(try placed.contains { $0.day == (try Fixtures.november(7)) } == doneToday.isPlacedToday)
+    #expect(placed.count == 1)
+}
+
+// MARK: What a day offers
+
+@Test func aTaskThatNeedsClearWeatherIsNotPlacedOnARainyDay() throws {
+    // Sheet row 78
     let run = try Fixtures.task(1, "Run", rank: 0, requirements: Requirements(neededWeather: [.clear, .fair]))
     let haircut = try Fixtures.task(2, "Haircut", rank: 1)
-    let walk = try Fixtures.task(3, "Walk", rank: 2)
-    let tasks = [run, haircut, walk]
+    var scene = try SchedulerScene([run, haircut])
+    scene.weather = .rain
 
-    #expect(try selectedNames(tasks, conditions: DayConditions(weather: .rain)) == ["Haircut", "Walk"])
-    #expect(try selectedNames(tasks, conditions: DayConditions(weather: .clear)) == ["Run", "Haircut", "Walk"])
-    #expect(try selectedNames(tasks, conditions: DayConditions()) == ["Run", "Haircut", "Walk"])
+    let list = try scene.schedule()
+
+    #expect(try list.set(of: run.id).allSatisfy { $0.day > (try Fixtures.november(7)) })
+    #expect(list.set(of: haircut.id).map(\.day) == [try Fixtures.november(7)])
 }
 
-/// During work hours, steps fit only the lunch break.
-@Test func stepsDuringWorkHoursFitOnlyTheLunchBreak() throws {
+@Test func duringWorkOnlyTheLunchBreakFitsASubtask() throws {
+    // Sheet row 79
+    let friday = try Fixtures.dayContext(day: 6)
     let duringWork = Requirements(windows: [.workday])
-    let longerThanLunch = Subtask(id: try Fixtures.identifier(100), name: "Vacuum", duration: 90 * 60)
-    let duringLunch = Subtask(id: try Fixtures.identifier(300), name: "Call", duration: 30 * 60)
-    let tasks = [
-        try Fixtures.task(1, "Vacuum", rank: 0, requirements: duringWork, steps: [longerThanLunch]),
-        try Fixtures.task(3, "Call the bank", rank: 2, requirements: duringWork, steps: [duringLunch])
-    ]
 
-    #expect(try selectedNames(tasks, day: 6) == ["Call the bank"])
+    let fitting = friday.blocks.filter { Scheduler.fits(duringWork, in: $0, conditions: friday.conditions) }
+
+    #expect(fitting.map(\.interval) == [DateInterval(start: try Fixtures.november(6, hour: 12, minute: 30), end: try Fixtures.november(6, hour: 13, minute: 30))])
 }
 
-@Test func stepsDoNotFitTheNightOrABlockThatIsTooShort() throws {
-    let allDay = Subtask(id: try Fixtures.identifier(100), name: "Deep clean", duration: 9 * 3600)
-    let short = Subtask(id: try Fixtures.identifier(200), name: "Tidy", duration: 6 * 3600)
-    let tasks = [
-        try Fixtures.task(1, "Deep clean", rank: 0, steps: [allDay]),
-        try Fixtures.task(2, "Tidy", rank: 1, steps: [short])
-    ]
+enum DoesNotFit: CaseIterable, CustomTestStringConvertible {
+    case longerThanAnyBlock
+    case freeOnlyAtNight
 
-    #expect(try selectedNames(tasks) == ["Tidy"])
+    var testDescription: String { "\(self)" }
+
+    func day() throws -> DayContext {
+        switch self {
+        case .longerThanAnyBlock:
+            try Fixtures.dayContext(day: 7)
+        case .freeOnlyAtNight:
+            try Fixtures.dayContext(day: 7, busyIntervals: [DateInterval(start: try Fixtures.november(7, hour: 7), end: try Fixtures.november(7, hour: 23))])
+        }
+    }
+
+    var duration: TimeInterval {
+        switch self {
+        case .longerThanAnyBlock: 9 * 3600
+        case .freeOnlyAtNight: 30 * 60
+        }
+    }
 }
 
-@Test func stepsDoneTodayAreNotRemaining() throws {
-    let task = try Fixtures.laundry()
-    let loadDone = Completion(
-        id: UUID(),
-        taskID: task.id,
-        stepID: task.steps[0].id,
-        date: try Fixtures.november(7, hour: 6),
-        outcome: .done
-    )
+@Test(arguments: DoesNotFit.allCases)
+func aSubtaskLongerThanAnyBlockOrFreeOnlyAtNightFitsNoBlock(reason: DoesNotFit) throws {
+    // Sheet row 80
+    let task = try Fixtures.task(1, "Deep clean")
+    let set = try #require(task.schedulerSet(setID: UUID(), scheduledAt: try Fixtures.november(7))).chain
+    let long = set.map { $0.with(duration: reason.duration) }
+    let notBefore = try Fixtures.november(7)
 
-    let candidates = Scheduler.candidates(
-        tasks: [task],
-        completions: [loadDone],
-        context: try Fixtures.dayContext(day: 7),
-        now: try Fixtures.november(7, hour: 7),
-        calendar: Fixtures.calendar,
-        configuration: try Fixtures.configuration()
-    )
+    #expect(DayRoom(context: try reason.day(), occupied: [], stretch: nil).layOut(long, notBefore: notBefore) == nil)
+    #expect(DayRoom(context: try Fixtures.dayContext(day: 7), occupied: [], stretch: nil).layOut(set, notBefore: notBefore) != nil)
+}
 
-    #expect(candidates.first?.remainingSteps.map(\.name) == ["Move to the dryer", "Fold"])
+@Test func onlyTheUndoneSubtasksOfASetStartedTodayAreLeftToPlace() throws {
+    // Sheet row 81
+    let laundry = try Fixtures.laundry()
+    let set = try #require(laundry.schedulerSet(setID: UUID(), scheduledAt: try Fixtures.november(7, hour: 12))).chain
+    var scene = try SchedulerScene([laundry])
+    scene.list = [try #require(SchedulerTask.linked(set.dropFirst().map(\.alone)))]
+    scene.log = [Fixtures.done(taskID: laundry.id, at: try Fixtures.november(7, hour: 6), subtaskID: set[0].subtaskID, setID: set[0].setID)]
+
+    let list = try scene.schedule()
+
+    #expect(list.count == 1)
+    #expect(list.flattened.map(\.name) == ["Move to the dryer", "Fold"])
 }
 
 // MARK: Score
 
-/// The score of each task as a candidate on the day, by name.
-private func scores(_ tasks: [TonyTask], completions: [Completion] = [], day: Int) throws -> [String: Double] {
-    let candidates = Scheduler.candidates(
-        tasks: tasks,
-        completions: completions,
-        context: try Fixtures.dayContext(day: day),
-        now: try Fixtures.november(day, hour: 7),
-        calendar: Fixtures.calendar,
-        configuration: try Fixtures.configuration()
-    )
-    return Dictionary(uniqueKeysWithValues: candidates.map { ($0.task.name, $0.score) })
-}
-
-@Test(.tags(.toVerify)) func rankZeroIsTheTopAndANegativeRankCountsAsZero() throws {
-    // Due on the day they were created: no neglect, no goal.
-    let tasks = [
-        try Fixtures.task(1, "First", rank: 0),
-        try Fixtures.task(2, "Second", rank: 1),
-        try Fixtures.task(3, "Below zero", rank: -3)
-    ]
-
-    let scores = try scores(tasks, day: 1)
-
-    #expect(scores == ["First": 1, "Second": 0.5, "Below zero": 1])
-}
-
-@Test func neglectIsCappedAtTen() throws {
+@Test func overdueWeighsNoMoreThanTheCap() throws {
+    // Sheet row 83
     let daily = try Fixtures.task(1, "Supplements", rank: 0, cadence: .every(1, .day))
-
-    // Created on 1 November, never done: 29 days overdue on the 30th.
-    let scores = try scores([daily], day: 30)
-
-    let score = try #require(scores["Supplements"])
-    #expect(score == 1 + 10)
-}
-
-struct PressureCase: Sendable, CustomTestStringConvertible {
-    var testDescription: String
-    var goal: Goal
-    var days: Set<Locale.Weekday> = []
-    var done: [Int] = []
-    var on: Int
-    var left: Int
-    var allowedDaysLeft: Int
-
-    init(_ testDescription: String, _ goal: Goal, days: Set<Locale.Weekday> = [], done: [Int] = [], on: Int, left: Int, allowedDaysLeft: Int) {
-        self.testDescription = testDescription
-        self.goal = goal
-        self.days = days
-        self.done = done
-        self.on = on
-        self.left = left
-        self.allowedDaysLeft = allowedDaysLeft
+    func score(on day: Int) throws -> Double {
+        let scene = try SchedulerScene([daily], day: day)
+        return Scheduler.score(daily, input: try scene.input(), history: Fixtures.history())
     }
+
+    // Created on 1 November, never done: due on the 2nd.
+    #expect(try score(on: 30) == 1 + 10)
+    #expect(try score(on: 30) == (try score(on: 29)))
 }
 
-private let mondayWednesdayFriday: Set<Locale.Weekday> = [.monday, .wednesday, .friday]
-
-// Rank 0 scores 1; the pressure comes on top.
-private let pressureCases: [PressureCase] = [
-    // Monday 2 November: 7 days left; Sunday 8 November: the last one.
-    PressureCase("weekly, the first day", Goal(target: 3, period: .week), on: 2, left: 3, allowedDaysLeft: 7),
-    PressureCase("weekly, the last day", Goal(target: 3, period: .week), on: 8, left: 3, allowedDaysLeft: 1),
-    PressureCase("weekly, allowed days, the first day", Goal(target: 2, period: .week), days: mondayWednesdayFriday, on: 2, left: 2, allowedDaysLeft: 3),
-    PressureCase("weekly, allowed days, one done", Goal(target: 2, period: .week), days: mondayWednesdayFriday, done: [2], on: 4, left: 1, allowedDaysLeft: 2),
-    PressureCase("weekly, allowed days, none left", Goal(target: 2, period: .week), days: mondayWednesdayFriday, on: 7, left: 2, allowedDaysLeft: 1),
-    PressureCase("daily", Goal(target: 1, period: .day), on: 10, left: 1, allowedDaysLeft: 1)
-]
-
-@Test(arguments: pressureCases)
-func goalPressureIsWhatIsLeftOverTheAllowedDaysLeftInThePeriod(pressureCase: PressureCase) throws {
-    let gym = try Fixtures.task(1, "Gym", rank: 0, goal: pressureCase.goal, requirements: Requirements(weekdays: pressureCase.days))
-    let completions = try pressureCase.done.map { Completion(id: UUID(), taskID: gym.id, date: try Fixtures.november($0, hour: 18), outcome: .done) }
-
-    let score = try #require(try scores([gym], completions: completions, day: pressureCase.on)["Gym"])
-
-    #expect(abs(score - (1 + Double(pressureCase.left) / Double(pressureCase.allowedDaysLeft))) < 1e-9)
-}
-
-@Test func aGoalAddsNoNeglectToItsScore() throws {
-    let gym = try Fixtures.task(1, "Gym", rank: 0, goal: Goal(target: 3, period: .week))
-
-    // Created on 1 November, no session since: a repeating task would be overdue by now. Thursday 12 has 4 days left in its week.
-    #expect(try scores([gym], day: 12)["Gym"] == 1 + 3.0 / 4)
-}
-
-@Test(.tags(.toVerify)) func equalScoresAreOrderedByTaskID() throws {
+@Test(.tags(.toVerify)) func tasksOfTheSameScoreAreOrderedByTaskID() throws {
+    // Sheet row 85
     let tasks = [try Fixtures.task(1, "One", rank: 1), try Fixtures.task(2, "Two", rank: 1)]
+    let scene = try SchedulerScene(tasks)
 
-    #expect(try selectedNames(tasks, day: 1) == ["Two", "One"])
-    #expect(try selectedNames(tasks.reversed(), day: 1) == ["Two", "One"])
+    #expect(Scheduler.inOrder(tasks, input: try scene.input(), history: Fixtures.history()).map(\.name) == ["Two", "One"])
+    #expect(Scheduler.inOrder(tasks.reversed(), input: try scene.input(), history: Fixtures.history()).map(\.name) == ["Two", "One"])
 }
-
-#endif

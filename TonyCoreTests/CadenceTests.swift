@@ -58,6 +58,7 @@ private let everyDay = Cadence.every(1, .day)
 private let mondayAndThursday: Set<Locale.Weekday> = [.monday, .thursday]
 
 private let cadenceCases: [CadenceCase] = [
+    // Sheet row 4: never done, due from creation plus one interval
     CadenceCase("after completion, never done, creation day", everyFiveDays, on: 1, isDue: false),
     CadenceCase("after completion, never done, 5 days in", everyFiveDays, on: 6, isDue: true),
     CadenceCase("after completion, done, day before due", everyFiveDays, done: [2], on: 6, isDue: false),
@@ -125,4 +126,19 @@ func dueAndNeglect(cadenceCase: CadenceCase) throws {
     let done = Fixtures.history([Fixtures.done(taskID: task.id, at: try Fixtures.november(2, hour: 18))])
 
     #expect(task.dueDay(history: done, calendar: Fixtures.calendar) == (try Fixtures.november(7)))
+}
+
+@Test func overdueIsCountedFromTheFirstCompletionOfTheLatestDoneSet() throws {
+    // Sheet row 33
+    let task = try CadenceCase("set", everyFiveDays, on: 9, isDue: true).task()
+    let latest = UUID()
+    let log = [
+        Fixtures.done(taskID: task.id, at: try Fixtures.november(2, hour: 8), setID: latest),
+        Fixtures.done(taskID: task.id, at: try Fixtures.november(4, hour: 8), setID: latest)
+    ]
+
+    let neglect = task.neglect(history: Fixtures.history(log), on: try Fixtures.november(9), calendar: Fixtures.calendar)
+
+    // Due on 7 November, five days after the first subtask, not on 9 November after the last.
+    #expect(abs(neglect - expm1(2.0 / 5)) < 1e-9)
 }

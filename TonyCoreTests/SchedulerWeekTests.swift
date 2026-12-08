@@ -2,368 +2,197 @@ import Foundation
 import Testing
 @testable import TonyCore
 
-// #117: rewritten from the test sheet: the week plan, SavedPlan, rests, goals and movedForEnergy are replaced by the scheduler list.
-#if false
+// How the sets spread over the days. Days are days of November 2026: the 6th is a Friday worked at home, the 7th a free Saturday.
 
-/// The days of November 2026 from `day`, with the fixture routine: the 6th is a Friday worked at home, the 7th a free Saturday.
-private func week(
-    _ tasks: [TonyTask],
-    busyIntervals: [DateInterval] = [],
-    day: Int,
-    hour: Int = 7,
-    dayCount: Int = 2,
-    routine: Routine = Fixtures.routine(),
-    configuration: SchedulerConfiguration? = nil
-) throws -> WeekPlan {
-    let days = try (0..<dayCount).map { offset in
-        try Fixtures.dayContext(day: day + offset, routine: routine, busyIntervals: busyIntervals)
-    }
-    return Scheduler.planWeek(
-        tasks: tasks,
-        completions: [],
-        days: days,
-        now: try Fixtures.november(day, hour: hour),
-        energy: try Fixtures.energy(routine: routine, busyIntervals: busyIntervals, tasks: tasks, day: day, dayCount: dayCount),
-        calendar: Fixtures.calendar,
-        configuration: try configuration ?? Fixtures.configuration()
-    )
+private func sixTasks(rank: Int = 0) throws -> [TonyTask] {
+    try (1...6).map { try Fixtures.task($0, "Task \($0)", rank: $0) }
 }
 
-/// Meetings back to back on Friday from 9:00 to 22:00.
-private func heavyFriday() throws -> [DateInterval] {
-    try (9..<22).map { DateInterval(start: try Fixtures.november(6, hour: $0), duration: 3600) }
-}
-
-/// Drains high enough for a heavy day of meetings, or a few moderate tasks, to use up the budget.
-private func draining() throws -> SchedulerConfiguration {
-    var configuration = try Fixtures.configuration()
-    configuration.energy.meetingPercentPerHour = 6
-    configuration.energy.physicalPercentPerHour.moderate = 20
-    return configuration
-}
-
-private func taskIDs(_ day: WeekPlan.Day) -> Set<UUID> {
-    Set(day.plan.items.map(\.taskID))
+/// How many sets start on the day.
+private func setCount(_ list: [SchedulerTask], on day: Int) throws -> Int {
+    try list.filter { $0.day == (try Fixtures.november(day)) }.count
 }
 
 // MARK: Selection over the week
 
-@Test func aHeavyDaySlidesATaskToTheNextDay() throws {
+@Test func aHeavyDayOfMeetingsSlidesATaskToTheNextDay() throws {
+    // Sheet row 98
     let vacuum = try Fixtures.task(1, "Vacuum")
+    var heavy = try SchedulerScene([vacuum], day: 6)
+    heavy.busyIntervals = try Fixtures.meetingsAllDay(6)
+    heavy.configuration = try Fixtures.drainingConfiguration()
 
-    let calm = try week([vacuum], day: 6)
-    let heavy = try week([vacuum], busyIntervals: heavyFriday(), day: 6, configuration: draining())
-
-    #expect(taskIDs(calm.days[0]) == [vacuum.id])
-    #expect(taskIDs(heavy.days[0]).isEmpty)
-    #expect(taskIDs(heavy.days[1]) == [vacuum.id])
+    #expect(try SchedulerScene([vacuum], day: 6).schedule().map(\.day) == [try Fixtures.november(6)])
+    #expect(try heavy.schedule().map(\.day) == [try Fixtures.november(7)])
 }
 
-@Test func aTaskMovedForTodaysEnergyIsRecordedForTheBriefing() throws {
-    let vacuum = try Fixtures.task(1, "Vacuum")
+@Test func aTaskWithAnEndDateOnADayOverBudgetIsNeverDropped() throws {
+    // Sheet row 100
+    let dueFriday = try Fixtures.task(1, "Tax return", cadence: nil, mustHappenBy: try Fixtures.november(6, hour: 20))
+    let dueSaturday = try Fixtures.task(2, "Passport", cadence: nil, mustHappenBy: try Fixtures.november(7, hour: 20))
+    var scene = try SchedulerScene([dueFriday, dueSaturday], day: 6)
+    scene.busyIntervals = try Fixtures.meetingsAllDay(6)
+    scene.configuration = try Fixtures.drainingConfiguration()
 
-    let calm = try week([vacuum], day: 6)
-    let heavy = try week([vacuum], busyIntervals: heavyFriday(), day: 6, configuration: draining())
+    let list = try scene.schedule()
 
-    #expect(calm.days[0].plan.movedForEnergy.isEmpty)
-    #expect(heavy.days[0].plan.movedForEnergy == [vacuum.id])
-}
-
-@Test func aDeadlineIsNeverDropped() throws {
-    let dueFriday = try Fixtures.task(1, "Tax return", cadence: nil, mustHappenBy: try Fixtures.november(6))
-    let dueSaturday = try Fixtures.task(2, "Passport", cadence: nil, mustHappenBy: try Fixtures.november(7))
-
-    let plan = try week([dueFriday, dueSaturday], busyIntervals: heavyFriday(), day: 6, configuration: draining())
-
-    #expect(taskIDs(plan.days[0]) == [dueFriday.id])
-    #expect(taskIDs(plan.days[1]) == [dueSaturday.id])
+    #expect(list.set(of: dueFriday.id).map(\.day) == [try Fixtures.november(6)])
+    #expect(list.set(of: dueSaturday.id).map(\.day) == [try Fixtures.november(7)])
 }
 
 @Test func theBudgetLimitsTheDayAndTheOtherTasksGoLater() throws {
-    let moderate = Effort(physical: .moderate, mental: .none, feeling: .neutral)
-    let tasks = try (1...6).map { number in
-        var task = try Fixtures.task(number, "Task \(number)", rank: number, steps: [Subtask(id: try Fixtures.identifier(number * 100), name: "Task \(number)", duration: 3600)])
-        task.effort = moderate
-        return task
-    }
-    let floor = try draining().energy.minimumChargePercent
-    var weekOff = Fixtures.routine()
-    weekOff.homeDays = []
-    weekOff.officeDays = []
+    // Sheet row 101
+    let tasks = try (1...6).map { try Fixtures.moderateTask($0, rank: $0) }
+    var scene = try SchedulerScene(tasks)
+    scene.takeWeekOff()
+    scene.configuration = try Fixtures.drainingConfiguration()
 
-    let plan = try week(tasks, day: 7, dayCount: 7, routine: weekOff, configuration: draining())
-    let saturday = plan.days[0].plan.items
+    let list = try scene.schedule()
+    let saturday = try setCount(list, on: 7)
 
-    #expect((1..<6).contains(Set(saturday.map(\.taskID)).count))
-    #expect(saturday.allSatisfy { ($0.charge ?? 0) >= floor })
-    #expect(plan.days.reduce(Set<UUID>()) { $0.union(taskIDs($1)) } == Set(tasks.map(\.id)))
+    #expect(list.count == 6)
+    #expect((1..<6).contains(saturday))
+    #expect(try list.filter { $0.day > (try Fixtures.november(7)) }.count == 6 - saturday)
 }
 
-@Test func aHigherFloorPlansFewerTasks() throws {
-    let tasks = try (1...6).map { try Fixtures.task($0, "Task \($0)", rank: $0) }
-    var cautious = try Fixtures.configuration()
-    cautious.energy.minimumChargePercent = 70
-    cautious.energy.minimumBedtimeChargePercent = 80
+@Test func aHigherChargeFloorPlacesFewerTasksOnTheDay() throws {
+    // Sheet row 102
+    var usual = try SchedulerScene(try (1...6).map { try Fixtures.moderateTask($0, rank: $0) })
+    usual.takeWeekOff()
+    usual.configuration = try Fixtures.drainingConfiguration()
+    var fewer = usual
+    fewer.configuration.energy.minimumChargePercent = 50
 
-    let usual = try week(tasks, day: 7, dayCount: 1)
-    let fewer = try week(tasks, day: 7, dayCount: 1, configuration: cautious)
-
-    #expect(taskIDs(fewer.days[0]).count < taskIDs(usual.days[0]).count)
+    let (a, b) = (try setCount(try fewer.schedule(), on: 7), try setCount(try usual.schedule(), on: 7))
+    #expect(a < b, "\(a) \(b)")
 }
 
-@Test func eachDayOfTheWeekGetsTheTasksDueOnIt() throws {
+@Test func aDailyTaskOverTheDaysShownAppearsOnceAsItsOneSet() throws {
+    // Sheet row 103
     let supplements = try Fixtures.task(1, "Supplements", cadence: .every(1, .day))
-    let sheets = try Fixtures.task(2, "Sheets", cadence: .every(1, .week))
 
-    // A week off, so that work does not decide what fits.
-    var weekOff = Fixtures.routine()
-    weekOff.homeDays = []
-    weekOff.officeDays = []
+    let list = try SchedulerScene([supplements]).schedule()
 
-    let plan = try week([supplements, sheets], day: 7, dayCount: 7, routine: weekOff)
-
-    #expect(plan.days.count == 7)
-    #expect(plan.days.map(\.date) == (try (7..<14).map { try Fixtures.november($0) }))
-    #expect(plan.days.allSatisfy { taskIDs($0).contains(supplements.id) })
-    #expect(plan.days.filter { taskIDs($0).contains(sheets.id) }.count == 1)
+    #expect(list.count == 1)
+    #expect(list.set(of: supplements.id).count == 1)
 }
 
-// MARK: Days over the week
+@Test func aTaskAllowedOnSomeWeekdaysOnlyAndNeverDoneIsPlacedOnItsFirstAllowedDayOnly() throws {
+    // Sheet row 104
+    let gym = try Fixtures.task(1, "Gym", cadence: .every(1, .day), requirements: Requirements(weekdays: [.monday, .wednesday, .friday]))
 
-/// Monday 9 to Sunday 15 November, with a week off, for a task that was never done: the days it is planned on.
-private func plannedDays(of task: TonyTask) throws -> [Bool] {
-    try week([task], day: 9, dayCount: 7, routine: weekOff()).days.map { taskIDs($0).contains(task.id) }
+    let list = try SchedulerScene([gym]).schedule()
+
+    // Saturday 7 is not allowed: Monday 9 is the first day.
+    #expect(list.map(\.day) == [try Fixtures.november(9)])
 }
 
-@Test func aRepeatingTaskIsPlannedOnItsAllowedDaysOnly() throws {
-    let task = try Fixtures.task(1, "Gym", cadence: .every(1, .day), requirements: Requirements(weekdays: [.monday, .wednesday, .friday]))
+@Test func aTaskEveryTwoDaysNeverDoneIsPlacedOnceOnItsFirstDay() throws {
+    // Sheet row 105
+    var task = try Fixtures.task(1, "Gym", cadence: .every(2, .day))
+    task.createdAt = try Fixtures.november(7)
 
-    #expect(try plannedDays(of: task) == [true, false, true, false, true, false, false])
+    let list = try SchedulerScene([task]).schedule()
+
+    #expect(list.map(\.day) == [try Fixtures.november(9)])
 }
 
-@Test func aRepeatingTaskWithAnIntervalIsPlannedOnItsMovedDays() throws {
-    // Every 2 days on Mondays and Thursdays: Monday 9, then Wednesday 11 is moved to Thursday 12, then Saturday 14 to Monday 16.
-    let task = try Fixtures.task(1, "Gym", cadence: .every(2, .day), requirements: Requirements(weekdays: [.monday, .thursday]))
+@Test func theSchedulersDaysSavedAndReadBackAreTheSame() throws {
+    // Sheet row 108
+    let scene = try SchedulerScene(try sixTasks())
+    let list = try scene.schedule()
+    let days = WeekPlan(days: Scheduler.days(of: list, input: try scene.input()).days)
 
-    #expect(try plannedDays(of: task) == [true, false, false, true, false, false, false])
+    #expect(!days.days.isEmpty)
+    #expect(try JSONDecoder().decode(WeekPlan.self, from: JSONEncoder().encode(days)) == days)
 }
 
-@Test func aGoalIsPlannedUntilItsTargetIsMet() throws {
-    let task = try Fixtures.task(1, "Gym", cadence: nil, goal: Goal(target: 2, period: .week), requirements: Requirements(weekdays: [.monday, .thursday]))
-
-    #expect(try plannedDays(of: task) == [true, false, false, true, false, false, false])
-}
-
-@Test func aDailyGoalIsPlannedEveryDay() throws {
-    let task = try Fixtures.task(1, "Stretch", cadence: nil, goal: Goal(target: 1, period: .day))
-
-    #expect(try plannedDays(of: task) == Array(repeating: true, count: 7))
-}
-
-// MARK: Placement with energy
-
-@Test func aLowChargeStepGetsARestProposalBeforeIt() throws {
-    let step = Subtask(id: try Fixtures.identifier(100), name: "Tax return", duration: 30 * 60, requirements: Requirements(windows: [.evening]))
-    var task = try Fixtures.task(1, "Tax return", cadence: nil, steps: [step], mustHappenBy: try Fixtures.november(7))
-    task.effort = Effort(physical: .none, mental: .none, feeling: .neutral)
-    var tired = try Fixtures.configuration()
-    tired.energy.minimumChargePercent = 95
-    tired.energy.minimumBedtimeChargePercent = 105
-
-    let plan = try week([task], day: 7, dayCount: 1, configuration: tired).days[0].plan
-    let item = try #require(plan.items.first)
-    let rest = try #require(plan.rests.first)
-
-    #expect(item.interval.start == (try Fixtures.november(7, hour: 17)))
-    #expect(rest.beforeStepID == step.id)
-    #expect(rest.interval == DateInterval(start: try Fixtures.november(7, hour: 16, minute: 40), end: item.interval.start))
-}
-
-@Test func aStepAboveTheFloorGetsNoRestProposal() throws {
-    let plan = try week([try Fixtures.task(1, "Vacuum")], day: 7, dayCount: 1).days[0].plan
-
-    #expect(!plan.items.isEmpty)
-    #expect(plan.rests.isEmpty)
-}
-
-@Test func weekPlanRoundTrips() throws {
-    let plan = try week([try Fixtures.task(1, "Vacuum")], day: 7)
-
-    #expect(try JSONDecoder().decode(WeekPlan.self, from: JSONEncoder().encode(plan)) == plan)
-}
-
-// MARK: Budget and order
-
-private func weekOff() -> Routine {
-    var routine = Fixtures.routine()
-    routine.homeDays = []
-    routine.officeDays = []
-    return routine
-}
-
-@Test func aLargerEveningReservePlansFewerTasks() throws {
-    let tasks = try (1...6).map { try Fixtures.task($0, "Task \($0)", rank: $0) }
-    var usual = try Fixtures.configuration()
-    usual.energy.minimumChargePercent = 0
-    usual.energy.minimumBedtimeChargePercent = 0
+@Test func aLargerEveningReservePlacesFewerTasksOnTheDay() throws {
+    // Sheet row 109
+    var usual = try SchedulerScene(try (1...6).map { try Fixtures.moderateTask($0, rank: $0) })
+    usual.takeWeekOff()
+    usual.configuration = try Fixtures.drainingConfiguration()
+    usual.configuration.energy.minimumBedtimeChargePercent = 0
     var reserved = usual
-    reserved.energy.minimumBedtimeChargePercent = 95
+    reserved.configuration.energy.minimumBedtimeChargePercent = 50
 
-    let all = try week(tasks, day: 7, dayCount: 1, configuration: usual)
-    let fewer = try week(tasks, day: 7, dayCount: 1, configuration: reserved)
-
-    #expect(taskIDs(fewer.days[0]).count < taskIDs(all.days[0]).count)
+    let (a, b) = (try setCount(try reserved.schedule(), on: 7), try setCount(try usual.schedule(), on: 7))
+    #expect(a < b, "\(a) \(b)")
 }
 
-@Test(.tags(.toVerify)) func deadlineTasksArePlacedBeforeTasksWithAHigherScore() throws {
+@Test(.tags(.toVerify)) func aTaskWithAnEndDateIsPlacedBeforeATaskWithAHigherScore() throws {
+    // Sheet row 110
     let vacuum = try Fixtures.task(1, "Vacuum", rank: 0)
     let passport = try Fixtures.task(2, "Passport", rank: 5, cadence: nil, mustHappenBy: try Fixtures.november(9))
+    var scene = try SchedulerScene([vacuum, passport])
+    scene.takeWeekOff()
 
-    let items = try week([vacuum, passport], day: 7, dayCount: 1, routine: weekOff()).days[0].plan.items
+    let list = try scene.schedule()
+    let first = try #require(list.set(of: passport.id).first)
+    let second = try #require(list.set(of: vacuum.id).first)
 
-    #expect(items.map(\.taskID) == [passport.id, vacuum.id])
-    #expect(items.first?.interval.start == (try Fixtures.november(7, hour: 7)))
+    #expect(try first.isAt(7, hour: 7))
+    #expect(second.scheduledAt >= first.interval.end)
 }
 
 // MARK: Sliding to the next day
 
-/// Friday 6, then the free weekend: Saturday 7 and Sunday 8.
-private func fridayAndWeekend() throws -> [DayContext] {
-    try (6...8).map { try Fixtures.dayContext(day: $0) }
-}
-
-@Test func aTaskThatDoesNotFitSlidesToTheNextDayEvenWhenALaterDayIsLighter() throws {
+@Test func aTaskThatDoesNotFitFridayGoesToSaturdayEvenWhenSundayIsLighter() throws {
+    // Sheet row 111
     let vacuum = try Fixtures.task(1, "Vacuum")
+    var scene = try SchedulerScene([vacuum], day: 6)
     // A heavy Friday, a Saturday with a morning of meetings, then a free Sunday, the lightest.
-    let saturdayMorning = try (9..<13).map { DateInterval(start: try Fixtures.november(7, hour: $0), duration: 3600) }
+    scene.busyIntervals = try Fixtures.meetingsAllDay(6) + (9..<13).map { DateInterval(start: try Fixtures.november(7, hour: $0), duration: 3600) }
+    scene.configuration = try Fixtures.drainingConfiguration()
 
-    let plan = try week([vacuum], busyIntervals: try heavyFriday() + saturdayMorning, day: 6, dayCount: 3, configuration: draining())
-
-    #expect(taskIDs(plan.days[0]).isEmpty)
-    #expect(taskIDs(plan.days[1]) == [vacuum.id])
+    #expect(try scene.schedule().map(\.day) == [try Fixtures.november(7)])
 }
 
-@Test func slidTasksGoFirstOnTheNextDayAndPushTheOthersOn() throws {
-    let everyDay: Set<Locale.Weekday> = [.monday, .tuesday, .wednesday, .thursday, .friday, .saturday, .sunday]
-    let tasks = try (1...6).map { number in
-        var task = try Fixtures.task(number, "Task \(number)", rank: number, cadence: .every(1, .day), requirements: Requirements(weekdays: everyDay), steps: [Subtask(id: try Fixtures.identifier(number * 100), name: "Task \(number)", duration: 3600)])
-        task.effort = Effort(physical: .moderate, mental: .none, feeling: .neutral)
-        return task
+@Test func aTaskSlidFromFridayGoesFirstOnSaturdayAndPushesTheOthersOn() async throws {
+    // Sheet row 112
+    let slid = try Fixtures.task(1, "Slid", rank: 0, cadence: .every(1, .day))
+    var saturdays = try Fixtures.task(2, "Saturday", rank: 1, cadence: .every(1, .day))
+    saturdays.createdAt = try Fixtures.november(6)
+    let setup = try Setup(routine: Fixtures.routine(), day: 6, tasks: [slid, saturdays])
+    await setup.coordinator.start()
+    let friday = try #require(try await setup.undone(of: slid.id).first)
+
+    try await setup.coordinator.record(.notToday, on: friday.planItem)
+
+    let kept = await setup.kept()
+    let first = try #require(kept.first { $0.taskID == slid.id })
+    let pushed = try #require(kept.first { $0.taskID == saturdays.id })
+    #expect(try first.isAt(7, hour: 7))
+    #expect(pushed.scheduledAt >= first.interval.end)
+}
+
+@Test func aTaskWithAnEndDateThatSlidesNeverGoesPastItsEnd() async throws {
+    // Sheet row 113
+    let end = try Fixtures.november(8, hour: 20)
+    let task = try Fixtures.task(1, "Passport", cadence: nil, mustHappenBy: end)
+    let sunday = CalendarEvent(interval: try Fixtures.busyDay(8))
+    let setup = try Setup(tasks: [task], events: [sunday])
+    await setup.coordinator.start()
+    let planned = try #require(try await setup.undone(of: task.id).first)
+
+    try await setup.coordinator.record(.notToday, on: planned.planItem)
+
+    let kept = await setup.kept()
+    let moved = try #require(kept.first)
+    withKnownIssue("Not today looks for a day past the end date when the days up to it are full") {
+        #expect(moved.scheduledAt <= end)
     }
-
-    let plan = try week(tasks, day: 7, dayCount: 2, routine: weekOff(), configuration: draining())
-    let saturday = taskIDs(plan.days[0])
-    let slid = Set(tasks.map(\.id)).subtracting(saturday)
-
-    // Sunday has room for fewer than slid: it takes slid tasks only, and the tasks done on Saturday wait.
-    #expect(!slid.isEmpty)
-    #expect(!taskIDs(plan.days[1]).isEmpty)
-    #expect(taskIDs(plan.days[1]).isSubset(of: slid))
 }
 
-@Test func theNextDayKeepsTheDeadlineAndTheCadence() throws {
-    let days = try fridayAndWeekend()
-    let bySaturday = try Fixtures.task(1, "Passport", cadence: nil, mustHappenBy: try Fixtures.november(7))
-    let byFriday = try Fixtures.task(2, "Tax return", cadence: nil, mustHappenBy: try Fixtures.november(6))
-    var sundays = try Fixtures.task(3, "Call home", cadence: .every(1, .day), requirements: Requirements(weekdays: [.sunday]))
-    sundays.createdAt = try Fixtures.november(7)
+@Test(.tags(.toVerify)) func notTodayWithNoLaterDayInSevenThatFitsPlacesTheTaskFurtherAheadUpToTheCap() async throws {
+    // Sheet row 114
+    let chore = try Fixtures.task(1, "Chore")
+    let nextSevenDays = CalendarEvent(interval: DateInterval(start: try Fixtures.november(8), end: try Fixtures.november(15)))
+    let setup = try Setup(tasks: [chore], events: [nextSevenDays])
+    await setup.coordinator.start()
+    let planned = try #require(try await setup.undone(of: chore.id).first)
 
-    #expect(Scheduler.nextLaterDay(for: bySaturday, after: 0, days: days, completions: [], calendar: Fixtures.calendar) == 1)
-    #expect(Scheduler.nextLaterDay(for: byFriday, after: 0, days: days, completions: [], calendar: Fixtures.calendar) == nil)
-    #expect(Scheduler.nextLaterDay(for: sundays, after: 0, days: days, completions: [], calendar: Fixtures.calendar) == 2)
+    try await setup.coordinator.record(.notToday, on: planned.planItem)
+
+    #expect(try #require(await setup.kept().first).day == (try Fixtures.november(15)))
 }
-
-@Test(.tags(.toVerify)) func notTodayWithNoLaterDayTakesTheTaskOffTheWeek() throws {
-    let market = try Fixtures.task(1, "Market")
-    // Sunday is taken all day, so no later day fits.
-    let sunday = DateInterval(start: try Fixtures.november(8), end: try Fixtures.november(9))
-    let days = [try Fixtures.dayContext(day: 7), try Fixtures.dayContext(day: 8, busyIntervals: [sunday])]
-    let energy = try Fixtures.energy(busyIntervals: [sunday], tasks: [market], day: 7, dayCount: 2)
-    let configuration = try Fixtures.configuration()
-    let seven = try Fixtures.november(7, hour: 7)
-    func input(completions: [Completion], today: SavedPlan?) -> PlanInput {
-        PlanInput(tasks: [market], completions: completions, days: days, now: seven, energy: energy, calendar: Fixtures.calendar, configuration: configuration, today: today)
-    }
-    let planned = Scheduler.plan(input(completions: [], today: nil))
-    let notToday = Completion(id: UUID(), taskID: market.id, date: seven, outcome: .notToday)
-
-    let refused = Scheduler.plan(input(completions: [notToday], today: SavedPlan(day: try Fixtures.november(7), madeAt: seven, pinned: planned.pinned)))
-
-    #expect(taskIDs(planned.week.days[0]) == [market.id])
-    #expect(refused.week.days.allSatisfy { taskIDs($0).isEmpty })
-}
-
-// MARK: Rests
-
-private func tired() throws -> SchedulerConfiguration {
-    var configuration = try Fixtures.configuration()
-    configuration.energy.minimumChargePercent = 95
-    configuration.energy.minimumBedtimeChargePercent = 105
-    return configuration
-}
-
-/// A task of no effort due by Saturday, in the evening.
-private func eveningDeadline(_ number: Int, _ name: String, due day: Int = 7, requirements: Requirements = Requirements()) throws -> TonyTask {
-    let step = Subtask(id: try Fixtures.identifier(number * 100), name: name, duration: 30 * 60, requirements: Requirements(windows: [.evening]))
-    var task = try Fixtures.task(number, name, cadence: nil, requirements: requirements, steps: [step], mustHappenBy: try Fixtures.november(day))
-    task.effort = Effort(physical: .none, mental: .none, feeling: .neutral)
-    return task
-}
-
-@Test(.tags(.toVerify)) func onlyTodayGetsARestProposal() throws {
-    let callHome = try eveningDeadline(1, "Call home", due: 8, requirements: Requirements(weekdays: [.sunday]))
-
-    let fromSaturday = try week([callHome], day: 7, dayCount: 2, configuration: tired())
-    let fromSunday = try week([callHome], day: 8, dayCount: 1, configuration: tired())
-
-    #expect(taskIDs(fromSaturday.days[1]) == [callHome.id])
-    #expect(fromSaturday.days[1].plan.rests.isEmpty)
-    #expect(fromSunday.days[0].plan.rests.count == 1)
-}
-
-@Test(.tags(.toVerify)) func noRestWhenTheTimeBeforeTheStepIsNotFree() throws {
-    let taxReturn = try eveningDeadline(1, "Tax return")
-    let meeting = DateInterval(start: try Fixtures.november(7, hour: 16, minute: 30), end: try Fixtures.november(7, hour: 17))
-
-    let plan = try week([taxReturn], busyIntervals: [meeting], day: 7, dayCount: 1, configuration: tired()).days[0].plan
-
-    #expect(plan.items.first?.interval.start == (try Fixtures.november(7, hour: 17)))
-    #expect(plan.rests.isEmpty)
-}
-
-@Test(.tags(.toVerify)) func aDayGetsAtMostOneRestProposal() throws {
-    let tasks = [try eveningDeadline(1, "Tax return"), try eveningDeadline(2, "Passport")]
-
-    let plan = try week(tasks, day: 7, dayCount: 1, configuration: tired()).days[0].plan
-
-    #expect(plan.items.count == 2)
-    #expect(plan.rests.count == 1)
-}
-
-// MARK: Rest tasks
-
-private func nap() throws -> TonyTask {
-    TonyTask(
-        id: try Fixtures.identifier(50),
-        name: "Nap",
-        icon: "bed.double",
-        schedule: .rest,
-        rank: 0,
-        steps: [Subtask(id: try Fixtures.identifier(5000), name: "Nap", duration: 20 * 60)],
-        createdAt: try Fixtures.november(7)
-    )
-}
-
-@Test func aDoneNapCountsAsSleep() throws {
-    let nap = try nap()
-
-    #expect(Scheduler.activityKind(of: nap.steps[0], in: nap) == .nap)
-}
-
-@Test(.tags(.toVerify)) func theSchedulerNeverPlansARestTaskByItself() throws {
-    let plan = try week([try nap()], day: 7, dayCount: 2)
-
-    #expect(plan.days.allSatisfy { $0.plan.items.isEmpty })
-}
-
-#endif

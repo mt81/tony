@@ -2,218 +2,160 @@ import Foundation
 import Testing
 @testable import TonyCore
 
-// #117: rewritten from the test sheet: placement of a task with Completion and DayPlan.Rest is replaced by the placement of sets.
-#if false
-
 /// The laundry day is Monday 2 November 2026, a home working day: up at 8:30, work 9:00 to 17:00,
 /// three meetings back to back from 10:00 to 11:00 and one at 13:00.
-private struct LaundryDay {
-    let laundry: TonyTask
-    let context: DayContext
-    let routine: Routine
-    let busyIntervals: [DateInterval]
-
-    init() throws {
-        laundry = try Fixtures.laundry()
-
-        var routine = Fixtures.routine()
-        routine.wakeTime = DateComponents(hour: 8, minute: 30)
-        self.routine = routine
-        busyIntervals = [
-            DateInterval(start: try Fixtures.november(2, hour: 10), duration: 20 * 60),
-            DateInterval(start: try Fixtures.november(2, hour: 10, minute: 20), duration: 20 * 60),
-            DateInterval(start: try Fixtures.november(2, hour: 10, minute: 40), duration: 20 * 60),
-            DateInterval(start: try Fixtures.november(2, hour: 13), duration: 30 * 60)
-        ]
-        context = try Fixtures.dayContext(day: 2, routine: routine, busyIntervals: busyIntervals)
-    }
-
-    func plan(at hour: Int, minute: Int = 0, completions: [Completion] = []) throws -> DayPlan {
-        Scheduler.plan(
-            tasks: [laundry],
-            completions: completions,
-            context: context,
-            now: try Fixtures.november(2, hour: hour, minute: minute),
-            energy: try Fixtures.energy(routine: routine, busyIntervals: busyIntervals, tasks: [laundry], completions: completions, day: 2),
-            calendar: Fixtures.calendar,
-            configuration: try Fixtures.configuration()
-        )
-    }
-
-    func item(_ stepName: String, in plan: DayPlan) throws -> DayPlan.Item {
-        let step = try #require(laundry.steps.first { $0.name == stepName })
-        return try #require(plan.items.first { $0.stepID == step.id })
-    }
+private func laundryDay(at hour: Int, laundry: TonyTask? = nil) throws -> SchedulerScene {
+    var scene = try SchedulerScene([try laundry ?? Fixtures.dueLaundry()], day: 2, hour: hour)
+    scene.routine.wakeTime = DateComponents(hour: 8, minute: 30)
+    scene.busyIntervals = [
+        DateInterval(start: try Fixtures.november(2, hour: 10), duration: 20 * 60),
+        DateInterval(start: try Fixtures.november(2, hour: 10, minute: 20), duration: 20 * 60),
+        DateInterval(start: try Fixtures.november(2, hour: 10, minute: 40), duration: 20 * 60),
+        DateInterval(start: try Fixtures.november(2, hour: 13), duration: 30 * 60)
+    ]
+    return scene
 }
 
-private func time(_ hour: Int, _ minute: Int = 0) throws -> Date {
-    try Fixtures.november(2, hour: hour, minute: minute)
+private func starts(_ set: [SchedulerTask]) -> [Date] {
+    set.map(\.scheduledAt)
 }
 
 @Test func laundryDayIsLoadBeforeWorkMoveAtLunchFoldInTheEvening() throws {
-    let day = try LaundryDay()
+    // Sheet row 86
+    let scene = try laundryDay(at: 7)
 
-    let plan = try day.plan(at: 7)
-    let fold = try #require(plan.items.last)
+    let set = try scene.schedule().flattened
 
-    // The waits are not on the day: the next step comes at the first free time after its wait.
-    #expect(plan.items.map(\.stepID) == day.laundry.steps.map(\.id))
-    #expect(plan.items.map(\.interval.start) == [try time(8, 30), try time(12, 30), try time(17)])
-    #expect(plan.items.map(\.reason) == [.earliestFit, .beforeBlock, .needsEvening])
-    #expect(fold.interval.duration == EnergyModel.duration(of: 15 * 60, atCharge: try #require(fold.charge), try Fixtures.configuration().energy).roundedToTheMinute)
-    #expect(plan.items.allSatisfy { $0.charge != nil })
+    // The waits are not on the day: the next subtask comes at the first free time after its wait.
+    #expect(set.map(\.name) == scene.tasks[0].steps.map(\.name))
+    #expect(starts(set) == [try Fixtures.november(2, hour: 8, minute: 30), try Fixtures.november(2, hour: 12, minute: 30), try Fixtures.november(2, hour: 17)])
 }
 
-@Test func replanningAtTwoPutsEachStepAfterItsWait() throws {
-    let day = try LaundryDay()
+@Test func schedulingAgainAtTwoOnLaundryDayKeepsEverySubtaskAtItsTime() throws {
+    // Sheet row 87
+    var scene = try laundryDay(at: 7)
+    scene.list = try scene.schedule()
+    var later = try laundryDay(at: 14)
+    later.list = scene.list
 
-    let plan = try day.plan(at: 14)
-    let load = try day.item("Load", in: plan)
-    let move = try day.item("Move to the dryer", in: plan)
-    let fold = try day.item("Fold", in: plan)
-
-    #expect(load.interval.start == (try time(17)))
-    #expect(move.interval.start == load.interval.end.addingTimeInterval(45 * 60))
-    #expect(fold.interval.start == move.interval.end.addingTimeInterval(90 * 60))
+    #expect(starts(try later.schedule().flattened) == starts(scene.list.flattened))
 }
 
-@Test func doneStepIsNotPlannedAgainAndTheNextOneWaitsForItsWait() throws {
-    let day = try LaundryDay()
-    let load = try day.item("Load", in: try day.plan(at: 7))
-
-    let completions = Scheduler.completions(for: .done, on: load, of: day.laundry, at: try time(8, 40))
-    let plan = try day.plan(at: 8, minute: 40, completions: completions)
-
-    // Without its wait, moving to the dryer would fit at once, before work.
-    #expect(completions.map(\.stepID) == [load.stepID])
-    #expect(plan.items.count == 2)
-    #expect(try day.item("Move to the dryer", in: plan).interval.start == (try time(12, 30)))
+private func laundryWithAnHourToWait() throws -> TonyTask {
+    var laundry = try Fixtures.dueLaundry()
+    laundry.steps[0].minimumGapToNextStep = 60 * 60
+    return laundry
 }
 
-@Test func doneOnTheLastStepCompletesTheTask() throws {
-    let day = try LaundryDay()
-    let fold = try day.item("Fold", in: try day.plan(at: 7))
+@Test func aSubtaskDoneLateMovesTheNextOneToAfterItsWait() async throws {
+    // Sheet row 88
+    let laundry = try laundryWithAnHourToWait()
+    let planned = try #require(laundry.schedulerSet(setID: UUID(), scheduledAt: try Fixtures.november(2)))
+    let times = [try Fixtures.november(2, hour: 8, minute: 30), try Fixtures.november(2, hour: 12, minute: 30), try Fixtures.november(2, hour: 17)]
+    let set = zip(planned.chain, times).map { $0.with(scheduledAt: $1) }
+    let setup = try Setup(routine: Fixtures.routine(), day: 2, hour: 12, tasks: [laundry], list: [try #require(SchedulerTask.linked(set))])
 
-    let completions = Scheduler.completions(for: .done, on: fold, of: day.laundry, at: try time(17, 10))
+    try await setup.coordinator.record(.done, on: set[0].planItem)
 
-    #expect(completions.map(\.stepID) == [fold.stepID, nil])
-    #expect(try day.plan(at: 18, completions: completions).items.isEmpty)
-    #expect(!day.laundry.isDue(completions: completions, on: try Fixtures.november(3), calendar: Fixtures.calendar))
+    let move = try #require(await setup.kept().first { $0.subtaskID == laundry.steps[1].id })
+    #expect(try move.isAt(2, hour: 13))
 }
 
-@Test func laterMovesTheStepToTheNextFittingBlock() throws {
-    let day = try LaundryDay()
-    let load = try day.item("Load", in: try day.plan(at: 7))
+@Test func laterMovesASubtaskToTheNextBlockThatFits() async throws {
+    // Sheet row 90
+    let task = try Fixtures.task(1, "Plants", cadence: .every(1, .day))
+    let setup = try Setup(routine: Fixtures.routine(), day: 2, tasks: [task])
+    await setup.coordinator.start()
+    let planned = try #require(try await setup.undone(of: task.id).first)
 
-    let completions = Scheduler.completions(for: .later, on: load, of: day.laundry, at: try time(8, 35))
-    let plan = try day.plan(at: 8, minute: 35, completions: completions)
+    try await setup.coordinator.record(.later, on: planned.planItem)
 
-    #expect(plan.items.map(\.interval.start).prefix(2) == [try time(12, 30), try time(17)])
+    // Work is not free time: the next block is the lunch break.
+    let moved = try #require(await setup.kept().first)
+    #expect(try planned.isAt(2, hour: 8))
+    #expect(try moved.isAt(2, hour: 12, minute: 30))
 }
 
-@Test func notTodayRemovesTheTaskFromThePlan() throws {
-    let day = try LaundryDay()
-    let load = try day.item("Load", in: try day.plan(at: 7))
+@Test func notTodayMovesTheUndoneSubtasksTogetherToTheNextDayThatFits() async throws {
+    // Sheet row 91
+    let laundry = try Fixtures.dueLaundry()
+    let setup = try Setup(routine: Fixtures.routine(), day: 2, tasks: [laundry])
+    await setup.coordinator.start()
+    let load = try #require(try await setup.undone(of: laundry.id).first)
 
-    let completions = Scheduler.completions(for: .notToday, on: load, of: day.laundry, at: try time(9))
+    try await setup.coordinator.record(.notToday, on: load.planItem)
 
-    #expect(try day.plan(at: 9, completions: completions).items.isEmpty)
+    // Tuesday to Thursday are office days, and laundry needs home.
+    let set = await setup.kept().set(of: laundry.id)
+    #expect(set.map(\.name) == laundry.steps.map(\.name))
+    #expect(try set.allSatisfy { $0.day == (try Fixtures.november(6)) })
+    #expect(set.map(\.scheduledAt) == set.map(\.scheduledAt).sorted())
 }
 
-@Test func taskWhoseStepsCannotFitInOrderIsLeftOut() throws {
-    let day = try LaundryDay()
+@Test func aNewSetThatCannotAllFitTodayInOrderGoesWholeToTheNextDayThatFits() throws {
+    // Sheet row 92
+    let laundry = try Fixtures.dueLaundry()
+    // At 22:30 the move to the dryer would come after the evening.
+    let scene = try SchedulerScene([laundry], hour: 22, minute: 30)
 
-    #expect(try day.plan(at: 22, minute: 30).items.isEmpty)
+    let set = try scene.schedule().set(of: laundry.id)
+
+    #expect(set.count == 3)
+    #expect(try set.allSatisfy { $0.day == (try Fixtures.november(8)) })
 }
 
-@Test func stepsOfTwoTasksDoNotOverlap() throws {
-    func plannedItems() throws -> [DayPlan.Item] {
-        let tasks = try (1...2).map { number in
-            let step = Subtask(id: try Fixtures.identifier(number * 100), name: "Step", duration: 30 * 60)
-            return try Fixtures.task(number, "Task \(number)", rank: number, steps: [step])
-        }
-        return Scheduler.plan(
-            tasks: tasks,
-            completions: [],
-            context: try Fixtures.dayContext(day: 7),
-            now: try Fixtures.november(7, hour: 7),
-            energy: try Fixtures.energy(day: 7),
-            calendar: Fixtures.calendar,
-            configuration: try Fixtures.configuration()
-        )
-        .items
-    }
-
-    let active = try plannedItems()
-    #expect(active.first?.interval.start == (try Fixtures.november(7, hour: 7)))
-    #expect(active.last?.interval.start == active.first?.interval.end)
-}
-
-@Test func doneEarlyKeepsTheRestOfTheDayAndLeavesTheSlotEmpty() throws {
+@Test func subtasksOfTwoTasksDoNotOverlap() throws {
+    // Sheet row 93
     let tasks = try (1...2).map { try Fixtures.task($0, "Task \($0)", rank: $0) }
-    let eight = try Fixtures.november(7, hour: 8)
-    let energy = try Fixtures.energy(tasks: tasks, day: 7)
-    func input(completions: [Completion], today: SavedPlan?) throws -> PlanInput {
-        PlanInput(tasks: tasks, completions: completions, days: [try Fixtures.dayContext(day: 7)], now: eight, energy: energy, calendar: Fixtures.calendar, configuration: try Fixtures.configuration(), today: today)
-    }
-    let planned = Scheduler.plan(try input(completions: [], today: nil))
-    let plan = try #require(planned.week.days.first).plan
-    let first = try #require(plan.items.first)
-    let doneEarly = eight.addingTimeInterval(5 * 60)
-    let done = [
-        Completion(id: UUID(), taskID: first.taskID, stepID: first.stepID, date: doneEarly, outcome: .done),
-        Completion(id: UUID(), taskID: first.taskID, date: doneEarly, outcome: .done)
-    ]
 
-    let after = Scheduler.plan(try input(completions: done, today: SavedPlan(day: try Fixtures.november(7), madeAt: eight, pinned: planned.pinned)))
+    let planned = try SchedulerScene(tasks).schedule().flattened.sorted { $0.scheduledAt < $1.scheduledAt }
 
-    #expect(plan.items.map(\.taskID) == [tasks[0].id, tasks[1].id])
-    #expect(after.week.days[0].plan.items.map(\.interval) == plan.items.dropFirst().map(\.interval))
+    #expect(planned.count == 2)
+    #expect(planned[0].scheduledAt == (try Fixtures.november(7, hour: 7)))
+    #expect(planned[1].scheduledAt >= planned[0].interval.end)
 }
 
-@Test func dayPlanRoundTrips() throws {
-    let plan = try LaundryDay().plan(at: 7)
+@Test func aSubtaskDoneEarlyKeepsTheRestOfTheDayAndLeavesItsSlotEmpty() async throws {
+    // Sheet row 94
+    let setup = try Setup()
+    await setup.coordinator.start()
+    let plants = try #require(try await setup.undone(of: setup.tasks[0].id).first)
+    let vacuum = try #require(try await setup.undone(of: setup.tasks[1].id).first)
+    setup.clock.set(plants.scheduledAt.addingTimeInterval(5 * 60))
 
-    let data = try JSONEncoder().encode(plan)
+    try await setup.coordinator.record(.done, on: plants.planItem)
 
-    #expect(try JSONDecoder().decode(DayPlan.self, from: data) == plan)
+    let kept = await setup.kept()
+    #expect(kept.first { $0.taskID == vacuum.taskID }?.scheduledAt == vacuum.scheduledAt)
+    #expect(kept.allSatisfy { !$0.interval.overlaps(plants.interval) })
+}
+
+@Test func theSchedulerListSavedAndReadBackIsTheSame() throws {
+    // Sheet row 95
+    let list = try laundryDay(at: 7).schedule()
+
+    let data = try JSONEncoder().encode(list)
+
+    #expect(try JSONDecoder().decode([SchedulerTask].self, from: data) == list)
 }
 
 // MARK: Lunch and reasons
 
-/// One task planned alone on Friday 6 November, a home working day with lunch from 12:30 to 13:30.
-private func friday(_ step: Subtask, at hour: Int) throws -> DayPlan.Item? {
-    let task = try Fixtures.task(1, "Task", steps: [step])
-    return Scheduler.plan(
-        tasks: [task],
-        completions: [],
-        context: try Fixtures.dayContext(day: 6),
-        now: try Fixtures.november(6, hour: hour),
-        energy: try Fixtures.energy(day: 6),
-        calendar: Fixtures.calendar,
-        configuration: try Fixtures.configuration()
-    )
-    .items.first
-}
-
-@Test func anActiveStepDuringWorkHoursGoesAtLunch() throws {
+@Test func anActiveSubtaskOnAWorkingDayAtHomeGoesAtLunch() throws {
+    // Sheet row 96
     let call = Subtask(id: try Fixtures.identifier(100), name: "Call", duration: 30 * 60, requirements: Requirements(windows: [.workday]))
+    let task = try Fixtures.task(1, "Call", steps: [call])
 
-    #expect(try friday(call, at: 7)?.interval.start == (try Fixtures.november(6, hour: 12, minute: 30)))
+    // Friday 6 November, lunch from 12:30 to 13:30.
+    let set = try SchedulerScene([task], day: 6).schedule().set(of: task.id)
+
+    #expect(try #require(set.first).isAt(6, hour: 12, minute: 30))
 }
 
-@Test func aStepAwayFromMeetingsAndWithoutAnEveningNeedIsAnEarliestFit() throws {
-    let plan = Scheduler.plan(
-        tasks: [try Fixtures.task(1, "Vacuum")],
-        completions: [],
-        context: try Fixtures.dayContext(day: 7),
-        now: try Fixtures.november(7, hour: 7),
-        energy: try Fixtures.energy(day: 7),
-        calendar: Fixtures.calendar,
-        configuration: try Fixtures.configuration()
-    )
+@Test func aSubtaskAwayFromMeetingsAndWithoutAnEveningNeedIsAnEarliestFit() throws {
+    // Sheet row 97
+    let scene = try SchedulerScene([try Fixtures.task(1, "Vacuum")])
+    let placed = try #require(try scene.schedule().first)
 
-    #expect(plan.items.map(\.reason) == [.earliestFit])
+    #expect(Scheduler.reason(for: placed, in: try scene.input().days[0]) == .earliestFit)
 }
-
-#endif
