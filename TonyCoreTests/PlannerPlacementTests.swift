@@ -126,7 +126,7 @@ private func time(_ hour: Int, _ minute: Int = 0) throws -> Date {
 @Test func stepsOfTwoTasksDoNotOverlap() throws {
     func plannedItems() throws -> [DayPlan.Item] {
         let tasks = try (1...2).map { number in
-            let step = Step(id: try Fixtures.identifier(number * 100), name: "Step", duration: 30 * 60)
+            let step = Subtask(id: try Fixtures.identifier(number * 100), name: "Step", duration: 30 * 60)
             return try Fixtures.task(number, "Task \(number)", rank: number, steps: [step])
         }
         return Planner.plan(
@@ -179,7 +179,7 @@ private func time(_ hour: Int, _ minute: Int = 0) throws -> Date {
 // MARK: Lunch and reasons
 
 /// One task planned alone on Friday 6 November, a home working day with lunch from 12:30 to 13:30.
-private func friday(_ step: Step, at hour: Int) throws -> DayPlan.Item? {
+private func friday(_ step: Subtask, at hour: Int) throws -> DayPlan.Item? {
     let task = try Fixtures.task(1, "Task", steps: [step])
     return Planner.plan(
         tasks: [task],
@@ -194,7 +194,7 @@ private func friday(_ step: Step, at hour: Int) throws -> DayPlan.Item? {
 }
 
 @Test func anActiveStepDuringWorkHoursGoesAtLunch() throws {
-    let call = Step(id: try Fixtures.identifier(100), name: "Call", duration: 30 * 60, requirements: Requirements(windows: [.workday]))
+    let call = Subtask(id: try Fixtures.identifier(100), name: "Call", duration: 30 * 60, requirements: Requirements(windows: [.workday]))
 
     #expect(try friday(call, at: 7)?.interval.start == (try Fixtures.november(6, hour: 12, minute: 30)))
 }

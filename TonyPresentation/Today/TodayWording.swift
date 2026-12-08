@@ -151,7 +151,7 @@ struct TodayWording {
         planned?.tasks.first { $0.id == item.taskID }
     }
 
-    func title(of step: Step, in task: TonyTask) -> String {
+    func title(of step: Subtask, in task: TonyTask) -> String {
         task.hasSeveralSteps ? "\(task.name) · \(step.name)" : task.name
     }
 

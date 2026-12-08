@@ -18,8 +18,8 @@ private func reviewing() throws -> TaskEditor.State {
 }
 
 private let suggested = [
-    Step(id: UUID(), name: "Load", duration: 600, minimumGapToNextStep: 2700),
-    Step(id: UUID(), name: "Fold", duration: 900)
+    Subtask(id: UUID(), name: "Load", duration: 600, minimumGapToNextStep: 2700),
+    Subtask(id: UUID(), name: "Fold", duration: 900)
 ]
 
 // MARK: Composer

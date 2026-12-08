@@ -11,8 +11,8 @@ extension TodayViewModel {
         func time(_ hour: Int, _ minute: Int = 0) -> Date {
             calendar.date(bySettingHour: hour, minute: minute, second: 0, of: today) ?? today
         }
-        func step(_ name: String, minutes: Int, waitMinutes: Int = 0) -> Step {
-            Step(id: UUID(), name: name, duration: TimeInterval(minutes * 60), minimumGapToNextStep: TimeInterval(waitMinutes * 60))
+        func step(_ name: String, minutes: Int, waitMinutes: Int = 0) -> Subtask {
+            Subtask(id: UUID(), name: name, duration: TimeInterval(minutes * 60), minimumGapToNextStep: TimeInterval(waitMinutes * 60))
         }
         let created = calendar.date(byAdding: .day, value: -30, to: today) ?? today
         let plants = TonyTask(id: UUID(), name: "Water the plants", icon: "🪴", schedule: .repeating(.every(5, .day)), rank: 0, steps: [step("Water the plants", minutes: 15)], createdAt: created)

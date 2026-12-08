@@ -344,8 +344,8 @@ func aDoneStepSaysItCanBeUnchecked(language: String, title: String) async throws
 @Test func aStepWaitsForTheStepBeforeItUntilThatOneIsDone() async throws {
     var laundry = try Sample.task(1, "Laundry")
     laundry.steps = [
-        Step(id: try Sample.identifier(100), name: "Load the washer", duration: 10 * 60),
-        Step(id: try Sample.identifier(101), name: "Hang the laundry", duration: 15 * 60)
+        Subtask(id: try Sample.identifier(100), name: "Load the washer", duration: 10 * 60),
+        Subtask(id: try Sample.identifier(101), name: "Hang the laundry", duration: 15 * 60)
     ]
     let day = try Day(hour: 8, tasks: [laundry])
     let viewModel = await day.open()
@@ -853,8 +853,8 @@ func aDoneStepSaysItCanBeUnchecked(language: String, title: String) async throws
 private func laundry() throws -> TonyTask {
     var laundry = try Sample.task(1, "Laundry")
     laundry.steps = [
-        Step(id: try Sample.identifier(100), name: "Load", duration: 10 * 60, minimumGapToNextStep: 45 * 60),
-        Step(id: try Sample.identifier(101), name: "Wash", duration: 10 * 60)
+        Subtask(id: try Sample.identifier(100), name: "Load", duration: 10 * 60, minimumGapToNextStep: 45 * 60),
+        Subtask(id: try Sample.identifier(101), name: "Wash", duration: 10 * 60)
     ]
     return laundry
 }

@@ -106,8 +106,8 @@ private func sixTasks() throws -> [TonyTask] {
 /// During work hours, steps fit only the lunch break.
 @Test func stepsDuringWorkHoursFitOnlyTheLunchBreak() throws {
     let duringWork = Requirements(windows: [.workday])
-    let longerThanLunch = Step(id: try Fixtures.identifier(100), name: "Vacuum", duration: 90 * 60)
-    let duringLunch = Step(id: try Fixtures.identifier(300), name: "Call", duration: 30 * 60)
+    let longerThanLunch = Subtask(id: try Fixtures.identifier(100), name: "Vacuum", duration: 90 * 60)
+    let duringLunch = Subtask(id: try Fixtures.identifier(300), name: "Call", duration: 30 * 60)
     let tasks = [
         try Fixtures.task(1, "Vacuum", rank: 0, requirements: duringWork, steps: [longerThanLunch]),
         try Fixtures.task(3, "Call the bank", rank: 2, requirements: duringWork, steps: [duringLunch])
@@ -117,8 +117,8 @@ private func sixTasks() throws -> [TonyTask] {
 }
 
 @Test func stepsDoNotFitTheNightOrABlockThatIsTooShort() throws {
-    let allDay = Step(id: try Fixtures.identifier(100), name: "Deep clean", duration: 9 * 3600)
-    let short = Step(id: try Fixtures.identifier(200), name: "Tidy", duration: 6 * 3600)
+    let allDay = Subtask(id: try Fixtures.identifier(100), name: "Deep clean", duration: 9 * 3600)
+    let short = Subtask(id: try Fixtures.identifier(200), name: "Tidy", duration: 6 * 3600)
     let tasks = [
         try Fixtures.task(1, "Deep clean", rank: 0, steps: [allDay]),
         try Fixtures.task(2, "Tidy", rank: 1, steps: [short])

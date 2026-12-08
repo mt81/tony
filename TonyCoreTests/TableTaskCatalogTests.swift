@@ -75,7 +75,7 @@ func keywordsMatchAtTheStartOfAWord(name: String, expected: [String]?) {
     let template = StepTemplate(name: "Load", duration: 600, minimumGapToNextStep: 2700)
     let id = try Fixtures.identifier(7)
 
-    #expect(template.step(id: id) == Step(id: id, name: "Load", duration: 600, minimumGapToNextStep: 2700))
+    #expect(template.step(id: id) == Subtask(id: id, name: "Load", duration: 600, minimumGapToNextStep: 2700))
 }
 
 /// The table the app ships, read from the app's sources.

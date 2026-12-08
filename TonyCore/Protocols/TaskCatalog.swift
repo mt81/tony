@@ -22,7 +22,7 @@ public struct StepTemplate: Codable, Sendable, Hashable {
     /// Nil when the step is as hard as its task.
     public var effort: Effort? = nil
 
-    public func step(id: UUID) -> Step {
-        Step(id: id, name: name, duration: duration, minimumGapToNextStep: minimumGapToNextStep, effort: effort)
+    public func step(id: UUID) -> Subtask {
+        Subtask(id: id, name: name, duration: duration, minimumGapToNextStep: minimumGapToNextStep, effort: effort)
     }
 }

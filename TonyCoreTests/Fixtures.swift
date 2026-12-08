@@ -42,9 +42,9 @@ enum Fixtures {
             rank: 0,
             requirements: Requirements(location: .home),
             steps: [
-                Step(id: try identifier(2), name: "Load", duration: 10 * 60, minimumGapToNextStep: 45 * 60),
-                Step(id: try identifier(3), name: "Move to the dryer", duration: 5 * 60, minimumGapToNextStep: 90 * 60),
-                Step(
+                Subtask(id: try identifier(2), name: "Load", duration: 10 * 60, minimumGapToNextStep: 45 * 60),
+                Subtask(id: try identifier(3), name: "Move to the dryer", duration: 5 * 60, minimumGapToNextStep: 90 * 60),
+                Subtask(
                     id: try identifier(4),
                     name: "Fold",
                     duration: 15 * 60,
@@ -82,12 +82,12 @@ enum Fixtures {
         cadence: Cadence? = .every(5, .day),
         goal: Goal? = nil,
         requirements: Requirements = Requirements(),
-        steps: [Step]? = nil,
+        steps: [Subtask]? = nil,
         mustHappenBy: Date? = nil
     ) throws -> TonyTask {
         let schedule: Schedule =
             if let goal { .goal(goal) } else if let cadence { .repeating(cadence) } else { .once(deadline: mustHappenBy) }
-        let singleStep = Step(id: try identifier(number * 100), name: name, duration: 30 * 60)
+        let singleStep = Subtask(id: try identifier(number * 100), name: name, duration: 30 * 60)
         return TonyTask(
             id: try identifier(number),
             name: name,

@@ -14,7 +14,7 @@ private func task(_ name: String) -> TonyTask {
         schedule: .once(deadline: referenceDate.addingTimeInterval(86_400)),
         rank: 99,
         requirements: Requirements(location: .home, windows: [.evening], weekdays: [.monday, .thursday], neededWeather: [.clear, .fair]),
-        steps: [Step(id: UUID(), name: name, duration: 30 * 60)],
+        steps: [Subtask(id: UUID(), name: name, duration: 30 * 60)],
         createdAt: referenceDate
     )
 }

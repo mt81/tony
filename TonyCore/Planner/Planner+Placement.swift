@@ -48,13 +48,13 @@ extension Planner {
     }
 
     /// Where the step can go: the free time of the blocks that meet its requirements, less the steps already placed.
-    private static func slots(for step: Step, of task: TonyTask, in context: DayContext, conditions: DayConditions, occupied: [DateInterval]) -> [DateInterval] {
+    private static func slots(for step: Subtask, of task: TonyTask, in context: DayContext, conditions: DayConditions, occupied: [DateInterval]) -> [DateInterval] {
         context.blocks
             .filter { fits(step, of: task, in: $0, conditions: conditions, minimumDuration: 0) }
             .flatMap { $0.interval.subtracting(occupied) }
     }
 
-    private static func reason(for step: Step, of task: TonyTask, at interval: DateInterval, in context: DayContext) -> DayPlan.Reason {
+    private static func reason(for step: Subtask, of task: TonyTask, at interval: DateInterval, in context: DayContext) -> DayPlan.Reason {
         if task.requirements.merged(with: step.requirements).windows == [.evening] {
             return .needsEvening
         }

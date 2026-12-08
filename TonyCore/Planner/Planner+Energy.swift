@@ -99,7 +99,7 @@ extension Planner {
         }
     }
 
-    static func activityKind(of step: Step, in task: TonyTask) -> EnergyActivity.Kind {
+    static func activityKind(of step: Subtask, in task: TonyTask) -> EnergyActivity.Kind {
         if task.kind == .rest {
             return .nap
         }

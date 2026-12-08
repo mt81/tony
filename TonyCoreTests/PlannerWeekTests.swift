@@ -79,7 +79,7 @@ private func taskIDs(_ day: WeekPlan.Day) -> Set<UUID> {
 @Test func theBudgetLimitsTheDayAndTheOtherTasksGoLater() throws {
     let moderate = Effort(physical: .moderate, mental: .none, feeling: .neutral)
     let tasks = try (1...6).map { number in
-        var task = try Fixtures.task(number, "Task \(number)", rank: number, steps: [Step(id: try Fixtures.identifier(number * 100), name: "Task \(number)", duration: 3600)])
+        var task = try Fixtures.task(number, "Task \(number)", rank: number, steps: [Subtask(id: try Fixtures.identifier(number * 100), name: "Task \(number)", duration: 3600)])
         task.effort = moderate
         return task
     }
@@ -160,7 +160,7 @@ private func plannedDays(of task: TonyTask) throws -> [Bool] {
 // MARK: Placement with energy
 
 @Test func aLowChargeStepGetsARestProposalBeforeIt() throws {
-    let step = Step(id: try Fixtures.identifier(100), name: "Tax return", duration: 30 * 60, requirements: Requirements(windows: [.evening]))
+    let step = Subtask(id: try Fixtures.identifier(100), name: "Tax return", duration: 30 * 60, requirements: Requirements(windows: [.evening]))
     var task = try Fixtures.task(1, "Tax return", cadence: nil, steps: [step], mustHappenBy: try Fixtures.november(7))
     task.effort = Effort(physical: .none, mental: .none, feeling: .neutral)
     var tired = try Fixtures.configuration()
@@ -243,7 +243,7 @@ private func fridayAndWeekend() throws -> [DayContext] {
 @Test func slidTasksGoFirstOnTheNextDayAndPushTheOthersOn() throws {
     let everyDay: Set<Locale.Weekday> = [.monday, .tuesday, .wednesday, .thursday, .friday, .saturday, .sunday]
     let tasks = try (1...6).map { number in
-        var task = try Fixtures.task(number, "Task \(number)", rank: number, cadence: .every(1, .day), requirements: Requirements(weekdays: everyDay), steps: [Step(id: try Fixtures.identifier(number * 100), name: "Task \(number)", duration: 3600)])
+        var task = try Fixtures.task(number, "Task \(number)", rank: number, cadence: .every(1, .day), requirements: Requirements(weekdays: everyDay), steps: [Subtask(id: try Fixtures.identifier(number * 100), name: "Task \(number)", duration: 3600)])
         task.effort = Effort(physical: .moderate, mental: .none, feeling: .neutral)
         return task
     }
@@ -301,7 +301,7 @@ private func tired() throws -> PlannerConfiguration {
 
 /// A task of no effort due by Saturday, in the evening.
 private func eveningDeadline(_ number: Int, _ name: String, due day: Int = 7, requirements: Requirements = Requirements()) throws -> TonyTask {
-    let step = Step(id: try Fixtures.identifier(number * 100), name: name, duration: 30 * 60, requirements: Requirements(windows: [.evening]))
+    let step = Subtask(id: try Fixtures.identifier(number * 100), name: name, duration: 30 * 60, requirements: Requirements(windows: [.evening]))
     var task = try Fixtures.task(number, name, cadence: nil, requirements: requirements, steps: [step], mustHappenBy: try Fixtures.november(day))
     task.effort = Effort(physical: .none, mental: .none, feeling: .neutral)
     return task
@@ -346,7 +346,7 @@ private func nap() throws -> TonyTask {
         icon: "bed.double",
         schedule: .rest,
         rank: 0,
-        steps: [Step(id: try Fixtures.identifier(5000), name: "Nap", duration: 20 * 60)],
+        steps: [Subtask(id: try Fixtures.identifier(5000), name: "Nap", duration: 20 * 60)],
         createdAt: try Fixtures.november(7)
     )
 }

@@ -136,7 +136,7 @@ struct TodayTimeline {
         }
     }
 
-    private func taskItem(_ item: DayPlan.Item, of task: TonyTask, step: Step, hasPassed: Bool, isFirst: Bool) -> AgendaItemDataModel.TaskItem {
+    private func taskItem(_ item: DayPlan.Item, of task: TonyTask, step: Subtask, hasPassed: Bool, isFirst: Bool) -> AgendaItemDataModel.TaskItem {
         let title = wording.title(of: step, in: task)
         var time = item.interval.start.formatted(context.timeStyle)
         if store.flags.showsCharge, let charge = item.charge {

@@ -20,8 +20,8 @@ private func plannedDay(tasks: [TonyTask]) async throws -> (coordinator: PlanCoo
 private func twoStepTask() throws -> TonyTask {
     var task = try Sample.task(2, "Closet")
     task.steps = [
-        Step(id: try Sample.identifier(201), name: "Sort", duration: 30 * 60),
-        Step(id: try Sample.identifier(202), name: "Fold", duration: 30 * 60)
+        Subtask(id: try Sample.identifier(201), name: "Sort", duration: 30 * 60),
+        Subtask(id: try Sample.identifier(202), name: "Fold", duration: 30 * 60)
     ]
     return task
 }

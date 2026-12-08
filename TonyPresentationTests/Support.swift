@@ -42,7 +42,7 @@ enum Sample {
             schedule: schedule,
             rank: number,
             requirements: requirements,
-            steps: [Step(id: try identifier(number * 100), name: name, duration: 30 * 60)],
+            steps: [Subtask(id: try identifier(number * 100), name: name, duration: 30 * 60)],
             createdAt: try november(1)
         )
     }

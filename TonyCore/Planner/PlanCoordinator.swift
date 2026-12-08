@@ -171,7 +171,7 @@ public actor PlanCoordinator {
             icon: "bed.double",
             schedule: .rest,
             rank: 0,
-            steps: [Step(id: UUID(), name: name, duration: rest.interval.duration)],
+            steps: [Subtask(id: UUID(), name: name, duration: rest.interval.duration)],
             createdAt: now()
         )
         try await repository.save(nap)
