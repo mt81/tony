@@ -88,7 +88,7 @@ struct RootView: View {
             default: break
             }
         }
-        // Midnight: a new day gets its plan, or yesterday's list.
+        // Midnight: a new day gets its plan.
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             guard let stores else { return }
             Task { await stores.today.load() }

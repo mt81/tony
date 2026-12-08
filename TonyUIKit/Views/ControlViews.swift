@@ -86,28 +86,33 @@ public struct PickerView: View {
     }
 }
 
-public struct DatePickerView: View {
-    public enum Layout {
-        /// A row with the date, which opens its calendar when tapped.
-        case row
-        /// The month, always open.
-        case calendar
-    }
+/// The choices side by side, one picked.
+public struct SegmentedPickerView: View {
+    private let model: PickerDataModel
 
-    private let model: DatePickerDataModel
-    private let layout: Layout
-
-    public init(_ model: DatePickerDataModel, layout: Layout = .row) {
+    public init(_ model: PickerDataModel) {
         self.model = model
-        self.layout = layout
     }
 
     public var body: some View {
-        let picker = DatePicker(model.title, selection: Binding(get: { model.date }, set: { model.onChange.execute($0) }), displayedComponents: .date)
-        switch layout {
-        case .row: picker
-        case .calendar: picker.datePickerStyle(.graphical)
-        }
+        PickerView(model)
+            .pickerStyle(.segmented)
+    }
+}
+
+public struct DatePickerView: View {
+    private let model: DatePickerDataModel
+
+    public init(_ model: DatePickerDataModel) {
+        self.model = model
+    }
+
+    public var body: some View {
+        DatePicker(
+            model.title,
+            selection: Binding(get: { model.date }, set: { model.onChange.execute($0) }),
+            displayedComponents: model.includesTime ? [.date, .hourAndMinute] : .date
+        )
     }
 }
 
@@ -191,13 +196,22 @@ extension View {
             TextFieldView(TextFieldDataModel(title: "Name", text: "Water the plants", onChange: Action(id: "preview") { _ in }))
             PickerView(
                 PickerDataModel(
-                    title: "Kind",
-                    options: [.init(id: "recurring", title: "Recurring task"), .init(id: "goal", title: "Goal")],
+                    title: "Occurrence",
+                    options: [.init(id: "once", title: "Once"), .init(id: "recurring", title: "Recurring")],
                     selectedID: "recurring",
                     onSelect: Action(id: "preview") { _ in }
                 )
             )
+            SegmentedPickerView(
+                PickerDataModel(
+                    title: "Deadline",
+                    options: [.init(id: "none", title: "None"), .init(id: "exactlyAt", title: "Exactly at"), .init(id: "anytimeBefore", title: "Anytime before")],
+                    selectedID: "none",
+                    onSelect: Action(id: "preview") { _ in }
+                )
+            )
             DatePickerView(DatePickerDataModel(title: "Date", date: .now, onChange: Action(id: "preview") { _ in }))
+            DatePickerView(DatePickerDataModel(title: "Date and time", date: .now, includesTime: true, onChange: Action(id: "preview") { _ in }))
             TimePickerView(TimePickerDataModel(title: "Starts", time: .now, onChange: Action(id: "preview") { _ in }))
         }
         Section {

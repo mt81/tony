@@ -23,16 +23,6 @@ public struct FoundationModelsLanguageService: LanguageService {
         var intervalCount: Int
         @Guide(description: "The unit of the interval", .anyOf(["day", "week", "month", "year"]))
         var intervalUnit: String
-        @Guide(description: "What the interval counts from", .anyOf(["lastTimeDone", "fixedSchedule"]))
-        var countedFrom: String
-        @Guide(description: "The month of the first time on a fixed schedule, 0 when it does not say", .range(0...12))
-        var scheduleMonth: Int
-        @Guide(description: "The day of the month of the first time on a fixed schedule, 0 when it does not say", .range(0...31))
-        var scheduleDay: Int
-        @Guide(description: "How many times it must be done in each day or week when the sentence gives a number of times, otherwise 0", .range(0...7))
-        var goalTimes: Int
-        @Guide(description: "Whether the number of times counts per day or per week", .anyOf(["day", "week"]))
-        var goalFrequency: String
         @Guide(description: "The weekdays it can be done on, empty for any day", .element(.anyOf(["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"])))
         var weekdays: [String]
         @Guide(description: "Where it can be done", .anyOf(["anywhere", "home", "office"]))
@@ -100,7 +90,6 @@ public struct FoundationModelsLanguageService: LanguageService {
             case "interval": .every(output.intervalCount, unit)
             default: nil
             }
-        let goal = output.goalTimes > 0 ? Goal(target: output.goalTimes, period: Goal.Period(rawValue: output.goalFrequency) ?? .week) : nil
         let requirements = Requirements(
             location: Location(rawValue: output.place),
             windows: Set(output.timesOfDay.compactMap(Window.init(rawValue:))),
@@ -111,8 +100,6 @@ public struct FoundationModelsLanguageService: LanguageService {
             name: output.name,
             icon: output.icon,
             cadence: cadence,
-            goal: goal,
-            scheduleStart: output.countedFrom == "fixedSchedule" ? Self.day(month: output.scheduleMonth, day: output.scheduleDay) ?? DateComponents() : nil,
             requirements: requirements,
             subtasks: output.subtasks.map {
                 StepTemplate(name: $0.name, duration: TimeInterval($0.minutes * 60), minimumGapToNextStep: TimeInterval($0.waitMinutesAfter * 60))

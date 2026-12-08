@@ -27,12 +27,6 @@ final class TasksTabUITests: XCTestCase {
     }
 
     @MainActor
-    func testAGoalIsCreatedFromTheForm() {
-        continueAfterFailure = false
-        TasksScreen().runCreateGoal()
-    }
-
-    @MainActor
     func testTheTaskFormChangesItsValuesInPlace() {
         continueAfterFailure = false
         TasksScreen().runInlineControls()
@@ -131,58 +125,25 @@ struct TasksScreen {
         XCTAssertFalse(row("UITest plants").exists)
     }
 
-    func runCreateGoal() {
-        app.launch()
-        openTasks()
-        tapAdd()
-        compose("UITest gym")
-
-        XCTAssertTrue(app.buttons["repeats"].exists)
-        let type = app.buttons["type"]
-        type.tap()
-        app.buttons["Goal"].tap()
-        expectLabel(of: type, toContain: "Goal")
-        XCTAssertFalse(app.buttons["repeats"].exists)
-        XCTAssertFalse(app.switches["deadline"].exists)
-        XCTAssertTrue(app.buttons["goalFrequency"].exists)
-
-        app.buttons["saveTask"].tap()
-        let goal = app.buttons.matching(NSPredicate(format: "identifier == 'task-UITest gym' AND label CONTAINS '0 /'")).firstMatch
-        XCTAssertTrue(goal.waitForExistence(timeout: 5))
-
-        delete("UITest gym")
-    }
-
     func runInlineControls() {
         app.launch()
         openTasks()
         tapAdd()
         compose("UITest plants every 5 days")
 
-        let repeats = app.buttons["repeats"]
-        repeats.tap()
+        let occurrence = app.buttons["occurrence"]
+        occurrence.tap()
         app.buttons["Every week"].tap()
-        expectLabel(of: repeats, toContain: "Every week")
+        expectLabel(of: occurrence, toContain: "Every week")
 
-        // Only a task that repeats never has a deadline, and only a task that repeats at an interval has Counted from.
-        XCTAssertFalse(app.switches["deadline"].exists)
-        let more = app.descendants(matching: .any)["more"].firstMatch
-        scrollTo(more)
-        more.tap()
-        let countedFrom = app.buttons["countedFrom"]
-        scrollTo(countedFrom)
-        XCTAssertTrue(countedFrom.isHittable)
-
-        for _ in 0..<10 where !(repeats.exists && repeats.isHittable) {
-            app.swipeDown()
-        }
-        repeats.tap()
-        app.buttons["Never"].tap()
-        expectLabel(of: repeats, toContain: "Never")
+        // Only a task done once has a deadline.
+        XCTAssertFalse(app.segmentedControls["deadline"].exists)
+        occurrence.tap()
+        app.buttons["Once"].tap()
+        expectLabel(of: occurrence, toContain: "Once")
 
         XCTAssertFalse(app.datePickers.firstMatch.exists)
-        // The row is a switch that holds the switch itself, at its trailing end.
-        app.switches["deadline"].switches.firstMatch.tap()
+        app.segmentedControls["deadline"].buttons["Exactly at"].tap()
         XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout: 5))
 
         XCTAssertTrue(app.navigationBars["New task"].exists)
@@ -193,12 +154,6 @@ struct TasksScreen {
     private func expectLabel(of element: XCUIElement, toContain text: String) {
         let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", text), object: element)
         XCTAssertEqual(XCTWaiter().wait(for: [expectation], timeout: 5), .completed)
-    }
-
-    private func scrollTo(_ element: XCUIElement) {
-        for _ in 0..<10 where !(element.exists && element.isHittable) {
-            app.swipeUp()
-        }
     }
 
     /// Types the task in the composer and sends it, then waits for the form.
@@ -282,7 +237,7 @@ struct TasksScreen {
 
     private func deleteLeftovers() {
         let leftovers = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'task-UITest'"))
-        while !leftovers.isEmpty {
+        while leftovers.firstMatch.exists {
             let name = String(leftovers.firstMatch.identifier.dropFirst("task-".count))
             delete(name)
         }

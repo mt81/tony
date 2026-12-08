@@ -29,16 +29,31 @@ extension TodayViewModel {
             id: UUID(),
             name: "Gym",
             icon: "🏋️",
-            schedule: .goal(Goal(target: 3, period: .week)),
+            schedule: .repeating(.every(1, .week)),
             rank: 2,
             requirements: Requirements(windows: [.evening]),
             steps: [step("Gym", minutes: 60)],
             createdAt: created
         )
         let lastWatered = calendar.date(byAdding: .day, value: -8, to: today) ?? today
+        let wateredPlants = SchedulerTask(
+            id: UUID(),
+            taskID: plants.id,
+            subtaskID: plants.steps[0].id,
+            setID: UUID(),
+            name: plants.name,
+            icon: plants.icon,
+            duration: plants.steps[0].duration,
+            minimumGapToNextStep: 0,
+            requirements: plants.requirements,
+            effort: plants.effort,
+            timing: .flexible(notBefore: nil, by: nil),
+            scheduledAt: lastWatered,
+            completedAt: lastWatered
+        )
         let repository = PreviewRepository(
             tasks: hasTasks ? [plants, laundry, gym] : [],
-            completions: hasTasks ? [Completion(id: UUID(), taskID: plants.id, date: lastWatered, outcome: .done)] : [],
+            log: hasTasks ? [wateredPlants] : [],
             preferences: [Preference(key: Preference.userNameKey, value: "Matteo", sourceSentence: "", date: .now)]
         )
         let meetings = [(0, "Daily scrum"), (20, "Weekly sync"), (40, "Design review")].map { minute, title in

@@ -3,11 +3,11 @@ import MemberwiseInit
 import TonyCore
 import TonyUIModels
 
-/// The Tasks tab: the three lists, reordering, deleting, and the task form.
+/// The Tasks tab: the two lists, reordering, deleting, and the task form.
 public enum TasksFeature: Feature {
     public struct State: Sendable, Equatable {
         public var tasks: [TonyTask] = []
-        var completions: [Completion] = []
+        var history = TaskHistory(log: [], scheduled: [])
         public var editor: TaskEditor.State?
         var hasFailed = false
 
@@ -16,12 +16,12 @@ public enum TasksFeature: Feature {
 
     public enum Action: Sendable, Equatable {
         case appeared
-        case loaded(tasks: [TonyTask], completions: [Completion])
+        case loaded(tasks: [TonyTask], history: TaskHistory)
         case failed
         case alertDismissed
         case addTapped(id: UUID, stepID: UUID, now: Date)
         case rowTapped(id: UUID, now: Date)
-        case moved(kind: TonyTask.Kind, from: IndexSet, to: Int)
+        case moved(group: Group, from: IndexSet, to: Int)
         case deleteTapped(id: UUID)
         case doneTapped(id: UUID)
         case editor(TaskEditor.Action)
@@ -54,7 +54,15 @@ public enum TasksFeature: Feature {
         public var coordinator: SchedulerCoordinator? = nil
     }
 
-    static let kinds: [TonyTask.Kind] = [.recurring, .goal, .oneTime]
+    /// The lists the tasks are shown in.
+    public enum Group: String, Sendable, Hashable, CaseIterable {
+        case recurring
+        case oneTime
+
+        init(_ task: TonyTask) {
+            self = task.cadence == nil ? .oneTime : .recurring
+        }
+    }
 
     // MARK: Reducer
 
@@ -62,9 +70,9 @@ public enum TasksFeature: Feature {
         switch action {
         case .appeared:
             return [.load]
-        case .loaded(let tasks, let completions):
+        case .loaded(let tasks, let history):
             state.tasks = tasks
-            state.completions = completions
+            state.history = history
         case .failed:
             state.hasFailed = true
         case .alertDismissed:
@@ -75,8 +83,8 @@ public enum TasksFeature: Feature {
             if let task = state.tasks.first(where: { $0.id == id }) {
                 state.editor = TaskEditor.State(task: task, isNew: false, today: now)
             }
-        case .moved(let kind, let source, let destination):
-            let positions = state.tasks.indices.filter { state.tasks[$0].kind == kind }
+        case .moved(let group, let source, let destination):
+            let positions = state.tasks.indices.filter { Group(state.tasks[$0]) == group }
             var reordered = positions.map { state.tasks[$0] }
             reordered.move(fromOffsets: source, toOffset: destination)
             for (position, task) in zip(positions, reordered) {
@@ -172,7 +180,8 @@ public enum TasksFeature: Feature {
 
     private static func load(from repository: any Repository) async -> Action {
         do {
-            return .loaded(tasks: try await repository.tasks(), completions: try await repository.completions())
+            let history = TaskHistory(log: try await repository.taskLog(), scheduled: try await repository.schedulerTasks())
+            return .loaded(tasks: try await repository.tasks(), history: history)
         } catch {
             return .failed
         }

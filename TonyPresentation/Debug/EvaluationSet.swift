@@ -252,37 +252,37 @@ extension EvaluationCase {
     private static let englishSentences: [(String, String, TaskDraft, EffortReading)] = [
         ("Water the plants every 5 days", "plants", TaskDraft(name: "", cadence: .every(5, .day)), EffortReading()),
         ("Take out the trash every Tuesday", "trash", TaskDraft(name: "", cadence: .every(1, .day), requirements: Requirements(weekdays: [.tuesday])), EffortReading()),
-        ("Go to the gym 3 times a week", "gym", TaskDraft(name: "", cadence: nil, goal: Goal(target: 3, period: .week)), EffortReading()),
+        ("Go to the gym 3 times a week", "gym", TaskDraft(name: "", cadence: .every(1, .week)), EffortReading()),
         ("Renew my passport", "passport", TaskDraft(name: "", cadence: nil), EffortReading()),
         ("Change the bed sheets every two weeks on Sunday", "sheets", TaskDraft(name: "", cadence: .every(2, .week), requirements: Requirements(weekdays: [.sunday])), EffortReading()),
         ("Meal prep on Sundays and Wednesdays", "meal", TaskDraft(name: "", cadence: .every(1, .day), requirements: Requirements(weekdays: [.sunday, .wednesday])), EffortReading()),
         ("Take my supplements every morning", "supplements", TaskDraft(name: "", cadence: .every(1, .day)), EffortReading()),
-        ("Run twice a week on Tuesdays and Thursdays", "run", TaskDraft(name: "", cadence: nil, goal: Goal(target: 2, period: .week), requirements: Requirements(weekdays: [.tuesday, .thursday])), EffortReading()),
+        ("Run twice a week on Tuesdays and Thursdays", "run", TaskDraft(name: "", cadence: .every(1, .week), requirements: Requirements(weekdays: [.tuesday, .thursday])), EffortReading()),
         ("Call the dentist", "dentist", TaskDraft(name: "", cadence: nil), EffortReading()),
         ("Clean the bathroom once every ten days", "bathroom", TaskDraft(name: "", cadence: .every(10, .day)), EffortReading()),
         ("Water the garden every other day", "garden", TaskDraft(name: "", cadence: .every(2, .day)), EffortReading()),
         ("Yoga on Mondays, Wednesdays and Fridays", "yoga", TaskDraft(name: "", cadence: .every(1, .day), requirements: Requirements(weekdays: [.monday, .wednesday, .friday])), EffortReading()),
         ("Clean out the garage, it's exhausting", "garage", TaskDraft(name: "", cadence: nil), EffortReading(physical: .hard)),
         ("Do my tax return by April 30, it stresses me out", "tax", TaskDraft(name: "", cadence: nil), EffortReading(feeling: .stressful)),
-        ("Play the piano 3 times a week, I love it", "piano", TaskDraft(name: "", cadence: nil, goal: Goal(target: 3, period: .week)), EffortReading(feeling: .enjoyable))
+        ("Play the piano 3 times a week, I love it", "piano", TaskDraft(name: "", cadence: .every(1, .week)), EffortReading(feeling: .enjoyable))
     ]
 
     private static let frenchSentences: [(String, String, TaskDraft, EffortReading)] = [
         ("Arroser les plantes tous les 5 jours", "plantes", TaskDraft(name: "", cadence: .every(5, .day)), EffortReading()),
         ("Sortir les poubelles chaque mardi", "poubelles", TaskDraft(name: "", cadence: .every(1, .day), requirements: Requirements(weekdays: [.tuesday])), EffortReading()),
-        ("Aller à la salle de sport 3 fois par semaine", "sport", TaskDraft(name: "", cadence: nil, goal: Goal(target: 3, period: .week)), EffortReading()),
+        ("Aller à la salle de sport 3 fois par semaine", "sport", TaskDraft(name: "", cadence: .every(1, .week)), EffortReading()),
         ("Renouveler mon passeport", "passeport", TaskDraft(name: "", cadence: nil), EffortReading()),
         ("Changer les draps toutes les deux semaines le dimanche", "draps", TaskDraft(name: "", cadence: .every(2, .week), requirements: Requirements(weekdays: [.sunday])), EffortReading()),
         ("Préparer les repas le dimanche et le mercredi", "repas", TaskDraft(name: "", cadence: .every(1, .day), requirements: Requirements(weekdays: [.sunday, .wednesday])), EffortReading()),
         ("Prendre mes compléments chaque matin", "compléments", TaskDraft(name: "", cadence: .every(1, .day)), EffortReading()),
-        ("Courir deux fois par semaine le mardi et le jeudi", "courir", TaskDraft(name: "", cadence: nil, goal: Goal(target: 2, period: .week), requirements: Requirements(weekdays: [.tuesday, .thursday])), EffortReading()),
+        ("Courir deux fois par semaine le mardi et le jeudi", "courir", TaskDraft(name: "", cadence: .every(1, .week), requirements: Requirements(weekdays: [.tuesday, .thursday])), EffortReading()),
         ("Appeler le dentiste", "dentiste", TaskDraft(name: "", cadence: nil), EffortReading()),
         ("Nettoyer la salle de bain une fois tous les dix jours", "salle de bain", TaskDraft(name: "", cadence: .every(10, .day)), EffortReading()),
         ("Arroser le jardin un jour sur deux", "jardin", TaskDraft(name: "", cadence: .every(2, .day)), EffortReading()),
         ("Yoga le lundi, le mercredi et le vendredi", "yoga", TaskDraft(name: "", cadence: .every(1, .day), requirements: Requirements(weekdays: [.monday, .wednesday, .friday])), EffortReading()),
         ("Vider le garage, c'est épuisant", "garage", TaskDraft(name: "", cadence: nil), EffortReading(physical: .hard)),
         ("Faire ma déclaration d'impôts avant le 30 avril, ça me stresse", "impôts", TaskDraft(name: "", cadence: nil), EffortReading(feeling: .stressful)),
-        ("Jouer du piano 3 fois par semaine, j'adore ça", "piano", TaskDraft(name: "", cadence: nil, goal: Goal(target: 3, period: .week)), EffortReading(feeling: .enjoyable))
+        ("Jouer du piano 3 fois par semaine, j'adore ça", "piano", TaskDraft(name: "", cadence: .every(1, .week)), EffortReading(feeling: .enjoyable))
     ]
 
     private static let englishRoutines: [(String, RoutineExpectation)] = [

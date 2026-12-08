@@ -51,7 +51,6 @@ struct TodayAddExisting {
 
     private var matchingTasks: [TonyTask] {
         (planned?.tasks ?? [])
-            .filter(\.isListed)
             .filter { search.isEmpty || $0.name.range(of: search, options: [.caseInsensitive, .diacriticInsensitive], locale: locale) != nil }
             .sorted { $0.rank < $1.rank }
     }
@@ -78,7 +77,7 @@ struct TodayAddExisting {
             id: task.id,
             icon: task.icon,
             title: task.name,
-            subtitle: TaskSummary(task: task, completions: planned?.completions ?? [], context: context).subtitle,
+            subtitle: TaskSummary(task: task, history: planned.map { TaskHistory(log: $0.log, scheduled: $0.scheduled) } ?? TaskHistory(log: [], scheduled: []), context: context).subtitle,
             chip: chip.map { ChipDataModel(title: $0) },
             pick: ButtonDataModel(
                 title: localized("Add \(task.name) to today", locale),

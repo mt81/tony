@@ -267,8 +267,8 @@ public struct IconToggleChips: View {
             MenuRowView(
                 MenuRowDataModel(
                     PickerDataModel(
-                        title: "Repeats",
-                        options: [.init(id: "never", title: "Never", isNone: true), .init(id: "day", title: "Every day"), .init(id: "week", title: "Every week")],
+                        title: "Occurrence",
+                        options: [.init(id: "once", title: "Once", isNone: true), .init(id: "day", title: "Every day"), .init(id: "week", title: "Every week")],
                         selectedID: "week",
                         onSelect: none
                     )
@@ -285,7 +285,7 @@ public struct IconToggleChips: View {
                     ]
                 )
             )
-            ToggleView(ToggleDataModel(id: "deadline", title: "Deadline", value: "Nov 20", isOn: true, onChange: toggle))
+            ToggleView(ToggleDataModel(id: "weather", title: "Weather", value: "Clear", isOn: true, onChange: toggle))
             StepperView(StepperDataModel(title: "Target", valueText: "3 a week", value: 3, range: 1...7, onChange: Action(id: "preview") { _ in }))
             LabelToggleChips(["M", "T", "W", "T", "F", "S", "S"].enumerated().map { index, label in
                 LabelToggleDataModel(id: String(index), label: label, title: label, isOn: index == 1, onChange: toggle)

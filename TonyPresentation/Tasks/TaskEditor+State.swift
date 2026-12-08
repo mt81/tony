@@ -9,15 +9,10 @@ extension TaskEditor {
         /// The sentence typed in the composer.
         public var sentence: String
         public var today: Date
-        /// What an interval counts from, kept while the user tries other choices.
-        public var countedFrom: Cadence.Anchor
-        /// The schedule of the type that is not showing, kept while the user tries the other.
-        var otherSchedule: Schedule
-        /// The weekly target, kept while the goal is daily.
-        var weeklyTarget: Int
         /// Custom was picked, so its choices show even when they match a preset.
         var isCustom: Bool
-        public var hasDeadline: Bool
+        /// How a task done once is bound in time; kept while the user tries other occurrences.
+        public var deadlineKind: DeadlineKind
         public var deadline: Date
         /// The weather switch is on, so its conditions show, even while none is picked.
         var picksWeather: Bool
@@ -37,7 +32,7 @@ extension TaskEditor {
             self.today = today
             stage = isNew ? .composing : .reviewing
             sentence = ""
-            hasDeadline = task.mustHappenBy != nil
+            deadlineKind = Self.deadlineKind(of: task.schedule)
             deadline = task.mustHappenBy ?? today
             picksWeather = !task.requirements.neededWeather.isEmpty
             isMoreExpanded = false
@@ -46,12 +41,6 @@ extension TaskEditor {
             readEffort = EffortReading()
             catalogueEffort = nil
             effortIsTouched = false
-            countedFrom = task.cadence?.countedFrom ?? .lastCompletion
-            otherSchedule = TaskEditor.otherSchedule(for: task.schedule)
-            weeklyTarget = 1
-            if case .goal(let goal) = task.schedule, goal.period == .week {
-                weeklyTarget = goal.target
-            }
             isCustom = false
             isCustom = preset == .custom
         }
@@ -69,13 +58,21 @@ extension TaskEditor {
             sentence.trimmingCharacters(in: .whitespacesAndNewlines)
         }
 
-        public var type: TaskType {
-            task.kind == .goal ? .goal : .task
+        private static func deadlineKind(of schedule: Schedule) -> DeadlineKind {
+            switch schedule {
+            case .onceAt: .exactlyAt
+            case .onceBetween(_, let end): end == nil ? .none : .anytimeBefore
+            case .repeating: .none
+            }
         }
 
-        /// The goal when the task is one.
-        public var goal: Goal? {
-            if case .goal(let goal) = task.schedule { goal } else { nil }
+        /// What a task done once is saved as: from now, with its deadline.
+        var onceSchedule: Schedule {
+            switch deadlineKind {
+            case .none: .onceBetween(start: today, end: nil)
+            case .exactlyAt: .onceAt(exactlyAt: deadline)
+            case .anytimeBefore: .onceBetween(start: today, end: deadline)
+            }
         }
 
         var isValid: Bool {
@@ -97,14 +94,14 @@ extension TaskEditor {
             }
         }
 
-        public var repeats: Repeats {
+        public var occurrence: Occurrence {
             isCustom ? .custom : preset
         }
 
         /// The choice the cadence matches; custom when it matches none.
-        var preset: Repeats {
+        var preset: Occurrence {
             switch task.schedule {
-            case .once, .rest, .goal: .never
+            case .onceBetween, .onceAt: .once
             case .repeating(let cadence):
                 switch (cadence.interval.count, cadence.interval.unit) {
                 case (1, .day): task.requirements.weekdays == Requirements.workweek ? .weekdays : .everyDay
@@ -117,59 +114,24 @@ extension TaskEditor {
             }
         }
 
-        /// The task as the form describes it: deadline folded in, unnamed steps named after the task, no wait after the last.
+        /// The task as the form describes it: a task done once with its deadline, unnamed steps named after the task, no wait after the last.
         public var editedTask: TonyTask {
-            task.finished(name: trimmedName, deadline: hasDeadline ? deadline : nil)
+            var edited = task
+            if edited.cadence == nil {
+                edited.schedule = onceSchedule
+            }
+            return edited.finished(name: trimmedName)
         }
 
         mutating func setInterval(_ interval: Cadence.Interval) {
-            task.schedule = .repeating(Cadence(interval: interval, countedFrom: countedFrom))
+            task.schedule = .repeating(Cadence(interval: interval))
         }
-    }
-
-    static func otherSchedule(for schedule: Schedule) -> Schedule {
-        if case .goal = schedule { .repeating(.every(1, .week)) } else { .goal(Goal(target: 1, period: .week)) }
     }
 }
 
 extension TaskEditor.State {
-    mutating func setType(_ newType: TaskEditor.TaskType) {
-        guard newType != type else { return }
-        (task.schedule, otherSchedule) = (otherSchedule, task.schedule)
-    }
-
-    mutating func setTarget(_ target: Int) {
-        guard case .goal(let current) = task.schedule else { return }
-        let goal = current.settingTarget(target, allowedDayCount: task.requirements.allowedDayCount)
-        task.schedule = .goal(goal)
-        if goal.period == .week {
-            weeklyTarget = goal.target
-        }
-    }
-
-    mutating func setPeriod(_ period: Goal.Period) {
-        guard case .goal(let goal) = task.schedule, goal.period != period else { return }
-        if goal.period == .week {
-            weeklyTarget = goal.target
-        }
-        task.schedule = .goal(Goal(target: period == .day ? 1 : weeklyTarget, period: period))
-    }
-
     /// Turning off the last day turns all on; all seven on is no limit.
     mutating func toggleDay(_ day: Locale.Weekday, isOn: Bool) {
         task.requirements.setWeekday(day, isOn: isOn)
-        fitGoalsToDays()
-    }
-
-    /// A goal never asks for more sessions than it has days.
-    private mutating func fitGoalsToDays() {
-        let days = task.requirements.weekdays
-        if case .goal(let goal) = task.schedule {
-            task.schedule = .goal(goal.lowered(toFit: days))
-        }
-        if case .goal(let goal) = otherSchedule {
-            otherSchedule = .goal(goal.lowered(toFit: days))
-        }
-        weeklyTarget = min(weeklyTarget, task.requirements.allowedDayCount)
     }
 }

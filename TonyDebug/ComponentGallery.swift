@@ -53,18 +53,6 @@ public struct ComponentGallery: View {
                     )
                 )
 
-                YesterdayCard(
-                    YesterdayCardDataModel(
-                        title: "Yesterday",
-                        text: "Tick what got done.",
-                        items: [
-                            ToggleDataModel(id: "plants", title: "Water the plants", isOn: true, onChange: Action(id: "preview") { _ in }),
-                            ToggleDataModel(id: "laundry", title: "Fold the laundry", isOn: false, onChange: Action(id: "preview") { _ in })
-                        ],
-                        plan: ButtonDataModel(title: "Plan today", action: Action(id: "preview") { _ in })
-                    )
-                )
-
                 IllustrationView(.tony)
                     .frame(maxWidth: .infinity)
 

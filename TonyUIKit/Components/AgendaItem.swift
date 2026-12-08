@@ -42,8 +42,6 @@ public struct AgendaItem: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(item.accessibilityLabel)
             .accessibilityAction(named: item.uncheck.title) { item.uncheck.action.execute() }
-        case .question(let question):
-            QuestionView(question)
         case .now(let text):
             NowLine()
                 .accessibilityElement()
@@ -208,13 +206,6 @@ public enum AgendaSamples {
         .event(.init(title: "Weekly sync", time: "10:15 – 10:45", colour: CalendarColour(red: 0.69, green: 0.32, blue: 0.87))),
         .task(.init(title: "Move laundry to the dryer", time: "11:15", colour: .blue, state: .waiting, check: check)),
         .charge(time: "12:00", value: "62%"),
-        .question(
-            .init(
-                text: "A 20 min nap before the plants? Tony thinks they'll feel easier after.",
-                answer: ButtonDataModel(title: "Add", action: Action(id: "preview") { _ in }),
-                dismiss: ButtonDataModel(title: "Dismiss", action: Action(id: "preview") { _ in })
-            )
-        ),
         .task(.init(title: "Water the plants", time: "3:30", reason: "Its turn today", colour: .green, state: .neglected, check: check)),
         .task(.init(title: "Gym", time: "Evening", reason: "2 of 4 this week, your call", colour: .orange, check: check)),
         .now(text: "Now")

@@ -37,13 +37,6 @@ enum PreviewSamples {
                     move: Action(id: "preview") { _ in }
                 ),
                 TaskSectionDataModel(
-                    id: "goal",
-                    title: "Goals",
-                    hint: nil,
-                    rows: [row("🏋️", "Gym", "4 times a week", ChipDataModel(title: "2 / 4"))],
-                    move: Action(id: "preview") { _ in }
-                ),
-                TaskSectionDataModel(
                     id: "oneTime",
                     title: "One-time",
                     hint: nil,
@@ -108,12 +101,17 @@ enum PreviewSamples {
                 icon: TextFieldDataModel(title: "Icon", text: "🧺", onChange: Action(id: "preview") { _ in }),
                 name: TextFieldDataModel(title: "Name", text: "Dark clothes laundry", onChange: Action(id: "preview") { _ in }),
                 scheduleHeader: "Schedule",
-                type: menuRow("Type", ["Task", "Goal"], selected: "Task"),
-                repeats: RepeatsDataModel(menu: menuRow("Repeats", ["Never", "Every day", "Weekdays", "Every week", "Every 2 weeks", "Every month", "Every year", "Custom"], selected: "Never")),
-                goal: nil,
+                occurrence: OccurrenceDataModel(
+                    menu: menuRow("Occurrence", ["Once", "Every day", "Weekdays", "Every week", "Every 2 weeks", "Every month", "Every year", "Custom"], selected: "Once")
+                ),
                 deadline: DeadlineDataModel(
-                    toggle: ToggleDataModel(id: "deadline", title: "Deadline", value: "Dec 18", isOn: true, onChange: Action(id: "preview") { _ in }),
-                    date: DatePickerDataModel(title: "Date", date: .now, onChange: Action(id: "preview") { _ in })
+                    kind: PickerDataModel(
+                        title: "Deadline",
+                        options: [.init(id: "none", title: "None"), .init(id: "exactlyAt", title: "Exactly at"), .init(id: "anytimeBefore", title: "Anytime before")],
+                        selectedID: "anytimeBefore",
+                        onSelect: Action(id: "preview") { _ in }
+                    ),
+                    date: DatePickerDataModel(title: "Date and time", date: .now, includesTime: true, onChange: Action(id: "preview") { _ in })
                 ),
                 whenItFitsHeader: "When it fits",
                 location: menuRow("Where", ["Anywhere", "At home", "At the office"], selected: "At home"),
@@ -153,7 +151,6 @@ enum PreviewSamples {
                 more: MoreDataModel(
                     disclosure: DisclosureDataModel(title: "More", value: "Light · Tedious", isExpanded: true, toggle: Action(id: "preview") { _ in }),
                     details: MoreDetailsDataModel(
-                        countedFrom: CountedFromDataModel(menu: menuRow("Counted from", ["Last time done", "Fixed schedule"], selected: "Last time done")),
                         physical: menuRow("Physical effort", ["None", "Light", "Moderate", "Hard"], selected: "Light"),
                         mental: menuRow("Mental effort", ["None", "Light", "Focused", "Demanding"], selected: "None"),
                         feeling: menuRow("Feeling", ["Neutral", "Tedious", "Stressful", "Enjoyable"], selected: "Tedious"),

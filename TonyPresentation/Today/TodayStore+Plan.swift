@@ -7,9 +7,9 @@ extension TodayStore {
         await record(.done, on: item)
     }
 
-    func uncheck(_ completion: Completion) async {
+    func uncheck(_ entry: SchedulerTask) async {
         do {
-            try await coordinator.uncheck(completion)
+            try await coordinator.uncheck(entry)
         } catch {
             state.failure = .answer
             return
@@ -25,38 +25,9 @@ extension TodayStore {
         await record(.notToday, on: item)
     }
 
-    /// Answers yesterday's list with the ticked tasks, and has today planned.
-    func planToday() async {
-        do {
-            try await coordinator.answerYesterday(done: state.ticked)
-        } catch {
-            state.failure = .answer
-            return
-        }
-        state.ticked = []
-        await show(await coordinator.current)
-    }
-
     /// Turns a day mode on in place of the one on; nil undoes it.
     func setMode(_ mode: DayMode?) async {
         await coordinator.setMode(mode)
-        await show(await coordinator.current)
-    }
-
-    /// The rest question's Add: a nap, named in the user's language, joins today at the rest's time.
-    func acceptRest(_ rest: DayPlan.Rest) async {
-        do {
-            try await coordinator.acceptRest(rest, named: localized("Nap", locale))
-        } catch {
-            state.failure = .task
-            return
-        }
-        await show(await coordinator.current)
-    }
-
-    /// The rest question's ✕.
-    func dismissRest(_ rest: DayPlan.Rest) async {
-        await coordinator.dismissRest(rest)
         await show(await coordinator.current)
     }
 

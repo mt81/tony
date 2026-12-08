@@ -201,17 +201,19 @@ extension DisclosureDataModel: Equatable {
     }
 }
 
-/// Picks a day, without a time.
+/// Picks a day, and a time when asked to.
 @MemberwiseInit(.public)
 public struct DatePickerDataModel {
     public var title: String
     public var date: Date
+    /// Picks the time too.
+    public var includesTime: Bool = false
     public var onChange: any Executable<Date>
 }
 
 extension DatePickerDataModel: Equatable {
     public static func == (lhs: DatePickerDataModel, rhs: DatePickerDataModel) -> Bool {
-        lhs.title == rhs.title && lhs.date == rhs.date && lhs.onChange.isEqual(to: rhs.onChange)
+        lhs.title == rhs.title && lhs.date == rhs.date && lhs.includesTime == rhs.includesTime && lhs.onChange.isEqual(to: rhs.onChange)
     }
 }
 

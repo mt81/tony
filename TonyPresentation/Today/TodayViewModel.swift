@@ -51,8 +51,6 @@ public struct TodayViewModel {
     public var health: AccessCardDataModel? { Self.health(store.state, context: context, store: store) }
     /// Asks to turn on notifications while they are off; nil once they are on, and for the rest of a day it was dismissed.
     public var notifications: QuestionDataModel? { Self.notifications(store.state, context: context, store: store) }
-    /// Yesterday's tasks to tick; while they wait, there is no timeline.
-    public var yesterday: YesterdayCardDataModel? { Self.yesterday(store.state, context: context, store: store) }
     /// Today's date, on the left of its day.
     public var today: AgendaDateDataModel { context.agendaDate(context.now) }
     public var timeline: [TimelineEntry] { TodayTimeline.entries(store.state, context: context, store: store) }
@@ -69,7 +67,7 @@ public struct TodayViewModel {
             store.perform { await $0.move(step, to: start) }
         }
     }
-    /// The 6 days after today, each with its tasks; empty while yesterday's list waits.
+    /// The 6 days after today, each with its tasks.
     public var nextDays: [NextDay] { TodayNextDays.days(store.state, context: context, store: store) }
     public var areasTitle: String { localized("How things are", context.locale) }
     /// The task form, while a task is being added.

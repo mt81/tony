@@ -7,17 +7,17 @@ struct TaskSummary: Equatable {
     let status: String
     let isNeglected: Bool
 
-    init(task: TonyTask, completions: [Completion], context: PresentationContext) {
+    init(task: TonyTask, history: TaskHistory, context: PresentationContext) {
         let locale = context.locale
         let stepNames = task.hasSeveralSteps ? task.steps.map { $0.name.lowercased(with: locale) } : []
         let steps = stepNames.isEmpty ? [] : [stepNames.formatted(.list(type: .and, width: .narrow).locale(locale))]
         subtitle = ([Self.cadenceText(for: task, context: context)] + steps).joined(separator: " · ")
 
-        isNeglected = task.isNeglected(completions: completions, on: context.now, calendar: context.calendar)
-        status = Self.statusText(for: task.status(completions: completions, on: context.now, calendar: context.calendar), context: context)
+        isNeglected = task.isNeglected(history: history, on: context.now, calendar: context.calendar)
+        status = Self.statusText(for: task.status(history: history, on: context.now, calendar: context.calendar), context: context)
     }
 
-    /// What repeats or is due, then the days it is limited to: "3 times a week · Mon, Wed, Fri".
+    /// What repeats or is due, then the days it is limited to: "Every 2 weeks after last time · Sat".
     static func cadenceText(for task: TonyTask, context: PresentationContext) -> String {
         let locale = context.locale
         let weekdays = task.requirements.weekdays
@@ -34,9 +34,6 @@ struct TaskSummary: Equatable {
     private static func scheduleText(for task: TonyTask, locale: Locale) -> String {
         switch task.schedule {
         case .repeating(let cadence):
-            guard case .lastCompletion = cadence.countedFrom else {
-                return cadence.interval.text(locale: locale)
-            }
             let count = cadence.interval.count
             return switch cadence.interval.unit {
             case .day: localized("Every \(count) days after last time", locale)
@@ -44,9 +41,7 @@ struct TaskSummary: Equatable {
             case .month: localized("Every \(count) months after last time", locale)
             case .year: localized("Every \(count) years after last time", locale)
             }
-        case .goal(let goal):
-            return goal.period == .day ? localized("Once a day", locale) : localized("\(goal.target) times a week", locale)
-        case .once, .rest:
+        case .onceBetween, .onceAt:
             guard let deadline = task.mustHappenBy else {
                 return localized("No date", locale)
             }
@@ -58,8 +53,6 @@ struct TaskSummary: Equatable {
     private static func statusText(for status: TaskStatus, context: PresentationContext) -> String {
         let locale = context.locale
         switch status {
-        case .progress(let done, let target):
-            return "\(done.formatted(.number.locale(locale))) / \(target.formatted(.number.locale(locale)))"
         case .due:
             return localized("Due", locale)
         case .dueBy(let deadline):

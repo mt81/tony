@@ -16,8 +16,7 @@ extension AppStores {
             actions: DebugRoot.Actions(
                 fireNotification: { await Self.fireTestNotification() },
                 rescheduleNotifications: { await notifications.reschedule() },
-                // Today shows the new plan through the plans it follows.
-                replanToday: { await coordinator.replanToday() }
+                replan: { await coordinator.replan() }
             )
         )
     }

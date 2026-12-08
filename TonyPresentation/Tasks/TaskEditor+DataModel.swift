@@ -79,9 +79,7 @@ extension TaskEditor {
                 onChange: TonyUIModels.Action(id: "nameChanged") { edit(.nameChanged($0)) }
             ),
             scheduleHeader: localized("Schedule", locale),
-            type: type(state, locale: locale, edit: edit),
-            repeats: state.goal != nil ? nil : repeats(state, context: context, edit: edit),
-            goal: state.goal.map { goal($0, state: state, locale: locale, edit: edit) },
+            occurrence: occurrence(state, context: context, edit: edit),
             deadline: state.task.canHaveDeadline ? deadline(state, locale: locale, edit: edit) : nil,
             whenItFitsHeader: localized("When it fits", locale),
             location: location(task.requirements, locale: locale, edit: edit),

@@ -12,8 +12,8 @@ extension TasksFeature {
         let locale = context.locale
         return TasksScreenDataModel(
             title: localized("Tasks", locale),
-            sections: kinds.compactMap { kind in
-                section(kind, state: state, context: context, send: send)
+            sections: Group.allCases.compactMap { group in
+                section(group, state: state, context: context, send: send)
             },
             editor: state.editor.map { editor in
                 TaskEditor.dataModel(
@@ -41,28 +41,26 @@ extension TasksFeature {
     }
 
     private static func section(
-        _ kind: TonyTask.Kind,
+        _ group: Group,
         state: State,
         context: PresentationContext,
         send: @escaping @MainActor (Action) -> Void
     ) -> TaskSectionDataModel? {
-        let tasks = state.tasks.filter { $0.kind == kind }
+        let tasks = state.tasks.filter { Group($0) == group }
         guard !tasks.isEmpty else { return nil }
         let locale = context.locale
         let (title, hint): (String, String?) =
-            switch kind {
+            switch group {
             case .recurring: (localized("Recurring", locale), localized("Top matters most", locale))
-            case .goal: (localized("Goals", locale), nil)
-            // Rest tasks are not listed.
-            case .oneTime, .rest: (localized("One-time", locale), nil)
+            case .oneTime: (localized("One-time", locale), nil)
             }
 
         return TaskSectionDataModel(
-            id: kind.rawValue,
+            id: group.rawValue,
             title: title,
             hint: hint,
             rows: tasks.map { task in
-                let summary = TaskSummary(task: task, completions: state.completions, context: context)
+                let summary = TaskSummary(task: task, history: state.history, context: context)
                 return TaskRowDataModel(
                     id: task.id,
                     icon: task.icon,
@@ -84,7 +82,7 @@ extension TasksFeature {
                     )
                 )
             },
-            move: TonyUIModels.Action(id: "moved", parameters: kind) { kind, move in send(.moved(kind: kind, from: move.source, to: move.destination)) }
+            move: TonyUIModels.Action(id: "moved", parameters: group) { group, move in send(.moved(group: group, from: move.source, to: move.destination)) }
         )
     }
 }

@@ -30,7 +30,6 @@ extension TaskEditor {
         let effort = state.task.effort
 
         return MoreDetailsDataModel(
-            countedFrom: countedFrom(state, locale: locale, edit: edit),
             physical: effortMenu(
                 title: localized("Physical effort", locale),
                 options: Effort.Physical.allCases.map { .init(id: $0.rawValue, title: text($0, locale: locale), isNone: $0 == .none) },
@@ -50,30 +49,6 @@ extension TaskEditor {
                 identifier: "feeling"
             ) { id in Effort.Feeling(rawValue: id).map { edit(.feelingChanged($0)) } },
             footer: state.effortWasRead ? localized("Tony read these from what you wrote. Change them if they’re off.", locale) : nil
-        )
-    }
-
-    private static func countedFrom(_ state: State, locale: Locale, edit: @escaping Edit) -> CountedFromDataModel? {
-        guard let anchor = state.task.cadence?.countedFrom else { return nil }
-        let start: Date? = if case .schedule(let start) = anchor { start } else { nil }
-
-        return CountedFromDataModel(
-            menu: MenuRowDataModel(
-                PickerDataModel(
-                    title: localized("Counted from", locale),
-                    options: [.init(id: "lastTime", title: localized("Last time done", locale)), .init(id: "fixed", title: localized("Fixed schedule", locale))],
-                    selectedID: start == nil ? "lastTime" : "fixed",
-                    onSelect: TonyUIModels.Action(id: "countedFromChanged") { id in edit(.countedFromChanged(isFixed: id == "fixed")) }
-                ),
-                accessibilityIdentifier: "countedFrom"
-            ),
-            start: start.map { start in
-                DatePickerDataModel(
-                    title: localized("Starts", locale),
-                    date: start,
-                    onChange: TonyUIModels.Action(id: "scheduleStartChanged") { edit(.scheduleStartChanged($0)) }
-                )
-            }
         )
     }
 

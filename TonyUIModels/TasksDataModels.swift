@@ -44,12 +44,8 @@ public struct TaskFormDataModel: Equatable {
     public var icon: TextFieldDataModel
     public var name: TextFieldDataModel
     public var scheduleHeader: String
-    public var type: MenuRowDataModel
-    /// Nil for a goal.
-    public var repeats: RepeatsDataModel?
-    /// Nil for a task.
-    public var goal: GoalDataModel?
-    /// Nil unless the task repeats never.
+    public var occurrence: OccurrenceDataModel
+    /// Nil unless the task is done once.
     public var deadline: DeadlineDataModel?
     public var whenItFitsHeader: String
     public var location: MenuRowDataModel
@@ -62,13 +58,6 @@ public struct TaskFormDataModel: Equatable {
     public var delete: ButtonDataModel? = nil
 }
 
-/// The Target stepper and the Frequency menu of a goal.
-@MemberwiseInit(.public)
-public struct GoalDataModel: Equatable {
-    public var target: StepperDataModel
-    public var frequency: MenuRowDataModel
-}
-
 /// The seven weekday circles of "When it fits".
 @MemberwiseInit(.public)
 public struct DaysDataModel: Equatable {
@@ -76,9 +65,9 @@ public struct DaysDataModel: Equatable {
     public var chips: [LabelToggleDataModel]
 }
 
-/// The Repeats menu, and what opens under it for Custom.
+/// The Occurrence menu, and what opens under it for Custom.
 @MemberwiseInit(.public)
-public struct RepeatsDataModel: Equatable {
+public struct OccurrenceDataModel: Equatable {
     public var menu: MenuRowDataModel
     /// Nil unless Custom is picked.
     public var custom: CustomRepeatDataModel? = nil
@@ -90,14 +79,6 @@ public struct CustomRepeatDataModel: Equatable {
     public var count: StepperDataModel?
 }
 
-/// The Counted from row, and the start of a fixed schedule under it.
-@MemberwiseInit(.public)
-public struct CountedFromDataModel: Equatable {
-    public var menu: MenuRowDataModel
-    /// Nil unless the task is on a fixed schedule.
-    public var start: DatePickerDataModel? = nil
-}
-
 /// The More row, collapsed until the user opens it.
 @MemberwiseInit(.public)
 public struct MoreDataModel: Equatable {
@@ -106,11 +87,9 @@ public struct MoreDataModel: Equatable {
     public var details: MoreDetailsDataModel? = nil
 }
 
-/// What More holds: Counted from, for a task that repeats at an interval, and the effort.
+/// What More holds: the effort.
 @MemberwiseInit(.public)
 public struct MoreDetailsDataModel: Equatable {
-    /// Nil unless the task repeats at an interval.
-    public var countedFrom: CountedFromDataModel? = nil
     public var physical: MenuRowDataModel
     public var mental: MenuRowDataModel
     public var feeling: MenuRowDataModel
@@ -118,10 +97,10 @@ public struct MoreDetailsDataModel: Equatable {
     public var footer: String? = nil
 }
 
-/// The Deadline switch, with the date on its row, and the calendar under it while it is on.
+/// The Deadline choice of a task done once, and the date and time under it unless there is none.
 @MemberwiseInit(.public)
 public struct DeadlineDataModel: Equatable {
-    public var toggle: ToggleDataModel
+    public var kind: PickerDataModel
     public var date: DatePickerDataModel? = nil
 }
 

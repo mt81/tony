@@ -12,8 +12,6 @@ struct TodayNextDays {
     private let context: PresentationContext
     private let store: TodayStore
     private let locale: Locale
-    /// Until yesterday's list is answered there is no plan of today to save a change into.
-    private let isEditable: Bool
 
     /// Each later day of the week: its meetings and its tasks, each task once at its time, in time order. Its tasks move
     /// like today's, and go to their next good day with Not that day, unless they have a deadline.
@@ -30,7 +28,6 @@ struct TodayNextDays {
         self.context = context
         self.store = store
         locale = context.locale
-        isEditable = planned.unchecked.isEmpty
     }
 
     private func day(_ day: WeekPlan.Day) -> TodayViewModel.NextDay {
@@ -64,7 +61,7 @@ struct TodayNextDays {
             let entry = Entry(
                 id: "\(idPrefix)-\(item.stepID.uuidString)",
                 item: .task(taskItem(item, of: task)),
-                step: isEditable ? item : nil,
+                step: item,
                 startAfter: end
             )
             return (item.interval.start, entry)
@@ -77,10 +74,10 @@ struct TodayNextDays {
             title: task.name,
             time: item.interval.start.formatted(context.timeStyle),
             colour: task.areaColour(among: planned.tasks),
-            actions: isEditable && task.canBeRefused ? [notThatDay(item)] : [],
+            actions: task.canBeRefused ? [notThatDay(item)] : [],
             accessibilityIdentifier: "later-item-\(task.name)",
-            moveEarlier: isEditable ? moves.earlier : nil,
-            moveLater: isEditable ? moves.later : nil
+            moveEarlier: moves.earlier,
+            moveLater: moves.later
         )
     }
 

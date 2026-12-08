@@ -171,7 +171,10 @@ struct AppStores {
                     if let days = seed["everyDays"].flatMap(Int.init) {
                         editor.task.schedule = .repeating(.every(days, .day))
                     }
-                    editor.hasDeadline = seed["dueToday"] == "YES"
+                    if seed["dueToday"] == "YES" {
+                        editor.task.schedule = .onceBetween(start: now, end: now)
+                        editor.deadlineKind = .anytimeBefore
+                    }
                     return editor.editedTask
                 }
             )
