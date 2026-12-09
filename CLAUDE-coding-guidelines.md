@@ -1,4 +1,13 @@
-# View models and data models
+# Coding guidelines
+
+Tony's development and coding rules, one section per subject.
+
+## Messages from Core to the user
+
+- Core tells the user something (a refused action, for example) by throwing a typed error. It never returns wording.
+- The store catches it; the view model maps it to a localised alert. Text lives in the String Catalog.
+
+## View models and data models
 
 Applies to every SwiftUI view: screen, sheet, component, Debug view.
 
@@ -18,7 +27,7 @@ Applies to every SwiftUI view: screen, sheet, component, Debug view.
 - Awaited lifecycle work (`load()`) stays an async view model method.
 - Every view and token has a Debug preview with sample data; view models have a `preview(...)` factory.
 
-## Screens
+### Screens
 
 One store per screen, one direction.
 
