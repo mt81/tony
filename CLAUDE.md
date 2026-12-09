@@ -6,6 +6,7 @@ This file is how to work on Tony. General rules for design, code, tests, agents 
 
 - What to build: the chunk's GitHub issue and the [Notion docs](https://app.notion.com/p/Tony-42281c5914d280518492fb08cb48c089).
 - Architecture, targets, patterns, privacy, decisions: the [Solution Document](https://app.notion.com/p/42281c5914d2816dbc5dfe2fa2e7e05a).
+- Any SwiftUI view, view model or data model: read [docs/view-models.md](docs/view-models.md) first.
 - UI and UX: the [UX guidelines](https://app.notion.com/p/42381c5914d281c8a36bccefb5b83e1b), then Apple's HIG.
 - Colours, type, components, wireframes: [Figma](https://www.figma.com/design/VKMc5C6tBa8W1gemsrrZAc).
 
@@ -59,6 +60,8 @@ This file is how to work on Tony. General rules for design, code, tests, agents 
 ## Before every push
 
 Never push red.
+
+Tests and builds only when code changed. If it did not (documentation only), run none and push with `git push --no-verify`.
 
 1. `make test` passes and `make build` has no errors or warnings: the pre-push hook runs both and stops a red push, so don't run them by hand just before pushing.
 2. App changes: `make run` and the changed feature's UI tests, never the whole suite.
