@@ -8,8 +8,6 @@ struct Board {
     /// The charge at the end of each day, nil while it depends on a day that changed.
     private var dayEnds: [EnergyState?]
     private let subtaskDurations: [UUID: TimeInterval]
-    /// The tasks that fit no day read while more days could hold them.
-    private(set) var needsMoreDaysFor: [String] = []
 
     init(_ input: SchedulerInput, heads: [SchedulerTask]) {
         self.input = input
@@ -36,10 +34,6 @@ struct Board {
     /// The index of the day that holds the date; nil before today and past the last day.
     func dayIndex(of date: Date) -> Int? {
         input.days.firstIndex { $0.interval.holds(date) }
-    }
-
-    mutating func askForMoreDays(for name: String) {
-        needsMoreDaysFor.append(name)
     }
 
     /// The set stored, and the charge of the days it touches worked out again.

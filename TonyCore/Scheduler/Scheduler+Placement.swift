@@ -15,6 +15,14 @@ extension Scheduler {
         var ignoresRequirements: Bool { self == .anywhere || self == .overTasks }
     }
 
+    /// Where on a day a set's first task may start.
+    enum Seek {
+        /// As early as it fits from the date on.
+        case earliest(from: Date)
+        /// As late as it fits from `from` up to `by`.
+        case latest(from: Date, by: Date)
+    }
+
     /// A set placed on the first day from `notBefore` to day `last` (the last day searched when nil) where all of it fits.
     static func placeOnFirstDay(
         _ tasks: [SchedulerTask],
@@ -27,7 +35,23 @@ extension Scheduler {
         let last = min(last ?? .max, board.input.days.count - 1)
         guard first <= last else { return nil }
         for index in first...last {
-            if let placed = place(tasks, on: index, notBefore: notBefore, strictness: strictness, board: &board) {
+            if let placed = place(tasks, on: index, seek: .earliest(from: notBefore), strictness: strictness, board: &board) {
+                return placed
+            }
+        }
+        return nil
+    }
+
+    /// A set placed as late as it fits from `notBefore` up to starting at `latest`, on the latest day that holds it.
+    static func placeOnLastDay(_ tasks: [SchedulerTask], notBefore: Date, startingBy latest: Date, board: inout Board) -> [SchedulerTask]? {
+        let days = board.input.days
+        guard
+            let first = days.firstIndex(where: { $0.interval.end > notBefore }),
+            let last = days.lastIndex(where: { $0.interval.start <= latest }),
+            first <= last
+        else { return nil }
+        for index in (first...last).reversed() {
+            if let placed = place(tasks, on: index, seek: .latest(from: notBefore, by: latest), strictness: .strict, board: &board) {
                 return placed
             }
         }
@@ -39,7 +63,7 @@ extension Scheduler {
     static func place(
         _ tasks: [SchedulerTask],
         on index: Int,
-        notBefore: Date,
+        seek: Seek,
         strictness: Strictness,
         board: inout Board
     ) -> [SchedulerTask]? {
@@ -59,9 +83,16 @@ extension Scheduler {
                 baseDurations: board.baseDurations(of: tasks)
             )
         )
-        guard let placed = room.layOut(tasks, notBefore: max(notBefore, energy.from), ignoringRequirements: strictness.ignoresRequirements) else {
-            return nil
+        let ignoring = strictness.ignoresRequirements
+        let laidOut: [SchedulerTask]?
+        switch seek {
+        case .earliest(let from):
+            laidOut = room.layOut(tasks, notBefore: max(from, energy.from), ignoringRequirements: ignoring)
+        case .latest(let from, let by):
+            let start = max(from, energy.from)
+            laidOut = start <= by ? room.layOutLatest(tasks, startingIn: start...by, ignoringRequirements: ignoring) : nil
         }
+        guard let placed = laidOut else { return nil }
         guard strictness == .strict else { return placed }
         return energy.isWithinBudget(energy.forecast(adding: others + placed.map(Scheduler.activity(of:)))) ? placed : nil
     }
@@ -132,6 +163,22 @@ struct DayRoom {
             cursor = interval.end.addingTimeInterval(task.minimumGapToNextStep)
         }
         return placed
+    }
+
+    /// The tasks laid out from the latest start in `starts` where all of them fit; nil when none does.
+    func layOutLatest(_ tasks: [SchedulerTask], startingIn starts: ClosedRange<Date>, ignoringRequirements: Bool) -> [SchedulerTask]? {
+        guard let first = tasks.first else { return [] }
+        let latestStarts = slots(for: ignoringRequirements ? Requirements() : first.requirements).compactMap { slot -> Date? in
+            let roughStart = min(starts.upperBound, slot.end.addingTimeInterval(-first.duration))
+            let start = min(starts.upperBound, slot.end.addingTimeInterval(-duration(of: first, startingAt: roughStart)))
+            return start >= max(slot.start, starts.lowerBound) ? start : nil
+        }
+        for start in latestStarts.sorted(by: >) {
+            if let placed = layOut(tasks, notBefore: start, ignoringRequirements: ignoringRequirements), placed[0].scheduledAt == start {
+                return placed
+            }
+        }
+        return nil
     }
 
     private func duration(of task: SchedulerTask, startingAt start: Date) -> TimeInterval {

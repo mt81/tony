@@ -4,9 +4,8 @@ import TonyLog
 /// The one place that schedules. Every run reads the tasks, the scheduler list, the task log and the day modes, runs
 /// `Scheduler.schedule`, keeps the list when it changed and publishes the days. An action edits the list or the log, then runs again.
 public actor SchedulerCoordinator {
-    /// The least days a run reads first, today and the days after it; a run that needs more reads another week at a time.
-    static let firstDayCount = 7
-    static let extraDayCount = 7
+    /// Today and the days after it that a run reads: four weeks, as far as the scheduler looks.
+    static let dayCount = 28
 
     let sources: PlanSources
     let now: @Sendable () -> Date
@@ -18,8 +17,6 @@ public actor SchedulerCoordinator {
 
     /// The latest schedule; nil until the first one is ready.
     public private(set) var current: PlannedDay?
-    /// What the latest schedule was made from.
-    private(set) var latestInputs: PlanInputs?
 
     /// Moves on twice around each change an action makes to what is kept, so a run that read it half-changed is dropped.
     private var version = 0
@@ -135,19 +132,11 @@ public actor SchedulerCoordinator {
     private func updateOnce() async {
         let seen = version
         let readAt = now()
-        let firstDayCount = await firstDayCount(at: readAt)
-        guard let configuration, var inputs = await PlanInputs.read(from: sources, configuration: configuration, now: readAt, dayCount: firstDayCount) else {
+        guard let configuration, let inputs = await PlanInputs.read(from: sources, configuration: configuration, now: readAt, dayCount: Self.dayCount) else {
             Logger.shared.log(.error, [.plan], "schedule not made: the configuration, tasks, list or log cannot be read")
             return
         }
-        var output = Scheduler.schedule(inputs.schedulerInput(list: inputs.list, replanFrom: replanFrom))
-        while output.needsMoreDays {
-            let dayCount = inputs.days.count + Self.extraDayCount
-            Logger.shared.log(.info, [.plan], "\(inputs.days.count) days read are not enough for \(output.needsMoreDaysFor.joined(separator: ", ")): reading \(dayCount)")
-            inputs = await inputs.extended(to: dayCount, from: sources)
-            output = Scheduler.schedule(inputs.schedulerInput(list: inputs.list, replanFrom: replanFrom))
-        }
-        let list = output.list
+        let list = Scheduler.schedule(inputs.schedulerInput(list: inputs.list, replanFrom: replanFrom))
         // An action that came in meanwhile is scheduled in the next pass.
         guard version == seen else { return }
         replanFrom = nil
@@ -156,23 +145,10 @@ public actor SchedulerCoordinator {
         }
         let planned = inputs.plannedDay(list: list)
         current = planned
-        latestInputs = inputs
         logPlan(planned, nights: inputs.nights, calendar: sources.calendar)
         for subscriber in subscribers.values {
             subscriber.yield(planned)
         }
-    }
-
-    /// A week at least, and through the day of the last movable task, so a meeting added over it is seen. Tasks that can't
-    /// move, such as one at a set time months ahead, don't widen the read.
-    private func firstDayCount(at readAt: Date) async -> Int {
-        let list = (try? await repository.schedulerTasks()) ?? []
-        let today = calendar.startOfDay(for: readAt)
-        guard
-            let last = TaskSets(heads: list).tasks.last(where: { $0.isMovable(at: readAt) }),
-            let days = calendar.dateComponents([.day], from: today, to: calendar.startOfDay(for: last.scheduledAt)).day
-        else { return Self.firstDayCount }
-        return max(Self.firstDayCount, days + 1)
     }
 
     private func removeSubscriber(_ id: UUID) {

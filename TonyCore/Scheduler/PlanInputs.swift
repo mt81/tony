@@ -50,7 +50,6 @@ private struct Reading {
 struct PlanInputs {
     let now: Date
     let today: Date
-    let horizonEnd: Date
     let calendar: Calendar
     let routine: Routine
     let tasks: [TonyTask]
@@ -63,7 +62,6 @@ struct PlanInputs {
     /// Today first, then the days after it.
     let days: [DayContext]
     let energy: EnergyContext
-    private let reading: Reading
 
     /// Today and the `dayCount - 1` days after it. Nil when the tasks, the list or the log cannot be read.
     static func read(from sources: PlanSources, configuration: SchedulerConfiguration, now: Date, dayCount: Int) async -> PlanInputs? {
@@ -97,13 +95,6 @@ struct PlanInputs {
         return PlanInputs(reading, events: events, dayCount: dayCount)
     }
 
-    /// The same inputs over `dayCount` days, more than now: only the calendar is read again.
-    func extended(to dayCount: Int, from sources: PlanSources) async -> PlanInputs {
-        let end = calendar.date(byAdding: .day, value: dayCount, to: today) ?? today
-        let more = (try? await sources.calendarSource.events(in: DateInterval(start: horizonEnd, end: end))) ?? []
-        return PlanInputs(reading, events: events + more, dayCount: dayCount)
-    }
-
     private init(_ reading: Reading, events: [CalendarEvent], dayCount: Int) {
         let calendar = reading.calendar
         let configuration = reading.configuration
@@ -111,10 +102,8 @@ struct PlanInputs {
         let warmUpStart = calendar.date(byAdding: .day, value: -configuration.energy.warmUpDays, to: today) ?? today
         let horizonEnd = calendar.date(byAdding: .day, value: dayCount, to: today) ?? today
         let busyIntervals = events.busyIntervals(in: DateInterval(start: warmUpStart, end: horizonEnd))
-        self.reading = reading
         now = reading.now
         self.today = today
-        self.horizonEnd = horizonEnd
         self.calendar = calendar
         routine = reading.routine
         tasks = reading.tasks
@@ -170,7 +159,8 @@ struct PlanInputs {
     /// The scheduler list laid out as the days a screen shows.
     func plannedDay(list: [SchedulerTask]) -> PlannedDay {
         let output = Scheduler.days(of: list, input: schedulerInput(list: list))
-        let week = (0..<7).compactMap { offset -> WeekPlan.Day? in
+        let shownDayCount = 7
+        let week = (0..<shownDayCount).compactMap { offset -> WeekPlan.Day? in
             guard let day = calendar.date(byAdding: .day, value: offset, to: today) else { return nil }
             return output.days.first { $0.date == day } ?? WeekPlan.Day(date: day, plan: DayPlan(items: []))
         }
@@ -185,7 +175,7 @@ struct PlanInputs {
             tasks: tasks,
             scheduled: TaskSets(heads: list).tasks,
             log: log,
-            events: events.busyEvents(in: DateInterval(start: today, end: horizonEnd)),
+            events: events.busyEvents(in: DateInterval(start: today, end: calendar.date(byAdding: .day, value: shownDayCount, to: today) ?? today)),
             mode: modes[today],
             forecast: output.forecast
         )
