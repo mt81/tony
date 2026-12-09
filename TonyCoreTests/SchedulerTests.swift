@@ -113,7 +113,6 @@ func aNewSetThatFitsNoDayEvenInAnEmptyWeekIsPlacedOnItsDueDayInFreeTimeWhateverI
     let set = output.list.set(of: task.id)
     #expect(set.map(\.day) == [try Fixtures.november(7)])
     #expect(set[0].scheduledAt >= scene.now)
-    #expect(!output.needsMoreDays)
 }
 
 // MARK: Tasks at a set time

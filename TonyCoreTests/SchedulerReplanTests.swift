@@ -40,27 +40,27 @@ struct MeetingReplanCase: Sendable, CustomTestStringConvertible {
 
 private let meetingReplanCases = [
     MeetingReplanCase(
-        testDescription: "tomorrow",
+        testDescription: "tomorrow, closer before",
         before: [Slot(day: 8, hour: 8), Slot(day: 8, hour: 10), Slot(day: 9, hour: 10), Slot(day: 8, hour: 14, byUser: true)],
-        meeting: (8, (9, 30), (11, 0)),
-        after: [Slot(day: 8, hour: 8), Slot(day: 8, hour: 11), Slot(day: 8, hour: 11, minute: 30), Slot(day: 8, hour: 14)]
+        meeting: (8, (10, 0), (11, 0)),
+        after: [Slot(day: 8, hour: 8), Slot(day: 8, hour: 9, minute: 30), Slot(day: 9, hour: 10), Slot(day: 8, hour: 14)]
     ),
     MeetingReplanCase(
-        testDescription: "on a later day",
+        testDescription: "on a later day, closer after",
         before: [Slot(day: 8, hour: 10), Slot(day: 14, hour: 10), Slot(day: 15, hour: 10)],
-        meeting: (14, (9, 30), (11, 0)),
-        after: [Slot(day: 8, hour: 10), Slot(day: 14, hour: 11), Slot(day: 14, hour: 11, minute: 30)]
+        meeting: (14, (9, 0), (10, 15)),
+        after: [Slot(day: 8, hour: 10), Slot(day: 14, hour: 10, minute: 15), Slot(day: 15, hour: 10)]
     ),
     MeetingReplanCase(
         testDescription: "today, later on",
         before: [Slot(day: 7, hour: 8), Slot(day: 7, hour: 14), Slot(day: 8, hour: 10)],
-        meeting: (7, (13, 30), (15, 0)),
-        after: [Slot(day: 7, hour: 8), Slot(day: 7, hour: 15), Slot(day: 7, hour: 15, minute: 30)]
+        meeting: (7, (13, 45), (15, 0)),
+        after: [Slot(day: 7, hour: 8), Slot(day: 7, hour: 13, minute: 15), Slot(day: 8, hour: 10)]
     )
 ]
 
 @Test(arguments: meetingReplanCases)
-func aMeetingAddedOverAScheduledSubtaskPlacesEveryMovableTaskFromItsStartAgainInOrder(replan: MeetingReplanCase) throws {
+func aMeetingAddedOverAScheduledSubtaskMovesOnlyThatTaskToTheNearestFreeTime(replan: MeetingReplanCase) throws {
     // Sheet row 24
     let tasks = try replan.before.indices.map { try Fixtures.task($0 + 1, "Task \($0 + 1)", rank: $0) }
     let list = try zip(tasks, replan.before).map { try scheduled($0, day: $1.day, hour: $1.hour, minute: $1.minute, byUser: $1.byUser) }
@@ -73,22 +73,47 @@ func aMeetingAddedOverAScheduledSubtaskPlacesEveryMovableTaskFromItsStartAgainIn
     }
 }
 
-@Test func aMeetingAddedTodayOverATaskWithNothingElseFittingTodayPlacesItOnTheNextDayThatFits() throws {
+struct NearestCase: Sendable, CustomTestStringConvertible {
+    var testDescription: String
+    var meeting: (from: (hour: Int, minute: Int), to: (hour: Int, minute: Int))
+    var expected: (hour: Int, minute: Int)
+}
+
+private let nearestCases = [
+    // Free until 13:30 (latest start 13:00, 2 h away) and from 15:30 (30 min away).
+    NearestCase(testDescription: "closer after", meeting: ((13, 30), (15, 30)), expected: (15, 30)),
+    // Latest start before is 14:00, the first after is 16:00: both 1 h away.
+    NearestCase(testDescription: "a tie", meeting: ((14, 30), (16, 0)), expected: (14, 0))
+]
+
+@Test(arguments: nearestCases)
+func aTaskAMeetingCoversGoesToTheClosestFreeTimeEarlierOnATie(nearest: NearestCase) throws {
+    // Sheet row 209
+    let task = try Fixtures.task(1, "Chore")
+    let covered = try meeting(day: 8, from: nearest.meeting.from, to: nearest.meeting.to)
+
+    let result = try scene([task], [try scheduled(task, day: 8, hour: 15)], meetings: [covered]).schedule()
+
+    #expect(try result.set(of: task.id)[0].isAt(8, hour: nearest.expected.hour, minute: nearest.expected.minute))
+}
+
+@Test func aMeetingAddedTodayOverATaskWithNothingElseFittingTodayMovesItToTheNearestFreeTimeTheNextDay() throws {
     // Sheet row 140
     let tasks = [try Fixtures.task(1, "Before", rank: 0), try Fixtures.task(2, "Over", rank: 1), try Fixtures.task(3, "Tomorrow", rank: 2)]
     let list = [
-        try scheduled(tasks[0], day: 7, hour: 8),
+        try scheduled(tasks[0], day: 7, hour: 8, byUser: true),
         try scheduled(tasks[1], day: 7, hour: 10),
         try scheduled(tasks[2], day: 8, hour: 10)
     ]
-    let result = try scene(tasks, list, meetings: [try meeting(day: 7, from: (9, 30), to: (23, 59))]).schedule()
+    // The meeting takes the rest of today; Before stays where the user put it.
+    let result = try scene(tasks, list, meetings: [try meeting(day: 7, from: (7, 0), to: (23, 59))]).schedule()
     let over = try #require(result.set(of: tasks[1].id).first)
     let tomorrow = try #require(result.set(of: tasks[2].id).first)
 
     #expect(try result.set(of: tasks[0].id)[0].isAt(7, hour: 8))
     #expect(over.day == (try Fixtures.november(8)))
-    #expect(tomorrow.day == (try Fixtures.november(8)))
-    #expect(tomorrow.scheduledAt >= over.interval.end)
+    #expect(try tomorrow.isAt(8, hour: 10))
+    #expect(!over.interval.overlaps(tomorrow.interval))
 }
 
 @Test func aDayModeTurnedOffPlacesEveryMovableTaskAgainFromNowSoTheDayFillsItsRemainingTime() throws {
