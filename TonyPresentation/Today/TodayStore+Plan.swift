@@ -11,6 +11,9 @@ extension TodayStore {
         guard let entry = state.planned?.log.first(where: { $0.id == item.schedulerTaskID }) else { return }
         do {
             try await coordinator.uncheck(entry)
+        } catch let refusal as SchedulerRefusal {
+            state.failure = .refused(refusal)
+            return
         } catch {
             state.failure = .answer
             return

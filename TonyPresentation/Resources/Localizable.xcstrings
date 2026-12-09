@@ -525,6 +525,23 @@
         }
       }
     },
+    "At %@, %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At %1$@, %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le %1$@ à %2$@"
+          }
+        }
+      }
+    },
     "At home" : {
       "extractionState" : "stale",
       "localizations" : {

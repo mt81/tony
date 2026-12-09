@@ -26,12 +26,13 @@ struct TaskSummary: Equatable {
         if case .repeating(let cadence) = task.schedule, !days.isEmpty, cadence.interval == Cadence.Interval(count: 1, unit: .day) {
             return localized("Every \(days.map(\.name).formatted(.list(type: .and).locale(locale)))", locale)
         }
-        let schedule = scheduleText(for: task, locale: locale)
+        let schedule = scheduleText(for: task, context: context)
         guard !days.isEmpty else { return schedule }
         return "\(schedule) · \(days.map(\.shortName).joined(separator: ", "))"
     }
 
-    private static func scheduleText(for task: TonyTask, locale: Locale) -> String {
+    private static func scheduleText(for task: TonyTask, context: PresentationContext) -> String {
+        let locale = context.locale
         switch task.schedule {
         case .repeating(let cadence):
             let count = cadence.interval.count
@@ -41,7 +42,13 @@ struct TaskSummary: Equatable {
             case .month: localized("Every \(count) months after last time", locale)
             case .year: localized("Every \(count) years after last time", locale)
             }
-        case .onceBetween, .onceAt:
+        case .onceAt(let date):
+            var dayStyle = Date.FormatStyle.dateTime.weekday(.wide).day().month(.wide).locale(locale)
+            dayStyle.timeZone = context.calendar.timeZone
+            var timeStyle = Date.FormatStyle.dateTime.hour().minute().locale(locale)
+            timeStyle.timeZone = context.calendar.timeZone
+            return localized("At \(date.formatted(dayStyle)), \(date.formatted(timeStyle))", locale)
+        case .onceBetween:
             guard let deadline = task.mustHappenBy else {
                 return localized("No date", locale)
             }

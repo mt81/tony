@@ -76,7 +76,7 @@ extension Scheduler {
         let forecast = board.forecast(on: index, excluding: excluded)
         let room = DayRoom(
             context: day.remaining(from: energy.from),
-            free: strictness == .overTasks ? [day.interval] : board.free(on: index, excluding: excluded),
+            free: ending(by: tasks.compactMap(\.end).min(), in: strictness == .overTasks ? [day.interval] : board.free(on: index, excluding: excluded)),
             stretch: Stretch(
                 forecast: forecast,
                 configuration: board.input.configuration.energy,
@@ -96,6 +96,12 @@ extension Scheduler {
         guard strictness == .strict else { return placed }
         let others = board.activities(on: index, excluding: excluded)
         return energy.isWithinBudget(with: others + placed.map(Scheduler.activity(of:)), changing: forecast) ? placed : nil
+    }
+
+    /// The free time up to the end time, so a set never ends after it.
+    private static func ending(by end: Date?, in free: [DateInterval]) -> [DateInterval] {
+        guard let end else { return free }
+        return free.filter { $0.start < end }.map { DateInterval(start: $0.start, end: min($0.end, end)) }
     }
 
     /// Why a task sits where it does on the day.

@@ -9,6 +9,7 @@ final class TodayState {
     enum Failure: Sendable, Equatable {
         case answer
         case task
+        case refused(SchedulerRefusal)
     }
 
     var planned: PlannedDay?

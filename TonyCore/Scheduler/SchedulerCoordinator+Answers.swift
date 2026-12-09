@@ -11,10 +11,13 @@ extension SchedulerCoordinator {
     }
 
     /// Takes a task back from the log into its set, at the time it had, not done. When it was the set's last task, the set
-    /// made since for the next time is deleted.
+    /// made since for the next time is deleted. Throws `laterStepDone` when a later step of its set is done.
     public func uncheck(_ entry: SchedulerTask) async throws {
         var sets = TaskSets(heads: try await repository.schedulerTasks())
         let log = try await repository.taskLog()
+        guard !log.contains(where: { $0.setID == entry.setID && $0.scheduledAt > entry.scheduledAt }) else {
+            throw SchedulerRefusal.laterStepDone
+        }
         var set = sets[entry.setID]
         if set.isEmpty, let newer = sets.set(ofTask: entry.taskID)?.first, !log.contains(where: { $0.setID == newer.setID }) {
             sets.remove(setID: newer.setID)

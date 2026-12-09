@@ -4,6 +4,8 @@ import TonyLog
 
 /// Hands the notification scheduler the worded notifications of each new plan. The one owner of the scheduler, so plans reach it one at a time.
 public actor NotificationFeed {
+    private static let reminderDelay: TimeInterval = 30 * 60
+
     private let coordinator: SchedulerCoordinator
     private let scheduler: any NotificationScheduler
     private let briefingWriter: BriefingWriter
@@ -11,6 +13,8 @@ public actor NotificationFeed {
     private let locale: Locale
     private let now: @Sendable () -> Date
     private var scheduledPlanAt: Date?
+    /// When each step's notification comes again, by step.
+    private var reminders: [UUID: Date] = [:]
     private var replacing: Task<Void, Never>?
 
     public init(coordinator: SchedulerCoordinator, scheduler: any NotificationScheduler, briefingWriter: BriefingWriter, calendar: Calendar, locale: Locale, now: @escaping @Sendable () -> Date) {
@@ -37,6 +41,7 @@ public actor NotificationFeed {
 
     /// Schedules the step's notification again in half an hour; the step's time in the plan does not change.
     public func remindLater(stepID: UUID) async {
+        reminders[stepID] = now().addingTimeInterval(Self.reminderDelay)
         await reschedule()
     }
 
@@ -58,8 +63,10 @@ public actor NotificationFeed {
             return
         }
         scheduledPlanAt = planned.plannedAt
+        let undone = Set(planned.plan.undone.map(\.stepID))
+        reminders = reminders.filter { $0.value > now() && undone.contains($0.key) }
         let briefings = await morningBriefings(of: planned)
-        let notifications = Self.notifications(for: planned, briefings: briefings, calendar: calendar, locale: locale)
+        let notifications = Self.notifications(for: planned, briefings: briefings, reminders: reminders, calendar: calendar, locale: locale)
         for notification in notifications {
             Logger.shared.log(.debug, [.notifications], "scheduled \(notification.id) at \(notification.date.formatted(.iso8601)): \(notification.body)")
         }
@@ -94,7 +101,8 @@ public actor NotificationFeed {
                 let name = task.hasSeveralSteps ? taskStep.name : task.name
                 body = localized("Hey, it’s time to \(name)", locale)
             }
-            return LocalNotification(id: notification.id, date: notification.date, body: body, step: step)
+            let date = step.flatMap { reminders[$0.stepID] } ?? notification.date
+            return LocalNotification(id: notification.id, date: date, body: body, step: step)
         }
     }
 }
