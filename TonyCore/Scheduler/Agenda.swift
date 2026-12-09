@@ -107,15 +107,18 @@ struct Agenda {
         return sets.tasks.filter { !ids.contains($0.id) }.map(\.interval)
     }
 
-    /// The tasks in order at the earliest fitting times of the first day, from day `index`, where they all fit.
+    /// The tasks in order at the earliest fitting times of the first day, from day `index`, where they all fit, by the
+    /// earliest end date among them.
     private func firstFit(_ tasks: [SchedulerTask], from index: Int, notBefore: Date, occupied: [DateInterval]) -> [SchedulerTask]? {
         guard index < days.count else { return nil }
+        let end = tasks.compactMap(\.end).min() ?? .distantFuture
         for dayIndex in index..<days.count {
             let day = days[dayIndex]
+            guard day.interval.start < end else { return nil }
             guard tasks.allSatisfy({ $0.requirements.allows(day.interval.start, calendar: calendar) }) else { continue }
             let from = max(notBefore, day.interval.start)
             let room = DayRoom(context: day.remaining(from: from), occupied: occupied, stretch: nil)
-            if let placed = room.layOut(tasks, notBefore: from) {
+            if let placed = room.layOut(tasks, notBefore: from), placed.allSatisfy({ $0.interval.end <= end }) {
                 return placed
             }
         }
@@ -151,6 +154,13 @@ struct Agenda {
             changed.store(Scheduler.keepingWaits(changed[setID]))
         }
         return setIDs.flatMap { setID in zip(sets[setID], changed[setID]).filter { $0 != $1 }.map(\.1) }
+    }
+}
+
+private extension SchedulerTask {
+    /// The time it must be done by, if any.
+    var end: Date? {
+        if case .flexible(_, let by) = timing { by } else { nil }
     }
 }
 

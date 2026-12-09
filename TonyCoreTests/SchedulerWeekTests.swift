@@ -179,9 +179,7 @@ private func setCount(_ list: [SchedulerTask], on day: Int) throws -> Int {
 
     let kept = await setup.kept()
     let moved = try #require(kept.first)
-    withKnownIssue("Not today looks for a day past the end date when the days up to it are full") {
-        #expect(moved.scheduledAt <= end)
-    }
+    #expect(moved.scheduledAt <= end)
 }
 
 @Test(.tags(.toVerify)) func notTodayWithNoLaterDayInSevenThatFitsPlacesTheTaskFurtherAheadUpToTheCap() async throws {
