@@ -96,13 +96,9 @@ public struct TodayViewModel {
         wording(state, context: context).headline
     }
 
-    /// The model's wording, its Markdown styled, while it words the plan on screen; otherwise the template.
+    /// The model's header line, or the fixed one while there is none.
     static func briefing(_ state: TodayState, context: PresentationContext) -> AttributedString {
-        guard let worded = state.briefing, worded.plan == state.planned?.plan else {
-            return AttributedString(wording(state, context: context).briefing)
-        }
-        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
-        return (try? AttributedString(markdown: worded.text, options: options)) ?? AttributedString(worded.text)
+        AttributedString(state.headerLine ?? localized("Here's your day.", context.locale))
     }
 
     static func editor(_ state: TodayState, context: PresentationContext, store: TodayStore) -> TaskEditorDataModel? {

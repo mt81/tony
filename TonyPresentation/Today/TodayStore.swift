@@ -26,8 +26,8 @@ public final class TodayStore {
     private(set) var addingWork: Task<Void, Never>?
     /// The latest change to the plan started from a menu, a question or a drag, until it is shown.
     private(set) var planWork: Task<Void, Never>?
-    /// The plan the model is wording, so that it is asked once per plan.
-    private var wordingPlan: DayPlan?
+    /// The header request the model is asked, so that it is asked once per request.
+    private var headerRequest: HeaderRequest?
 
     public init(
         coordinator: SchedulerCoordinator,
@@ -177,20 +177,21 @@ public final class TodayStore {
         state.failure = nil
     }
 
-    /// Shows the plan, and has the model word it when it is new. Keeps the plan on screen when there is none.
+    /// Shows the plan, and has the model word the header when its request is new. Keeps the plan on screen when there is none.
     func show(_ planned: PlannedDay?) async {
         guard let planned else { return }
         state.planned = planned
-        guard state.briefing?.plan != planned.plan, wordingPlan != planned.plan else { return }
-        wordingPlan = planned.plan
         let context = PresentationContext(now: planned.plannedAt, calendar: calendar, locale: locale)
-        let request = TodayWording(planned: planned, userName: nil, context: context).briefingRequest
-        let text = await briefingWriter.briefing(for: request)
-        if wordingPlan == planned.plan {
-            wordingPlan = nil
-        }
-        if let text {
-            state.briefing = TodayState.WordedBriefing(plan: planned.plan, text: text)
+        let request = TodayWording(planned: planned, userName: nil, context: context).headerRequest
+        guard request != headerRequest else { return }
+        headerRequest = request
+        state.headerLine = nil
+        let line = await briefingWriter.wording(for: request)
+        guard headerRequest == request else { return }
+        state.headerLine = line
+        // A model that could not answer is asked again with the next plan.
+        if line == nil {
+            headerRequest = nil
         }
     }
 }

@@ -32,8 +32,8 @@ private final class ScriptedService: LanguageService {
 
     var plans: [String] { calls.withLock { $0 } }
 
-    func briefing(instructions: String, plan: String) async throws -> String {
-        calls.withLock { $0.append(plan) }
+    func wording(instructions: String, prompt: String) async throws -> String {
+        calls.withLock { $0.append(prompt) }
         guard let answer = answers.withLock({ $0.isEmpty ? nil : $0.removeFirst() }) else {
             throw CocoaError(.featureUnsupported)
         }
@@ -100,8 +100,8 @@ func aBriefingMayOnlyNameWhatIsInThePlan(_ briefingCase: BriefingCase) {
     let service = ScriptedService(["  Plants at 8:00, then the gym.\n"])
     let writer = BriefingWriter(service: service)
 
-    let first = await writer.briefing(for: request())
-    let second = await writer.briefing(for: request())
+    let first = await writer.wording(for: request())
+    let second = await writer.wording(for: request())
 
     #expect(first == "Plants at 8:00, then the gym.")
     #expect(second == first)
@@ -112,7 +112,7 @@ func aBriefingMayOnlyNameWhatIsInThePlan(_ briefingCase: BriefingCase) {
     let service = ScriptedService(["Plants at 9:15.", "Plants at 8:00."])
     let writer = BriefingWriter(service: service)
 
-    #expect(await writer.briefing(for: request()) == "Plants at 8:00.")
+    #expect(await writer.wording(for: request()) == "Plants at 8:00.")
     #expect(service.plans.count == 2)
 }
 
@@ -120,8 +120,8 @@ func aBriefingMayOnlyNameWhatIsInThePlan(_ briefingCase: BriefingCase) {
     let service = ScriptedService(["Plants at 9:15.", "Vacuum at 8:00.", "Plants at 8:00."])
     let writer = BriefingWriter(service: service)
 
-    let first = await writer.briefing(for: request())
-    let second = await writer.briefing(for: request())
+    let first = await writer.wording(for: request())
+    let second = await writer.wording(for: request())
 
     #expect(first == nil)
     #expect(second == nil)
@@ -132,8 +132,8 @@ func aBriefingMayOnlyNameWhatIsInThePlan(_ briefingCase: BriefingCase) {
     let service = ScriptedService([nil, nil, "Plants at 8:00."])
     let writer = BriefingWriter(service: service)
 
-    #expect(await writer.briefing(for: request()) == nil)
-    #expect(await writer.briefing(for: request()) == "Plants at 8:00.")
+    #expect(await writer.wording(for: request()) == nil)
+    #expect(await writer.wording(for: request()) == "Plants at 8:00.")
 }
 
 @Test func aChangedPlanIsWordedAgain() async {
@@ -141,11 +141,11 @@ func aBriefingMayOnlyNameWhatIsInThePlan(_ briefingCase: BriefingCase) {
     let writer = BriefingWriter(service: service)
     let smaller = request(items: [.init(time: "08:00", title: "Plants")])
 
-    _ = await writer.briefing(for: request())
+    _ = await writer.wording(for: request())
 
-    #expect(await writer.briefing(for: smaller) == "Only the plants today.")
+    #expect(await writer.wording(for: smaller) == "Only the plants today.")
 }
 
 @Test func withoutAServiceThereIsNoWording() async {
-    #expect(await BriefingWriter(service: nil).briefing(for: request()) == nil)
+    #expect(await BriefingWriter(service: nil).wording(for: request()) == nil)
 }

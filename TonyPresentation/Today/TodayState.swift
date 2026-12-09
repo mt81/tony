@@ -6,19 +6,14 @@ import TonyCore
 @MainActor
 @Observable
 final class TodayState {
-    /// The model's wording of one plan. It is shown for as long as that plan is the one on screen.
-    struct WordedBriefing: Sendable, Equatable {
-        var plan: DayPlan
-        var text: String
-    }
-
     enum Failure: Sendable, Equatable {
         case answer
         case task
     }
 
     var planned: PlannedDay?
-    var briefing: WordedBriefing?
+    /// The model's header line for the latest request; nil while it is asked or when it gave none.
+    var headerLine: String?
     /// The name entered in the You tab; nil when there is none.
     var userName: String?
     /// Nil until it has been read.

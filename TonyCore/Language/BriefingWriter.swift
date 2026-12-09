@@ -1,18 +1,18 @@
 import Foundation
 
-/// Words the day's briefing with the language service: one try, one retry, then nil so that the caller shows its template.
-/// A wording is kept for as long as the plan it words does not change.
+/// Words a request with the language service: one try, one retry, then nil so that the caller shows its fallback.
+/// A wording is kept for as long as the request does not change.
 public actor BriefingWriter {
     private let service: (any LanguageService)?
-    private var cache: [BriefingRequest: String?] = [:]
+    private var cache: [AnyHashable: String?] = [:]
 
     /// Without a service there is never a wording.
     public init(service: (any LanguageService)?) {
         self.service = service
     }
 
-    /// The model's wording of the plan, or nil when it gave no valid one.
-    public func briefing(for request: BriefingRequest) async -> String? {
+    /// The model's wording of the request, or nil when it gave no valid one.
+    public func wording(for request: some WordingRequest) async -> String? {
         if let cached = cache[request] {
             return cached
         }
@@ -20,24 +20,18 @@ public actor BriefingWriter {
 
         var hasAnswered = false
         for _ in 0..<2 {
-            guard let text = try? await service.briefing(instructions: request.instructions, plan: request.prompt()) else { continue }
+            guard let answer = try? await service.wording(instructions: request.instructions, prompt: request.prompt()) else { continue }
             hasAnswered = true
-            if BriefingValidator.problems(in: text, for: request).isEmpty {
-                let briefing = text.trimmingCharacters(in: .whitespacesAndNewlines)
-                cache[request] = briefing
-                return briefing
+            if let text = request.shown(answer) {
+                cache[request] = text
+                return text
             }
         }
-        // A model that answered twice with something invalid is not asked again for this plan.
+        // A model that answered twice with something invalid is not asked again for this request.
         // One that could not answer (not downloaded yet, busy) is asked again next time.
         if hasAnswered {
             cache.updateValue(nil, forKey: request)
         }
         return nil
-    }
-
-    /// The model's header line for Today, or nil when it gave no valid one.
-    public func header(for request: HeaderRequest) async -> String? {
-        nil
     }
 }

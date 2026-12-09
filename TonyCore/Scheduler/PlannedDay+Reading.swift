@@ -92,13 +92,4 @@ extension PlannedDay {
     public func events(on day: Date, calendar: Calendar) -> [CalendarEvent] {
         events.filter { calendar.isDate($0.interval.start, inSameDayAs: day) }
     }
-
-    /// The tasks that are overdue on the day, split into those planned today and the others.
-    public func overdueTasks(on day: Date, calendar: Calendar) -> (planned: [TonyTask], others: [TonyTask]) {
-        let planned = plannedTasks
-        let plannedIDs = Set(planned.map(\.id))
-        let history = TaskHistory(log: log, scheduled: scheduled)
-        let overdue = { (task: TonyTask) in task.isOverdue(history: history, on: day, calendar: calendar) }
-        return (planned.filter(overdue), tasks.filter { !plannedIDs.contains($0.id) && overdue($0) })
-    }
 }

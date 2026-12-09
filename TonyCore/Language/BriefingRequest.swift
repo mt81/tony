@@ -25,8 +25,12 @@ public struct BriefingRequest: Sendable, Hashable {
     /// The prompt stays well under the model's context window: about four characters make a token.
     public static let characterBudget = 1200
 
+    public func prompt() -> String {
+        prompt(characterBudget: Self.characterBudget)
+    }
+
     /// The plan as compact text. Over the budget, the last tasks go.
-    public func prompt(characterBudget: Int = BriefingRequest.characterBudget) -> String {
+    public func prompt(characterBudget: Int) -> String {
         func text(_ items: [Item]) -> String {
             (header + items.map { "\($0.time) \($0.title)" } + footer).joined(separator: "\n")
         }
@@ -35,5 +39,11 @@ public struct BriefingRequest: Sendable, Hashable {
             kept.removeLast()
         }
         return text(kept)
+    }
+}
+
+extension BriefingRequest: WordingRequest {
+    public func shown(_ answer: String) -> String? {
+        BriefingValidator.problems(in: answer, for: self).isEmpty ? answer.trimmingCharacters(in: .whitespacesAndNewlines) : nil
     }
 }

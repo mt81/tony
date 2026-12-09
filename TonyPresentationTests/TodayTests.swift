@@ -742,14 +742,21 @@ func aRejectedLineOrNoAnswerLeavesTheFixedLine(language: String, fixed: String) 
 }
 
 @MainActor
-@Test func oneTaskAndAnEmptyDayHaveTheirOwnSentences() async throws {
-    let one = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")])
-    let none = try Day(hour: 8, tasks: [])
+@Test func theDayShowsItsDateHeadlineFirstTaskAndMeetingsInBothLanguages() async throws {
+    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants"), try Sample.task(2, "Vacuum")], meetings: try morningMeetings())
 
-    #expect(await one.open().briefingText == "One thing would be nice today: Plants.")
-    #expect(await none.open().briefingText == "Nothing needs you today. Enjoy it.")
-    #expect(String(none.viewModel().headline.characters) == "A free day")
-    #expect(none.viewModel().timeline.map(\.id) == ["now"])
+    let english = await day.open()
+    let french = day.viewModel(language: "fr_FR")
+
+    #expect(english.date == "Tuesday 10 November")
+    #expect(String(english.headline.characters) == "A light day")
+    #expect(!english.timeline.contains { $0.id == "now" })
+    #expect(english.taskItems[0].state == .now)
+    #expect(english.taskItems[0].time == "8:00")
+    #expect(english.taskItems[0].check?.title == "Mark Plants as done")
+    #expect(french.date == "mardi 10 novembre")
+    #expect(String(french.headline.characters) == "Une journée légère")
+    #expect(french.events == ["10:00 – 10:20 Daily scrum", "10:20 – 10:40 Weekly sync", "10:40 – 11:00 Design review"])
 }
 
 @MainActor
@@ -778,10 +785,10 @@ private func laundry() throws -> TonyTask {
 
 /// Vacuum was last done on 2 November, every 5 days: overdue. Plants was done yesterday.
 @MainActor
-private func dayWithVacuumOverdue(others: [TonyTask] = [], languageService: (any LanguageService)? = nil) async throws -> Day {
+private func dayWithVacuumOverdue() async throws -> Day {
     let plants = try Sample.task(1, "Plants")
     let vacuum = try Sample.task(2, "Vacuum")
-    let day = try Day(hour: 8, tasks: [plants, vacuum] + others, languageService: languageService)
+    let day = try Day(hour: 8, tasks: [plants, vacuum])
     try await day.repository.complete(try Sample.done(vacuum, day: 2))
     try await day.repository.complete(try Sample.done(plants, day: 9))
     return day
@@ -800,33 +807,6 @@ private func dayWithVacuumOverdue(others: [TonyTask] = [], languageService: (any
     #expect(english.reason == "Its turn today")
     #expect(english.state == .neglected)
     #expect(french.reason == "C'est son tour")
-}
-
-@MainActor
-@Test func severalOverdueTasksTodayShareOneSentenceInBothLanguages() async throws {
-    let gym = try Sample.task(3, "Gym")
-    let day = try await dayWithVacuumOverdue(others: [gym])
-    try await day.repository.complete(try Sample.done(gym, day: 1))
-
-    let english = await day.open()
-    let french = day.viewModel(language: "fr_FR").briefingText
-
-    // In the order of the plan.
-    let names = english.taskItems.map(\.title)
-    #expect(Set(names) == ["Vacuum", "Gym"])
-    #expect(english.briefingText.hasSuffix("\(names[0]) and \(names[1]) are good ones for today."))
-    #expect(french.hasSuffix("\(names[0]) et \(names[1]) tombent bien aujourd'hui."))
-}
-
-@MainActor
-@Test func aTaskDueTodayButNotOverdueIsNotSuggested() async throws {
-    // Plants was never done: neglected, but not overdue.
-    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")])
-
-    let viewModel = await day.open()
-
-    #expect(viewModel.briefingText == "One thing would be nice today: Plants.")
-    #expect(viewModel.taskItems.first?.reason == nil)
 }
 
 // MARK: Add to today

@@ -51,12 +51,25 @@ public actor NotificationFeed {
             return
         }
         scheduledPlanAt = planned.plannedAt
-        let notifications = Self.notifications(for: planned, calendar: calendar, locale: locale)
+        let briefings = await morningBriefings(of: planned)
+        let notifications = Self.notifications(for: planned, briefings: briefings, calendar: calendar, locale: locale)
         for notification in notifications {
             Logger.shared.log(.debug, [.notifications], "scheduled \(notification.id) at \(notification.date.formatted(.iso8601)): \(notification.body)")
         }
         Logger.shared.log(.info, [.notifications], "scheduling \(notifications.count) notifications")
         await scheduler.replace(with: notifications)
+    }
+
+    /// The model's briefing of each morning, by the morning's notification time; a morning it gave none for is left out.
+    private func morningBriefings(of planned: PlannedDay) async -> [Date: String] {
+        let start = calendar.startOfDay(for: planned.plannedAt)
+        var briefings: [Date: String] = [:]
+        for notification in PlannedNotification.schedule(for: planned, calendar: calendar) where notification.kind == .morningSummary {
+            let offset = calendar.dateComponents([.day], from: start, to: calendar.startOfDay(for: notification.date)).day ?? 0
+            let request = MorningBriefing.request(for: planned, dayOffset: offset, at: notification.date, calendar: calendar, locale: locale)
+            briefings[notification.date] = await briefingWriter.wording(for: request)
+        }
+        return briefings
     }
 
     static func notifications(for planned: PlannedDay, briefings: [Date: String] = [:], calendar: Calendar, locale: Locale) -> [LocalNotification] {
@@ -67,7 +80,7 @@ public actor NotificationFeed {
             var step: DayPlan.Item?
             switch notification.kind {
             case .morningSummary:
-                body = localized("Check your plan today", locale)
+                body = briefings[notification.date] ?? localized("Check your plan today", locale)
             case let .step(taskID, stepID):
                 guard let task = tasks[taskID], let taskStep = task.steps.first(where: { $0.id == stepID }) else { return nil }
                 step = items.first { $0.stepID == stepID && $0.interval.start == notification.date }

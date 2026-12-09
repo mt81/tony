@@ -10,11 +10,14 @@ public struct EvaluationCase: Sendable, Equatable, Identifiable {
         case briefing = "Briefings"
         case task = "Tasks"
         case routine = "Routines"
+        case header = "Headers"
     }
 
     public enum Kind: Sendable, Equatable {
         /// Word this plan. The wording must pass the same check as in the app, within the latency target.
         case briefing(BriefingRequest)
+        /// Word the header line. The line must pass the same check as in the app, within the latency target.
+        case header(HeaderRequest)
         /// Read this sentence. The name must hold the keyword, the cadence and the days must be the expected ones,
         /// and the effort must have what the sentence makes clear.
         case task(sentence: String, nameKeyword: String, expected: TaskDraft, effort: EffortReading)
@@ -42,6 +45,7 @@ public struct EvaluationCase: Sendable, Equatable, Identifiable {
     public var group: Group {
         switch kind {
         case .briefing: .briefing
+        case .header: .header
         case .task: .task
         case .routine: .routine
         }
@@ -51,6 +55,7 @@ public struct EvaluationCase: Sendable, Equatable, Identifiable {
     public var input: String {
         switch kind {
         case .briefing(let request): request.prompt()
+        case .header(let request): request.prompt()
         case .task(let sentence, _, _, _): sentence
         case .routine(let description, _): description
         }
@@ -82,13 +87,11 @@ extension EvaluationCase {
         do {
             switch kind {
             case .briefing(let request):
-                let text = try await service.briefing(instructions: request.instructions, plan: request.prompt())
-                let duration = clock.now - start
-                var problems = BriefingValidator.problems(in: text, for: request).map { "\($0)" }
-                if duration > Self.latencyTarget {
-                    problems.append("slower than \(Self.latencyTarget.secondsText)")
-                }
-                return EvaluationResult(output: text, duration: duration, problems: problems)
+                let text = try await service.wording(instructions: request.instructions, prompt: request.prompt())
+                return result(text, problems: BriefingValidator.problems(in: text, for: request).map { "\($0)" }, since: start)
+            case .header(let request):
+                let text = try await service.wording(instructions: request.instructions, prompt: request.prompt())
+                return result(text, problems: request.line(from: text) == nil ? ["the app would drop this line"] : [], since: start)
             case .task(let sentence, let nameKeyword, let expected, let effort):
                 let instructions = ModelInstructions.task(locale, now: Self.evaluationDay, calendar: Self.calendar)
                 let draft = try await service.taskReading(instructions: instructions, sentence: sentence)
@@ -125,6 +128,13 @@ extension EvaluationCase {
         } catch {
             return EvaluationResult(output: "", duration: clock.now - start, problems: ["no answer: \(error.localizedDescription)"])
         }
+    }
+
+    /// A wording passes under the latency target when its check finds nothing.
+    private func result(_ text: String, problems: [String], since start: ContinuousClock.Instant) -> EvaluationResult {
+        let duration = ContinuousClock.now - start
+        let slow = duration > Self.latencyTarget ? ["slower than \(Self.latencyTarget.secondsText)"] : []
+        return EvaluationResult(output: text, duration: duration, problems: problems + slow)
     }
 
     /// The set is fixed, so its calendar is too: Gregorian, weeks from Monday.

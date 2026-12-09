@@ -82,7 +82,7 @@ private struct FixedService: LanguageService {
     var reading: TaskReading?
     var routine: Routine?
 
-    func briefing(instructions: String, plan: String) async throws -> String { throw CocoaError(.featureUnsupported) }
+    func wording(instructions: String, prompt: String) async throws -> String { throw CocoaError(.featureUnsupported) }
 
     func taskReading(instructions: String, sentence: String) async throws -> TaskReading {
         guard let reading else { throw CocoaError(.featureUnsupported) }

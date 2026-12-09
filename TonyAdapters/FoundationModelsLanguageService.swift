@@ -7,7 +7,7 @@ public struct FoundationModelsLanguageService: LanguageService {
     public init() {}
 
     @Generable
-    struct BriefingText {
+    struct WordingText {
         var text: String
     }
 
@@ -78,8 +78,11 @@ public struct FoundationModelsLanguageService: LanguageService {
         case modelUnavailable
     }
 
-    public func briefing(instructions: String, plan: String) async throws -> String {
-        try await session(instructions).respond(to: plan, generating: BriefingText.self).content.text
+    /// A little variety, so the same state does not read the same every day.
+    private static let wordingOptions = GenerationOptions(temperature: 0.4)
+
+    public func wording(instructions: String, prompt: String) async throws -> String {
+        try await session(instructions).respond(to: prompt, generating: WordingText.self, options: Self.wordingOptions).content.text
     }
 
     public func taskReading(instructions: String, sentence: String) async throws -> TaskReading {
