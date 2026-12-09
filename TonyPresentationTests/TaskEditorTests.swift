@@ -360,6 +360,14 @@ func everyDayWithDaysIsNeverCustom(weekdays: Set<Locale.Weekday>, repeats: TaskE
     #expect(state.task.requirements.weekdays.isEmpty)
 }
 
+@Test func aOneTimeTaskSavedFromTheFormWithNoStartStartsNow() throws {
+    // Sheet row 40
+    var state = try reviewing()
+    _ = TaskEditor.reduce(&state, .occurrenceChanged(.once))
+
+    #expect(state.editedTask.schedule == .onceBetween(start: try Sample.november(10), end: nil))
+}
+
 // MARK: Type and goal
 
 #if false // #117: rewritten from the test sheet

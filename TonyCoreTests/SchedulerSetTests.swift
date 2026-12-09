@@ -77,16 +77,46 @@ private let setID = UUID()
     #expect(kept.map(\.setID) == [log[0].setID])
 }
 
-@Test func schedulingAgainWhileASetIsUndoneMakesNoSecondSet() throws {
+enum UndoneSet: CaseIterable, CustomTestStringConvertible {
+    case severalTasks
+    case dailyTask
+    case everyTwoDaysNeverDone
+
+    var testDescription: String { "\(self)" }
+
+    func tasks() throws -> [TonyTask] {
+        switch self {
+        case .severalTasks:
+            return [try Fixtures.task(1, "Plants"), try Fixtures.dueLaundry()]
+        case .dailyTask:
+            return [try Fixtures.task(1, "Supplements", cadence: .every(1, .day))]
+        case .everyTwoDaysNeverDone:
+            var task = try Fixtures.task(1, "Gym", cadence: .every(2, .day))
+            task.createdAt = try Fixtures.november(7)
+            return [task]
+        }
+    }
+
+    /// The day of the one set, when the case is about where it goes.
+    var day: Int? { self == .everyTwoDaysNeverDone ? 9 : nil }
+}
+
+@Test(arguments: UndoneSet.allCases)
+func schedulingAgainWhileASetIsUndoneMakesNoSecondSet(undone: UndoneSet) throws {
     // Sheet row 7
-    var scene = try SchedulerScene([try Fixtures.task(1, "Plants"), try Fixtures.dueLaundry()])
+    let tasks = try undone.tasks()
+    var scene = try SchedulerScene(tasks)
     let first = try scene.schedule()
 
     scene.list = first
     let second = try scene.schedule()
 
-    #expect(first.count == 2)
+    #expect(first.count == tasks.count)
+    #expect(first.flattened.count == tasks.flatMap(\.steps).count)
     #expect(second == first)
+    if let day = undone.day {
+        #expect(first.map(\.day) == [try Fixtures.november(day)])
+    }
 }
 
 @Test func aOneTimeTaskDoneIsLoggedAndStartsNoNewSet() async throws {

@@ -21,16 +21,6 @@ import Testing
     #expect(try scene.schedule() == [fold])
 }
 
-@Test func aTaskScheduledTwoDaysAgoAndNeverDoneStaysAtItsTime() throws {
-    // Sheet row 9
-    let task = try Fixtures.task(1, "Plants")
-    let missed = try #require(task.schedulerSet(setID: UUID(), scheduledAt: try Fixtures.november(5, hour: 10)))
-    var scene = try SchedulerScene([task])
-    scene.list = [missed]
-
-    #expect(try scene.schedule() == [missed])
-}
-
 // MARK: New sets
 
 @Test func aNewSetIsPlacedOnOneDayInOrderEachAfterTheOneBeforeAndItsWait() throws {
@@ -50,6 +40,7 @@ enum NoRoomToday: CaseIterable, CustomTestStringConvertible {
     case requirements
     case freeTime
     case energy
+    case orderAndWaits
 
     var testDescription: String { "\(self)" }
 
@@ -70,6 +61,9 @@ enum NoRoomToday: CaseIterable, CustomTestStringConvertible {
             scene.busyIntervals = try Fixtures.meetingsAllDay(6)
             scene.configuration = try Fixtures.drainingConfiguration()
             return (scene, 7)
+        case .orderAndWaits:
+            // At 22:30 the move to the dryer would come after the evening.
+            return (try SchedulerScene([task], hour: 22, minute: 30), 8)
         }
     }
 }
@@ -179,7 +173,8 @@ struct EndDateCase: Sendable, CustomTestStringConvertible {
 
 private let endDateCases = [
     EndDateCase(testDescription: "a day before the end is free", heavyDays: [7], end: 9, expectedDay: 8),
-    EndDateCase(testDescription: "every day up to the end is over budget", heavyDays: [7, 8], end: 8, expectedDay: 8)
+    EndDateCase(testDescription: "every day up to the end is over budget", heavyDays: [7, 8], end: 8, expectedDay: 8),
+    EndDateCase(testDescription: "the end day is today and over budget", heavyDays: [7], end: 7, expectedDay: 7)
 ]
 
 @Test(arguments: endDateCases)
@@ -205,7 +200,7 @@ enum FitsNoDayBeforeTheEnd: CaseIterable, CustomTestStringConvertible {
 
 @Test(arguments: FitsNoDayBeforeTheEnd.allCases)
 func aTaskWithAnEndDateThatFitsNoDayBeforeItsEndGoesOnItsLastDayWhateverItNeeds(reason: FitsNoDayBeforeTheEnd) throws {
-    // Sheet row 19
+    // Sheet row 113
     var task = try Fixtures.task(1, "Tax return", cadence: nil)
     task.schedule = .onceBetween(start: nil, end: try Fixtures.november(8, hour: 20))
     var scene = try SchedulerScene([task])
@@ -273,4 +268,28 @@ func aTaskWithAnEndDateThatFitsNoDayBeforeItsEndGoesOnItsLastDayWhateverItNeeds(
     #expect(thursday.plan.items.filter(\.isDone).map(\.schedulerTaskID) == [done.id])
     #expect(today.plan.items.filter(\.isDone).map(\.schedulerTaskID) == [doneToday.id])
     #expect(thursday.plan.undone.map(\.schedulerTaskID) == [missed.id])
+}
+
+// MARK: Energy
+
+@Test func theNextMorningsChargeComesFromTheNightsSleepAndWithNoHealthDataTheRoutinesNightCounts() throws {
+    // Sheet row 32
+    let monday = try Fixtures.meetingsAllDay(2)
+    let night = DateInterval(start: try Fixtures.november(2, hour: 23), end: try Fixtures.november(3, hour: 7))
+    let routinesNight = Night(day: try Fixtures.november(3), interval: night, minutesAsleep: 480, awakenings: 0, source: .sleepSchedule)
+    let shortNight = Night(
+        day: try Fixtures.november(3),
+        interval: DateInterval(start: try Fixtures.november(3, hour: 3), end: try Fixtures.november(3, hour: 7)),
+        minutesAsleep: 240,
+        awakenings: 0,
+        source: .sleepTracker
+    )
+
+    let withoutHealth = try Fixtures.energy(busyIntervals: monday, day: 3)
+    let withTheRoutinesNight = try Fixtures.energy(nights: [routinesNight], busyIntervals: monday, day: 3)
+    let withAShortNight = try Fixtures.energy(nights: [shortNight], busyIntervals: monday, day: 3)
+
+    #expect(withoutHealth.sleep.map(\.interval).contains(night))
+    #expect(withoutHealth.morning == withTheRoutinesNight.morning)
+    #expect(withAShortNight.morning.reservoir < withoutHealth.morning.reservoir)
 }

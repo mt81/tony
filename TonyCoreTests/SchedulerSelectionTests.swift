@@ -174,6 +174,16 @@ func aSubtaskLongerThanAnyBlockOrFreeOnlyAtNightFitsNoBlock(reason: DoesNotFit) 
 
 // MARK: Score
 
+@Test func rankZeroIsTheTopAndANegativeRankCountsAsZero() throws {
+    // Sheet row 82
+    let tasks = try [0, 1, -1].enumerated().map { try Fixtures.task($0.offset + 1, "Task", rank: $0.element) }
+    let scene = try SchedulerScene(tasks)
+    let scores = try tasks.map { Scheduler.score($0, input: try scene.input(), history: Fixtures.history()) }
+
+    #expect(scores[0] > scores[1])
+    #expect(scores[2] == scores[0])
+}
+
 @Test func overdueWeighsNoMoreThanTheCap() throws {
     // Sheet row 83
     let daily = try Fixtures.task(1, "Supplements", rank: 0, cadence: .every(1, .day))

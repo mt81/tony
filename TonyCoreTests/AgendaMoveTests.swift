@@ -28,11 +28,24 @@ private func placed(_ number: Int, day: Int, hour: Int) throws -> SchedulerTask 
     #expect(result.allSatisfy { $0.placement == .user })
 }
 
-@Test func aSubtaskMovedOntoAMeetingStaysOverTheMeeting() throws {
+struct MoveOntoMeeting: Sendable, CustomTestStringConvertible {
+    var testDescription: String
+    var from: (day: Int, hour: Int)
+    /// The meeting runs for an hour from `hour:00` on `day`; the subtask is put 15 minutes into it.
+    var meeting: (day: Int, hour: Int)
+}
+
+private let movesOntoAMeeting = [
+    MoveOntoMeeting(testDescription: "the same day", from: (7, 14), meeting: (7, 16)),
+    MoveOntoMeeting(testDescription: "a later day", from: (8, 10), meeting: (9, 10))
+]
+
+@Test(arguments: movesOntoAMeeting)
+func aSubtaskMovedOntoAMeetingStaysOverTheMeeting(move: MoveOntoMeeting) throws {
     // Sheet row 162
-    let task = try placed(1, day: 7, hour: 14)
-    let start = try Fixtures.november(7, hour: 16, minute: 15)
-    let meeting = DateInterval(start: try Fixtures.november(7, hour: 16), end: try Fixtures.november(7, hour: 17))
+    let task = try placed(1, day: move.from.day, hour: move.from.hour)
+    let start = try Fixtures.november(move.meeting.day, hour: move.meeting.hour, minute: 15)
+    let meeting = DateInterval(start: try Fixtures.november(move.meeting.day, hour: move.meeting.hour), duration: 3600)
 
     #expect(try moved(task, to: start, among: [task], meetings: [meeting]).map(\.scheduledAt) == [start])
 }
@@ -46,17 +59,8 @@ private func placed(_ number: Int, day: Int, hour: Int) throws -> SchedulerTask 
     #expect(try moved(task, to: start, among: [task, other]).map(\.scheduledAt) == [start])
 }
 
-@Test func aSubtaskMovedOnALaterDayOntoAMeetingStaysOverTheMeeting() throws {
-    // Sheet row 181
-    let task = try placed(1, day: 8, hour: 10)
-    let start = try Fixtures.november(9, hour: 10, minute: 15)
-    let meeting = DateInterval(start: try Fixtures.november(9, hour: 10), end: try Fixtures.november(9, hour: 11))
-
-    #expect(try moved(task, to: start, among: [task], meetings: [meeting]).map(\.scheduledAt) == [start])
-}
-
 @Test func theLaterSubtasksOfAMovedSubtaskShiftWithItKeepingTheirOrderAndWaits() throws {
-    // Sheet rows 160 and 183
+    // Sheet row 160
     let laundry = try Fixtures.dueLaundry()
     let set = try #require(laundry.schedulerSet(setID: UUID(), scheduledAt: try Fixtures.november(7, hour: 13)))
     let times = [try Fixtures.november(8, hour: 8, minute: 30), try Fixtures.november(8, hour: 12, minute: 30), try Fixtures.november(8, hour: 17)]

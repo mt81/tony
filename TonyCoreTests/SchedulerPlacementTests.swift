@@ -92,18 +92,6 @@ private func laundryWithAnHourToWait() throws -> TonyTask {
     #expect(set.map(\.scheduledAt) == set.map(\.scheduledAt).sorted())
 }
 
-@Test func aNewSetThatCannotAllFitTodayInOrderGoesWholeToTheNextDayThatFits() throws {
-    // Sheet row 92
-    let laundry = try Fixtures.dueLaundry()
-    // At 22:30 the move to the dryer would come after the evening.
-    let scene = try SchedulerScene([laundry], hour: 22, minute: 30)
-
-    let set = try scene.schedule().set(of: laundry.id)
-
-    #expect(set.count == 3)
-    #expect(try set.allSatisfy { $0.day == (try Fixtures.november(8)) })
-}
-
 @Test func subtasksOfTwoTasksDoNotOverlap() throws {
     // Sheet row 93
     let tasks = try (1...2).map { try Fixtures.task($0, "Task \($0)", rank: $0) }
@@ -132,11 +120,13 @@ private func laundryWithAnHourToWait() throws -> TonyTask {
 
 @Test func theSchedulerListSavedAndReadBackIsTheSame() throws {
     // Sheet row 95
-    let list = try laundryDay(at: 7).schedule()
+    let scene = try laundryDay(at: 7)
+    let list = try scene.schedule()
+    let week = WeekPlan(days: Scheduler.days(of: list, input: try scene.input()).days)
 
-    let data = try JSONEncoder().encode(list)
-
-    #expect(try JSONDecoder().decode([SchedulerTask].self, from: data) == list)
+    #expect(try JSONDecoder().decode([SchedulerTask].self, from: JSONEncoder().encode(list)) == list)
+    #expect(!week.days.isEmpty)
+    #expect(try JSONDecoder().decode(WeekPlan.self, from: JSONEncoder().encode(week)) == week)
 }
 
 // MARK: Lunch and reasons
