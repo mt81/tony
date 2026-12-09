@@ -173,6 +173,17 @@ private func repository(with names: [String]) async throws -> (SwiftDataReposito
     #expect(try await repository.preferences() == [lunch, snow])
 }
 
+@Test func aSchedulerListThatCantBeReadIsDroppedForAFreshOne() async throws {
+    let container = try SwiftDataRepository.container(ModelConfiguration(isStoredInMemoryOnly: true))
+    let context = ModelContext(container)
+    context.insert(SchedulerListRecord(json: Data(#"[{"placedByUser":true}]"#.utf8)))
+    try context.save()
+    let repository = SwiftDataRepository(modelContainer: container)
+
+    #expect(try await repository.schedulerTasks().isEmpty)
+    #expect(try ModelContext(container).fetch(FetchDescriptor<SchedulerListRecord>()).isEmpty)
+}
+
 @Test func dataIsThereForASecondRepositoryOnTheSameStore() async throws {
     let container = try SwiftDataRepository.container(ModelConfiguration(isStoredInMemoryOnly: true))
     let first = SwiftDataRepository(modelContainer: container)

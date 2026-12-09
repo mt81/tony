@@ -1,6 +1,7 @@
 import Foundation
 import SwiftData
 import TonyCore
+import TonyLog
 
 @ModelActor
 public actor SwiftDataRepository: Repository {
@@ -70,9 +71,17 @@ public actor SwiftDataRepository: Repository {
 
     // MARK: Scheduler list and task log
 
+    /// A list saved in a format this build can't read is dropped, so the scheduler starts a fresh one from the tasks.
     public func schedulerTasks() throws -> [SchedulerTask] {
-        try modelContext.fetch(FetchDescriptor<SchedulerListRecord>()).first
-            .map { try JSONDecoder().decode([SchedulerTask].self, from: $0.json) } ?? []
+        guard let record = try modelContext.fetch(FetchDescriptor<SchedulerListRecord>()).first else { return [] }
+        do {
+            return try JSONDecoder().decode([SchedulerTask].self, from: record.json)
+        } catch is DecodingError {
+            Logger.shared.log(.error, [.plan], "scheduler list dropped: it can't be read in this format")
+            modelContext.delete(record)
+            try modelContext.save()
+            return []
+        }
     }
 
     public func save(_ schedulerTasks: [SchedulerTask]) throws {
