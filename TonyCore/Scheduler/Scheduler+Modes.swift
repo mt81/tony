@@ -38,7 +38,7 @@ extension Scheduler {
         func time(of setID: UUID) -> TimeInterval {
             board.sets[setID].filter { $0.interval.overlaps(day.interval) }.reduce(0) { $0 + $1.duration }
         }
-        let stuck = board.sets.tasks.filter { $0.interval.overlaps(day.interval) && !$0.isMovable(at: input.now) }
+        let stuck = board.tasks(on: index).filter { !$0.isMovable(at: input.now) }
         var used = doneTime(on: day, log: input.log) + stuck.reduce(0) { $0 + $1.duration }
         let byScore = inOrder(movable.compactMap(task(of:)), input: input, history: board.history)
         var leaving: [UUID] = []

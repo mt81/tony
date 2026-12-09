@@ -10,11 +10,13 @@ extension SchedulerTask {
 /// The undone sets, each as its tasks in order, unlinked, by set.
 struct TaskSets: Sendable {
     private var sets: [UUID: [SchedulerTask]] = [:]
+    /// The set of each task: a task has at most one undone set.
+    private var setIDByTask: [UUID: UUID] = [:]
 
     /// The sets of the first undone tasks of the scheduler list.
     init(heads: [SchedulerTask]) {
         for head in heads {
-            sets[head.setID] = head.chain.map(\.alone)
+            store(head.chain.map(\.alone))
         }
     }
 
@@ -38,7 +40,7 @@ struct TaskSets: Sendable {
 
     /// The set of the task, when it has one.
     func set(ofTask taskID: UUID) -> [SchedulerTask]? {
-        sets.values.first { $0.first?.taskID == taskID }
+        setIDByTask[taskID].flatMap { sets[$0] }
     }
 
     /// The set that holds the scheduler task.
@@ -49,6 +51,7 @@ struct TaskSets: Sendable {
     mutating func store(_ set: [SchedulerTask]) {
         guard let first = set.first else { return }
         sets[first.setID] = set
+        setIDByTask[first.taskID] = first.setID
     }
 
     /// Each task takes the place of the one with its id.
@@ -60,13 +63,9 @@ struct TaskSets: Sendable {
     }
 
     mutating func remove(setID: UUID) {
+        if let taskID = sets[setID]?.first?.taskID {
+            setIDByTask[taskID] = nil
+        }
         sets[setID] = nil
-    }
-
-    /// Where the tasks that are not `excluded` sit within `day`.
-    func intervals(in day: DateInterval, excluding excluded: Set<UUID>) -> [DateInterval] {
-        sets.values.flatMap { $0 }
-            .filter { !excluded.contains($0.id) && $0.interval.overlaps(day) }
-            .map(\.interval)
     }
 }

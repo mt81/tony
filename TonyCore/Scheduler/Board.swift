@@ -8,13 +8,21 @@ struct Board {
     /// The charge at the end of each day, nil while it depends on a day that changed.
     private var dayEnds: [EnergyState?]
     private let subtaskDurations: [UUID: TimeInterval]
+    /// The tasks on each day read, by day index, so a day is looked at without going through every task.
+    private var byDay: [[SchedulerTask]]
 
     init(_ input: SchedulerInput, heads: [SchedulerTask]) {
         self.input = input
         history = TaskHistory(log: input.log, scheduled: input.list)
         sets = TaskSets(heads: heads)
         dayEnds = Array(repeating: nil, count: input.days.count)
+        byDay = Array(repeating: [], count: input.days.count)
         subtaskDurations = Dictionary(input.tasks.flatMap(\.steps).map { ($0.id, $0.duration) }) { first, _ in first }
+        for task in sets.tasks {
+            for index in dayIndexes(overlapping: task.interval) {
+                byDay[index].append(task)
+            }
+        }
     }
 
     var list: [SchedulerTask] {
@@ -36,17 +44,44 @@ struct Board {
         input.days.firstIndex { $0.interval.holds(date) }
     }
 
+    /// The tasks on the day.
+    func tasks(on index: Int) -> [SchedulerTask] {
+        byDay[index]
+    }
+
     /// The set stored, and the charge of the days it touches worked out again.
     mutating func store(_ set: [SchedulerTask]) {
-        let touched = (sets[set.first?.setID ?? UUID()] + set).compactMap { dayIndex(of: $0.scheduledAt) }
+        guard let setID = set.first?.setID else { return }
+        let touched = take(setID) + set.flatMap { dayIndexes(overlapping: $0.interval) }
         sets.store(set)
+        for task in set {
+            for index in dayIndexes(overlapping: task.interval) {
+                byDay[index].append(task)
+            }
+        }
         invalidate(from: touched.min())
     }
 
     mutating func remove(setID: UUID) {
-        let touched = sets[setID].compactMap { dayIndex(of: $0.scheduledAt) }
+        let touched = take(setID)
         sets.remove(setID: setID)
         invalidate(from: touched.min())
+    }
+
+    /// The set's tasks taken off their days; the days they were on.
+    private mutating func take(_ setID: UUID) -> [Int] {
+        let ids = Set(sets[setID].map(\.id))
+        let touched = sets[setID].flatMap { dayIndexes(overlapping: $0.interval) }
+        for index in Set(touched) {
+            byDay[index].removeAll { ids.contains($0.id) }
+        }
+        return touched
+    }
+
+    /// The indexes of the days read that the interval overlaps.
+    private func dayIndexes(overlapping interval: DateInterval) -> [Int] {
+        guard let first = input.days.firstIndex(where: { $0.interval.end > interval.start }) else { return [] }
+        return Array(input.days[first...].prefix { $0.interval.start < interval.end }.indices)
     }
 
     private mutating func invalidate(from index: Int?) {
@@ -73,9 +108,8 @@ struct Board {
 
     /// What the tasks planned on the day drain; a task already over is not counted.
     func activities(on index: Int, excluding excluded: Set<UUID> = []) -> [EnergyActivity] {
-        let day = input.days[index].interval
-        return sets.tasks
-            .filter { !excluded.contains($0.id) && $0.interval.overlaps(day) && $0.interval.end > input.now }
+        byDay[index]
+            .filter { !excluded.contains($0.id) && $0.interval.end > input.now }
             .map(Scheduler.activity(of:))
     }
 }

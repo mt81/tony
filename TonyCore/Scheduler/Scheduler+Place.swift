@@ -31,8 +31,8 @@ extension Scheduler {
 
     /// A movable task a meeting now overlaps. A task the scheduler put over a meeting is not counted: it never moves for one.
     private static func isCovered(_ task: SchedulerTask, board: Board) -> Bool {
-        guard task.isMovable(at: board.input.now), task.placement != .overMeeting else { return false }
-        return board.input.days.contains { day in
+        guard task.isMovable(at: board.input.now), task.placement != .overMeeting, let index = board.dayIndex(of: task.scheduledAt) else { return false }
+        return board.input.days[index...].prefix { $0.interval.start < task.interval.end }.contains { day in
             day.blocks.contains { $0.availability == .busy && $0.interval.overlaps(task.interval) }
         }
     }
@@ -63,8 +63,9 @@ extension Scheduler {
 
     /// Each set in turn, the best claim on the time first. A set due after the days read keeps the time it had.
     static func place(_ pending: [PendingSet], board: inout Board) {
-        let order = inOrder(pending.map(\.task), input: board.input, history: board.history).map(\.id)
-        for set in pending.sorted(by: { order.firstIndex(of: $0.task.id) ?? 0 < order.firstIndex(of: $1.task.id) ?? 0 }) {
+        let order = inOrder(pending.map(\.task), input: board.input, history: board.history)
+        let position = Dictionary(order.enumerated().map { ($1.id, $0) }) { first, _ in first }
+        for set in pending.sorted(by: { position[$0.task.id] ?? 0 < position[$1.task.id] ?? 0 }) {
             let placed = fit(set, board: &board) ?? set.tasks
             board.store((set.staying + placed).sorted { $0.scheduledAt < $1.scheduledAt })
             log("\(set.task.name) at \(time(placed[0].scheduledAt, in: board))")
@@ -103,9 +104,13 @@ extension Scheduler {
         guard let nearest = set.nearest else {
             return placeOnFirstDay(set.tasks, notBefore: set.notBefore, through: lastDay, strictness: .strict, board: &board)
         }
-        let later = placeOnFirstDay(set.tasks, notBefore: max(nearest, set.notBefore), through: lastDay, strictness: .strict, board: &board)
         let latestByEnd = lastDay.map { min(nearest, board.input.days[$0].interval.end) } ?? nearest
-        guard let earlier = placeOnLastDay(set.tasks, notBefore: set.notBefore, startingBy: latestByEnd, board: &board) else { return later }
+        let earlier = placeOnLastDay(set.tasks, notBefore: set.notBefore, startingBy: latestByEnd, board: &board)
+        // Later days are searched only as far as the earlier place is before: past that, they can't be closer.
+        let reach = earlier.flatMap { board.dayIndex(of: nearest.addingTimeInterval(nearest.timeIntervalSince($0[0].scheduledAt))) }
+        let through = [lastDay, reach].compactMap { $0 }.min()
+        let later = placeOnFirstDay(set.tasks, notBefore: max(nearest, set.notBefore), through: through, strictness: .strict, board: &board)
+        guard let earlier else { return later }
         guard let later else { return earlier }
         let distanceBefore = nearest.timeIntervalSince(earlier[0].scheduledAt)
         return distanceBefore <= later[0].scheduledAt.timeIntervalSince(nearest) ? earlier : later

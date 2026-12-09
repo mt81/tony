@@ -76,7 +76,7 @@ extension Scheduler {
         let others = board.activities(on: index, excluding: excluded)
         let room = DayRoom(
             context: day.remaining(from: energy.from),
-            occupied: strictness == .overTasks ? [] : board.sets.intervals(in: day.interval, excluding: excluded),
+            occupied: strictness == .overTasks ? [] : board.tasks(on: index).filter { !excluded.contains($0.id) }.map(\.interval),
             stretch: Stretch(
                 forecast: energy.forecast(adding: others),
                 configuration: board.input.configuration.energy,
