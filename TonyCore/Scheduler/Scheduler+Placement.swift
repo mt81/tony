@@ -73,12 +73,12 @@ extension Scheduler {
 
         let energy = board.energy(on: index)
         let excluded = Set(tasks.map(\.id))
-        let others = board.activities(on: index, excluding: excluded)
+        let forecast = board.forecast(on: index, excluding: excluded)
         let room = DayRoom(
             context: day.remaining(from: energy.from),
             occupied: strictness == .overTasks ? [] : board.tasks(on: index).filter { !excluded.contains($0.id) }.map(\.interval),
             stretch: Stretch(
-                forecast: energy.forecast(adding: others),
+                forecast: forecast,
                 configuration: board.input.configuration.energy,
                 baseDurations: board.baseDurations(of: tasks)
             )
@@ -94,7 +94,8 @@ extension Scheduler {
         }
         guard let placed = laidOut else { return nil }
         guard strictness == .strict else { return placed }
-        return energy.isWithinBudget(energy.forecast(adding: others + placed.map(Scheduler.activity(of:)))) ? placed : nil
+        let others = board.activities(on: index, excluding: excluded)
+        return energy.isWithinBudget(with: others + placed.map(Scheduler.activity(of:)), changing: forecast) ? placed : nil
     }
 
     /// Why a task sits where it does on the day.

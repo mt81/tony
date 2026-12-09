@@ -5,8 +5,9 @@ struct Board {
     let input: SchedulerInput
     let history: TaskHistory
     private(set) var sets: TaskSets
-    /// The charge at the end of each day, nil while it depends on a day that changed.
-    private var dayEnds: [EnergyState?]
+    /// Each day's charge with its tasks, and the day's energy it comes from; nil while it depends on a day that changed.
+    private var forecasts: [EnergyForecast?]
+    private var energies: [DayEnergy?]
     private let subtaskDurations: [UUID: TimeInterval]
     /// The tasks on each day read, by day index, so a day is looked at without going through every task.
     private var byDay: [[SchedulerTask]]
@@ -15,7 +16,8 @@ struct Board {
         self.input = input
         history = TaskHistory(log: input.log, scheduled: input.list)
         sets = TaskSets(heads: heads)
-        dayEnds = Array(repeating: nil, count: input.days.count)
+        forecasts = Array(repeating: nil, count: input.days.count)
+        energies = Array(repeating: nil, count: input.days.count)
         byDay = Array(repeating: [], count: input.days.count)
         subtaskDurations = Dictionary(input.tasks.flatMap(\.steps).map { ($0.id, $0.duration) }) { first, _ in first }
         for task in sets.tasks {
@@ -86,24 +88,36 @@ struct Board {
 
     private mutating func invalidate(from index: Int?) {
         guard let index else { return }
-        for later in index..<dayEnds.count {
-            dayEnds[later] = nil
+        for later in index..<forecasts.count {
+            forecasts[later] = nil
+        }
+        // A day's energy depends only on the charge the day before leaves.
+        for later in (index + 1)..<max(energies.count, index + 1) {
+            energies[later] = nil
         }
     }
 
     /// The day's charge, from what the days before it leave.
     mutating func energy(on index: Int) -> DayEnergy {
-        DayEnergy(day: input.days[index], start: index == 0 ? input.energy.morning : end(ofDay: index - 1), input: input)
-    }
-
-    private mutating func end(ofDay index: Int) -> EnergyState {
-        if let cached = dayEnds[index] {
+        if let cached = energies[index] {
             return cached
         }
-        let day = energy(on: index)
-        let end = day.forecast(adding: activities(on: index)).end
-        dayEnds[index] = end
-        return end
+        let made = DayEnergy(day: input.days[index], start: index == 0 ? input.energy.morning : forecast(on: index - 1).end, input: input)
+        energies[index] = made
+        return made
+    }
+
+    /// The day's charge with its tasks but the excluded ones; kept until the day changes.
+    mutating func forecast(on index: Int, excluding excluded: Set<UUID> = []) -> EnergyForecast {
+        guard !byDay[index].contains(where: { excluded.contains($0.id) }) else {
+            return energy(on: index).forecast(adding: activities(on: index, excluding: excluded))
+        }
+        if let cached = forecasts[index] {
+            return cached
+        }
+        let made = energy(on: index).forecast(adding: activities(on: index))
+        forecasts[index] = made
+        return made
     }
 
     /// What the tasks planned on the day drain; a task already over is not counted.

@@ -11,13 +11,6 @@ extension Scheduler {
         let overlapping = overlappingIDs(of: tasks)
         let meetings = input.days.flatMap { $0.blocks.filter { $0.availability == .busy }.map(\.interval) }
         let byDay = Dictionary(grouping: tasks) { calendar.startOfDay(for: $0.scheduledAt) }
-        var forecasts: [Int: EnergyForecast] = [:]
-        func forecast(on index: Int) -> EnergyForecast {
-            if let known = forecasts[index] { return known }
-            let made = board.energy(on: index).forecast(adding: board.activities(on: index))
-            forecasts[index] = made
-            return made
-        }
 
         var days: [WeekPlan.Day] = []
         let today = calendar.startOfDay(for: input.now)
@@ -33,7 +26,7 @@ extension Scheduler {
                     stepID: task.subtaskID,
                     interval: task.interval,
                     reason: reason(for: task, in: index.map { input.days[$0] }),
-                    charge: index.flatMap { forecast(on: $0).charge(at: task.scheduledAt) },
+                    charge: index.flatMap { board.forecast(on: $0).charge(at: task.scheduledAt) },
                     overlaps: overlapping.contains(task.id) || meetings.contains { $0.overlaps(task.interval) }
                 )
             }
@@ -52,7 +45,7 @@ extension Scheduler {
             guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
             day = next
         }
-        return (days, input.days.isEmpty ? nil : forecast(on: 0))
+        return (days, input.days.isEmpty ? nil : board.forecast(on: 0))
     }
 }
 

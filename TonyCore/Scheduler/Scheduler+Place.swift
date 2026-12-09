@@ -61,29 +61,64 @@ extension Scheduler {
         return PendingSet(task: task, tasks: moving, staying: staying, notBefore: bounds.max() ?? now, nearest: nearest ? firstMoving.scheduledAt : nil)
     }
 
-    /// Each set in turn, the best claim on the time first. A set due after the days read keeps the time it had.
+    /// The sets a meeting covers first, by time, each to its nearest time; then the others day by day, each day taking the waiting
+    /// sets in order of claim on the time, so a day's charge is worked out once as it fills. A set that fits no day goes
+    /// where nothing fits; one due after the days read keeps the time it had.
     static func place(_ pending: [PendingSet], board: inout Board) {
         let order = inOrder(pending.map(\.task), input: board.input, history: board.history)
         let position = Dictionary(order.enumerated().map { ($1.id, $0) }) { first, _ in first }
-        for set in pending.sorted(by: { position[$0.task.id] ?? 0 < position[$1.task.id] ?? 0 }) {
-            let placed = fit(set, board: &board) ?? set.tasks
-            board.store((set.staying + placed).sorted { $0.scheduledAt < $1.scheduledAt })
-            log("\(set.task.name) at \(time(placed[0].scheduledAt, in: board))")
+        let ordered = pending.sorted { position[$0.task.id] ?? 0 < position[$1.task.id] ?? 0 }
+        // Covered sets go by time, so each one changes only the charge of days not yet looked at.
+        for set in ordered.filter({ $0.nearest != nil }).sorted(by: { $0.nearest ?? .distantPast < $1.nearest ?? .distantPast }) {
+            keep(set, nearestFit(set, board: &board) ?? whereNothingFits(set, board: &board) ?? set.tasks, board: &board)
+        }
+        var waiting: [PendingSet] = []
+        for set in ordered where set.nearest == nil {
+            if case .onceAt(let date) = set.task.schedule, set.staying.isEmpty {
+                keep(set, stacked(set.tasks, from: date), board: &board)
+            } else {
+                waiting.append(set)
+            }
+        }
+        for index in board.input.days.indices where !waiting.isEmpty {
+            waiting = fill(day: index, with: waiting, board: &board)
+        }
+        for set in waiting {
+            keep(set, whereNothingFits(set, board: &board) ?? set.tasks, board: &board)
         }
     }
 
-    /// Where it fits by its end date, nearest its time or else as early as it can; else its target day whatever it needs,
-    /// in free time; else its due day over other tasks; else over a meeting. Nil when it is due after the days read.
-    private static func fit(_ set: PendingSet, board: inout Board) -> [SchedulerTask]? {
-        if case .onceAt(let date) = set.task.schedule, set.staying.isEmpty {
-            return stacked(set.tasks, from: date)
+    /// The waiting sets that may go on the day placed there in turn, where each fits; the ones left still wait.
+    private static func fill(day index: Int, with waiting: [PendingSet], board: inout Board) -> [PendingSet] {
+        let day = board.input.days[index].interval
+        var left: [PendingSet] = []
+        for set in waiting {
+            let mayGo = set.notBefore < day.end && (lastDay(of: set, board: board).map { index <= $0 } ?? true)
+            guard mayGo, let placed = place(set.tasks, on: index, seek: .earliest(from: set.notBefore), strictness: .strict, board: &board) else {
+                left.append(set)
+                continue
+            }
+            keep(set, placed, board: &board)
         }
+        return left
+    }
+
+    private static func keep(_ set: PendingSet, _ placed: [SchedulerTask], board: inout Board) {
+        board.store((set.staying + placed).sorted { $0.scheduledAt < $1.scheduledAt })
+        log("\(set.task.name) at \(time(placed[0].scheduledAt, in: board))")
+    }
+
+    /// The index of the last day by the set's end date; nil without one.
+    private static func lastDay(of set: PendingSet, board: Board) -> Int? {
+        set.task.mustHappenBy.map { board.dayIndex(of: $0) ?? ($0 < board.input.now ? 0 : board.input.days.count - 1) }
+    }
+
+    /// Its target day whatever it needs, in free time; else its due day over other tasks; else over a meeting. Nil when it
+    /// is due after the days read.
+    private static func whereNothingFits(_ set: PendingSet, board: inout Board) -> [SchedulerTask]? {
         let days = board.input.days
         guard let dueDay = days.firstIndex(where: { $0.interval.end > set.notBefore }) else { return nil }
-        let lastDay = set.task.mustHappenBy.map { board.dayIndex(of: $0) ?? ($0 < board.input.now ? 0 : days.count - 1) }
-        if let placed = strictFit(set, through: lastDay, board: &board) {
-            return placed
-        }
+        let lastDay = lastDay(of: set, board: board)
         let target = max(lastDay ?? dueDay, dueDay)
         for strictness in [Strictness.overBudget, .anywhere] where lastDay != nil || strictness == .anywhere {
             if let placed = place(set.tasks, on: target, seek: .earliest(from: set.notBefore), strictness: strictness, board: &board) {
@@ -99,11 +134,10 @@ extension Scheduler {
         return stacked(set.tasks, from: max(set.notBefore, days[dueDay].interval.start), placement: .overMeeting)
     }
 
-    /// The closest place that fits to its nearest time, earlier or later, earlier on a tie; with no nearest time, the earliest.
-    private static func strictFit(_ set: PendingSet, through lastDay: Int?, board: inout Board) -> [SchedulerTask]? {
-        guard let nearest = set.nearest else {
-            return placeOnFirstDay(set.tasks, notBefore: set.notBefore, through: lastDay, strictness: .strict, board: &board)
-        }
+    /// The closest place that fits to its nearest time by its end date, earlier or later, earlier on a tie.
+    private static func nearestFit(_ set: PendingSet, board: inout Board) -> [SchedulerTask]? {
+        guard let nearest = set.nearest else { return nil }
+        let lastDay = lastDay(of: set, board: board)
         let latestByEnd = lastDay.map { min(nearest, board.input.days[$0].interval.end) } ?? nearest
         let earlier = placeOnLastDay(set.tasks, notBefore: set.notBefore, startingBy: latestByEnd, board: &board)
         // Later days are searched only as far as the earlier place is before: past that, they can't be closer.

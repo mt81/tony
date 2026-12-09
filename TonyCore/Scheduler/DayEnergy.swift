@@ -38,8 +38,16 @@ struct DayEnergy {
         )
     }
 
+    /// Whether the day stays within budget with `activities` in place of the ones `forecast` was made with, worked out from
+    /// the difference when it can be.
+    func isWithinBudget(with activities: [EnergyActivity], changing forecast: EnergyForecast) -> Bool {
+        let inputs = EnergyInputs(sleep: sleep, activities: fixedLoad + activities)
+        let changed = forecast.changed(to: inputs, until: bedtime, configuration: configuration) ?? self.forecast(adding: activities)
+        return isWithinBudget(changed)
+    }
+
     /// The charge stays above the minimum until bedtime, and above the bedtime minimum then.
-    func isWithinBudget(_ forecast: EnergyForecast) -> Bool {
+    private func isWithinBudget(_ forecast: EnergyForecast) -> Bool {
         let lowest = forecast.lowestCharge(in: DateInterval(start: from, end: max(from, bedtime))) ?? 100
         let atBedtime = forecast.charge(at: bedtime.addingTimeInterval(-60)) ?? 100
         return lowest >= configuration.minimumChargePercent && atBedtime >= configuration.minimumBedtimeChargePercent

@@ -1,35 +1,47 @@
 import Foundation
 
-/// The inputs laid out minute by minute: asleep or not, the drain each minute and the one-off costs and recharges, in %.
+/// The inputs laid out step by step: asleep or not, the drain each step and the one-off costs and recharges, in %.
 struct EnergyLoad {
     var asleep: [Bool]
     var awakenings: [Bool]
-    /// % of a full reservoir each minute.
+    /// % of a full reservoir each step.
     var drain: [Double]
-    /// % of a full reservoir at that minute; negative recharges.
+    /// % of a full reservoir at that step; negative recharges.
     var lumps: [Double]
-    private let minutes: Int
+    private let steps: Int
+    private let stepMinutes: Int
     private let start: Date
     private let configuration: EnergyConfiguration
 
-    init(minutes: Int, start: Date, inputs: EnergyInputs, configuration: EnergyConfiguration) {
-        asleep = Array(repeating: false, count: minutes)
-        awakenings = Array(repeating: false, count: minutes)
-        drain = Array(repeating: 0, count: minutes)
-        lumps = Array(repeating: 0, count: minutes)
-        self.minutes = minutes
+    init(steps: Int, of stepMinutes: Int, start: Date, inputs: EnergyInputs, configuration: EnergyConfiguration) {
+        asleep = Array(repeating: false, count: steps)
+        awakenings = Array(repeating: false, count: steps)
+        drain = Array(repeating: 0, count: steps)
+        lumps = Array(repeating: 0, count: steps)
+        self.steps = steps
+        self.stepMinutes = stepMinutes
         self.start = start
         self.configuration = configuration
 
         addSleep(inputs.sleep)
         let activities = inputs.activities.sorted { $0.interval.start < $1.interval.start }
-        let meetingMinutes = addMeetingDrain(activities)
-        addActivityLoads(activities, meetingMinutes: meetingMinutes)
+        let meetingSteps = addMeetingDrain(activities)
+        addActivityLoads(activities, meetingSteps: meetingSteps)
         addBreakRecharges(activities)
     }
 
+    /// What the activities take from the reservoir in the step, in units; negative recharges.
+    func units(at step: Int, unit: Double) -> Double {
+        (asleep[step] ? 0 : drain[step] * unit) + lumps[step] * unit
+    }
+
     private func index(_ date: Date) -> Int {
-        min(max(Int((date.timeIntervalSince(start) / 60).rounded()), 0), minutes)
+        min(max(Int((date.timeIntervalSince(start) / Double(60 * stepMinutes)).rounded()), 0), steps)
+    }
+
+    /// The hours from the step `first` to the step `step`, whole hours only.
+    private func wholeHours(from first: Int, to step: Int) -> Double {
+        Double((step - first) * stepMinutes / 60)
     }
 
     private func range(_ interval: DateInterval) -> Range<Int> {
@@ -37,30 +49,35 @@ struct EnergyLoad {
     }
 
     private mutating func addLump(_ value: Double, at date: Date) {
-        let minute = min(index(date), minutes - 1)
-        if minute >= 0 {
-            lumps[minute] += value
+        let step = min(index(date), steps - 1)
+        if step >= 0 {
+            lumps[step] += value
         }
     }
 
     private mutating func addSleep(_ periods: [SleepPeriod]) {
         for period in periods {
-            for minute in range(period.interval) {
-                asleep[minute] = true
+            for step in range(period.interval) {
+                asleep[step] = true
             }
             for awakening in period.awakenings where period.interval.contains(awakening) {
-                let minute = index(awakening)
-                if minute < minutes {
-                    awakenings[minute] = true
+                let step = index(awakening)
+                if step < steps {
+                    awakenings[step] = true
                 }
             }
         }
     }
 
-    /// Meetings drain more the longer they run back to back. Returns the minutes in a meeting.
+    /// A rate per hour as the share of it one step takes.
+    private func perStep(_ perHour: Double) -> Double {
+        perHour * Double(stepMinutes) / 60
+    }
+
+    /// Meetings drain more the longer they run back to back. Returns the steps in a meeting.
     private mutating func addMeetingDrain(_ activities: [EnergyActivity]) -> [Bool] {
         let breakMinimum = configuration.breakMinimumMinutes * 60
-        var meetingMinutes = Array(repeating: false, count: minutes)
+        var meetingSteps = Array(repeating: false, count: steps)
         var runStart: Date?
         var runEnd = Date.distantPast
         for meeting in activities where meeting.kind == .meeting {
@@ -69,35 +86,35 @@ struct EnergyLoad {
             }
             runEnd = max(runEnd, meeting.interval.end)
             let first = index(runStart ?? meeting.interval.start)
-            for minute in range(meeting.interval) where !meetingMinutes[minute] {
-                meetingMinutes[minute] = true
-                let hours = Double((minute - first) / 60)
-                drain[minute] += configuration.meetingPercentPerHour * pow(configuration.meetingGrowthPerHour, hours) / 60
+            for step in range(meeting.interval) where !meetingSteps[step] {
+                meetingSteps[step] = true
+                let hours = wholeHours(from: first, to: step)
+                drain[step] += perStep(configuration.meetingPercentPerHour * pow(configuration.meetingGrowthPerHour, hours))
             }
         }
-        return meetingMinutes
+        return meetingSteps
     }
 
-    private mutating func addActivityLoads(_ activities: [EnergyActivity], meetingMinutes: [Bool]) {
+    private mutating func addActivityLoads(_ activities: [EnergyActivity], meetingSteps: [Bool]) {
         // Lunch splits the tasks into runs.
         let mentalRuns = Self.runs(of: activities.filter(\.isActiveTask).map(\.interval), breakMinimum: configuration.breakMinimumMinutes * 60)
         for activity in activities {
             switch activity.kind {
             case .work:
-                addWorkDrain(activity.interval, meetingMinutes: meetingMinutes)
+                addWorkDrain(activity.interval, meetingSteps: meetingSteps)
             case .commute:
                 addLump(configuration.commutePercent, at: activity.interval.start)
             case .task(let effort):
                 addTaskLoad(activity.interval, effort: effort, mentalRuns: mentalRuns)
             case .workout(.vigorous):
-                addDrain(configuration.vigorousWorkoutPercentPerHour / 60, over: activity.interval)
+                addDrain(perStep(configuration.vigorousWorkoutPercentPerHour), over: activity.interval)
             case .workout(.light), .workout(.moderate):
                 addLump(-configuration.lightWorkoutRechargePercent, at: activity.interval.end)
             case .walk:
                 addLump(-configuration.walkRechargePercent, at: activity.interval.end)
             case .nap:
-                for minute in range(activity.interval) {
-                    asleep[minute] = true
+                for step in range(activity.interval) {
+                    asleep[step] = true
                 }
             case .meeting:
                 break
@@ -106,17 +123,17 @@ struct EnergyLoad {
     }
 
     private mutating func addDrain(_ value: Double, over interval: DateInterval) {
-        for minute in range(interval) {
-            drain[minute] += value
+        for step in range(interval) {
+            drain[step] += value
         }
     }
 
     /// Work hours drain outside meetings.
-    private mutating func addWorkDrain(_ interval: DateInterval, meetingMinutes: [Bool]) {
+    private mutating func addWorkDrain(_ interval: DateInterval, meetingSteps: [Bool]) {
         let first = index(interval.start)
-        for minute in range(interval) where !meetingMinutes[minute] {
-            let hours = Double((minute - first) / 60)
-            drain[minute] += configuration.workPercentPerHour * pow(configuration.workGrowthPerHour, hours) / 60
+        for step in range(interval) where !meetingSteps[step] {
+            let hours = wholeHours(from: first, to: step)
+            drain[step] += perStep(configuration.workPercentPerHour * pow(configuration.workGrowthPerHour, hours))
         }
     }
 
@@ -125,10 +142,10 @@ struct EnergyLoad {
         let mental = configuration.mentalPercentPerHour.rate(effort.mental)
         let runStart = mentalRuns.last { $0 <= interval.start } ?? interval.start
         let first = index(runStart)
-        for minute in range(interval) {
-            drain[minute] += rate / 60
-            if Double(minute - first) >= configuration.mentalAfterMinutes {
-                drain[minute] += mental / 60
+        for step in range(interval) {
+            drain[step] += perStep(rate)
+            if Double((step - first) * stepMinutes) >= configuration.mentalAfterMinutes {
+                drain[step] += perStep(mental)
             }
         }
         addLump(configuration.taskStartPercent, at: interval.start)
