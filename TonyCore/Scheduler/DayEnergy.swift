@@ -8,7 +8,8 @@ struct DayEnergy {
     private let bedtime: Date
     private let sleep: [SleepPeriod]
     private let fixedLoad: [EnergyActivity]
-    private let start: EnergyState
+    /// The charge the day starts with.
+    let start: EnergyState
     private let calendar: Calendar
     private let configuration: EnergyConfiguration
 

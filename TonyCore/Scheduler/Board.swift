@@ -78,14 +78,14 @@ struct Board {
             }
         }
         refreshFree(on: Set(touched))
-        invalidate(from: touched.min())
+        invalidate(Set(touched))
     }
 
     mutating func remove(setID: UUID) {
         let touched = take(setID)
         sets.remove(setID: setID)
         refreshFree(on: Set(touched))
-        invalidate(from: touched.min())
+        invalidate(Set(touched))
     }
 
     /// The set's tasks taken off their days; the days they were on.
@@ -104,14 +104,23 @@ struct Board {
         return Array(input.days[first...].prefix { $0.interval.start < interval.end }.indices)
     }
 
-    private mutating func invalidate(from index: Int?) {
-        guard let index else { return }
-        for later in index..<forecasts.count {
-            forecasts[later] = nil
+    /// The charge of the touched days worked out again, and carried to the days after them while it changes the charge
+    /// they start with.
+    private mutating func invalidate(_ touched: Set<Int>) {
+        guard let first = touched.min() else { return }
+        for index in touched {
+            forecasts[index] = nil
         }
-        // A day's energy depends only on the charge the day before leaves.
-        for later in (index + 1)..<max(energies.count, index + 1) {
-            energies[later] = nil
+        let lastTouched = touched.max() ?? first
+        var index = first
+        while index + 1 < forecasts.count, let builtFrom = energies[index + 1]?.start {
+            if !forecast(on: index).end.isClose(to: builtFrom) {
+                energies[index + 1] = nil
+                forecasts[index + 1] = nil
+            } else if index >= lastTouched {
+                break
+            }
+            index += 1
         }
     }
 

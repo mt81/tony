@@ -15,6 +15,17 @@ public struct EnergyState: Codable, Sendable, Hashable {
     /// Minutes the refill still pauses after an awakening.
     var pauseMinutes: Int = 0
 
+    /// Whether the two differ by less than a day's charge can tell: below 0.02% of a full reservoir, a day that starts from
+    /// either gives the same plan, so the days after a change need not be worked out again (Matteo, 8 Dec).
+    func isClose(to other: EnergyState) -> Bool {
+        let tolerance = 0.0002
+        func near(_ first: Double, _ second: Double) -> Bool {
+            abs(first - second) <= tolerance * max(abs(first), abs(second), 1)
+        }
+        return near(reservoir, other.reservoir) && near(capacity, other.capacity) && near(wakeIntensity, other.wakeIntensity)
+            && isAsleep == other.isAsleep && minutesAwake == other.minutesAwake && pauseMinutes == other.pauseMinutes
+    }
+
     /// A full reservoir, long awake.
     static func rested(_ configuration: EnergyConfiguration) -> EnergyState {
         EnergyState(reservoir: configuration.safte.capacityMinutes, capacity: configuration.safte.capacityMinutes)
