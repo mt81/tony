@@ -6,7 +6,7 @@ import Testing
 
 private func scheduled(_ task: TonyTask, day: Int, hour: Int, byUser: Bool = false) throws -> SchedulerTask {
     let set = try #require(task.schedulerSet(setID: UUID(), scheduledAt: try Fixtures.november(day, hour: hour)))
-    return set.with(placedByUser: byUser)
+    return set.with(placement: byUser ? .user : .scheduler)
 }
 
 private func meeting(day: Int, from start: (hour: Int, minute: Int), to end: (hour: Int, minute: Int)) throws -> DateInterval {

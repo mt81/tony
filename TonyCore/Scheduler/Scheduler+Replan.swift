@@ -20,18 +20,24 @@ extension Scheduler {
     static func takeOff(from replan: Replan, board: inout Board) -> [UUID: TakenOff] {
         var takenOff: [UUID: TakenOff] = [:]
         for setID in board.sets.setIDs {
-            let set = board.sets[setID]
-            let ids = Set(set.filter { $0.isMovable(at: board.input.now) && $0.scheduledAt >= replan.from }.map(\.id))
-            guard !ids.isEmpty, let taskID = set.first?.taskID else { continue }
-            let part = TakenOff(wholeSet: set, ids: ids)
+            guard let taskID = board.sets[setID].first?.taskID, let part = takeOff(setID: setID, from: replan.from, board: &board) else { continue }
             takenOff[taskID] = part
-            if part.staying.isEmpty {
-                board.remove(setID: setID)
-            } else {
-                board.store(part.staying)
-            }
         }
         log("replan from \(time(replan.from, in: board)): \(replan.reason)")
         return takenOff
+    }
+
+    /// Takes the movable tasks of one set from `start` on off the board, keeping the rest of it; nil when it has none.
+    static func takeOff(setID: UUID, from start: Date, board: inout Board) -> TakenOff? {
+        let set = board.sets[setID]
+        let ids = Set(set.filter { $0.isMovable(at: board.input.now) && $0.scheduledAt >= start }.map(\.id))
+        guard !ids.isEmpty else { return nil }
+        let part = TakenOff(wholeSet: set, ids: ids)
+        if part.staying.isEmpty {
+            board.remove(setID: setID)
+        } else {
+            board.store(part.staying)
+        }
+        return part
     }
 }

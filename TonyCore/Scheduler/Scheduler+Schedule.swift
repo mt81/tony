@@ -9,7 +9,7 @@ public struct SchedulerInput: Sendable {
     public var list: [SchedulerTask]
     /// The done tasks.
     public var log: [SchedulerTask]
-    /// Today first, then the days after it, as many as a new set is searched.
+    /// Today first, then the days after it, as many as were read.
     public var days: [DayContext]
     /// The mode of each day that has one, by the start of the day.
     public var modes: [Date: DayMode]
@@ -21,19 +21,29 @@ public struct SchedulerInput: Sendable {
     public var configuration: SchedulerConfiguration
 }
 
+/// What one run of the scheduler gives back.
+struct SchedulerOutput {
+    /// The first undone task of each set.
+    let list: [SchedulerTask]
+    /// The tasks that fit no day read while more days could hold them; the list is not final while there are any.
+    let needsMoreDaysFor: [String]
+
+    var needsMoreDays: Bool { !needsMoreDaysFor.isEmpty }
+}
+
 extension Scheduler {
-    /// The one scheduling function: the scheduler list after this run. Placed tasks keep their time, except:
+    /// The one scheduling function: the scheduler list after this run, and whether it needs more days. Placed tasks keep their time, except:
     /// when a meeting now overlaps a movable task, or the input asks for it, every movable task from then on is placed again;
     /// the tasks a day mode takes off a day go to the next day that fits. A task with no undone set gets a new one.
     /// A task scheduled before now, at a set time or placed by the user is not touched.
-    static func schedule(_ input: SchedulerInput) -> [SchedulerTask] {
+    static func schedule(_ input: SchedulerInput) -> SchedulerOutput {
         var board = Board(input, heads: input.list)
         dropSetsOfDeletedTasks(&board)
         let replan = replanStart(board)
         holdBackForWaits(&board)
         placeSets(&board, replanningFrom: replan)
         applyDayModes(&board)
-        return board.list
+        return SchedulerOutput(list: board.list, needsMoreDaysFor: board.needsMoreDaysFor)
     }
 
     private static func dropSetsOfDeletedTasks(_ board: inout Board) {
@@ -46,10 +56,11 @@ extension Scheduler {
     }
 
     /// The earliest of the start of a meeting that overlaps a movable task and the time the input asks to replan from.
+    /// A task the scheduler put over a meeting is not counted: it never starts a replan.
     private static func replanStart(_ board: Board) -> Replan? {
         let input = board.input
         let busy = input.days.flatMap { $0.blocks.filter { $0.availability == .busy }.map(\.interval) }
-        let movable = board.sets.tasks.filter { $0.isMovable(at: input.now) }
+        let movable = board.sets.tasks.filter { $0.isMovable(at: input.now) && $0.placement != .overMeeting }
         let meeting = busy.filter { block in movable.contains { $0.interval.overlaps(block) } }.map(\.start).min()
         let starts = [meeting.map { Replan(from: $0, reason: "a meeting overlaps a task") },
                       input.replanFrom.map { Replan(from: $0, reason: "a day mode was turned off") }]
@@ -65,7 +76,7 @@ extension Scheduler {
                 let earliest = current[index - 1].nextStart
                 guard task.isMovable(at: board.input.now), earliest > task.scheduledAt else { continue }
                 let moved = placeOnFirstDay([task], notBefore: earliest, strictness: .overBudget, board: &board)?.first
-                    ?? task.with(scheduledAt: earliest)
+                    ?? task.with(scheduledAt: earliest, placement: .scheduler)
                 current[index] = moved
                 board.store(current)
                 log("\(task.name) moved to \(time(moved.scheduledAt, in: board)): after the wait of the task before it")
@@ -78,7 +89,7 @@ extension SchedulerTask {
     /// Not at a set time, not placed by the user, and not started before now.
     func isMovable(at now: Date) -> Bool {
         if case .exactlyAt = timing { return false }
-        guard !placedByUser else { return false }
+        guard placement != .user else { return false }
         return scheduledAt >= now
     }
 

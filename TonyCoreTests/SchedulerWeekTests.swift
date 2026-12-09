@@ -182,7 +182,7 @@ private func setCount(_ list: [SchedulerTask], on day: Int) throws -> Int {
     #expect(moved.scheduledAt <= end)
 }
 
-@Test(.tags(.toVerify)) func notTodayWithNoLaterDayInSevenThatFitsPlacesTheTaskFurtherAheadUpToTheCap() async throws {
+@Test func notTodayWithNoLaterDayInSevenThatFitsReadsTheNextWeeksUntilADayFits() async throws {
     // Sheet row 114
     let chore = try Fixtures.task(1, "Chore")
     let nextSevenDays = CalendarEvent(interval: DateInterval(start: try Fixtures.november(8), end: try Fixtures.november(15)))

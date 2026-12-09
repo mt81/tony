@@ -9,6 +9,10 @@ extension Scheduler {
         case overBudget
         /// Neither holds.
         case anywhere
+        /// Neither holds, and the tasks already on the day do not count.
+        case overTasks
+
+        var ignoresRequirements: Bool { self == .anywhere || self == .overTasks }
     }
 
     /// A set placed on the first day from `notBefore` to day `last` (the last day searched when nil) where all of it fits.
@@ -41,21 +45,21 @@ extension Scheduler {
     ) -> [SchedulerTask]? {
         let day = board.input.days[index]
         let allowsDay = tasks.allSatisfy { $0.requirements.allows(day.interval.start, calendar: board.input.calendar) }
-        guard allowsDay || strictness == .anywhere else { return nil }
+        guard allowsDay || strictness.ignoresRequirements else { return nil }
 
         let energy = board.energy(on: index)
         let excluded = Set(tasks.map(\.id))
         let others = board.activities(on: index, excluding: excluded)
         let room = DayRoom(
             context: day.remaining(from: energy.from),
-            occupied: board.sets.intervals(in: day.interval, excluding: excluded),
+            occupied: strictness == .overTasks ? [] : board.sets.intervals(in: day.interval, excluding: excluded),
             stretch: Stretch(
                 forecast: energy.forecast(adding: others),
                 configuration: board.input.configuration.energy,
                 baseDurations: board.baseDurations(of: tasks)
             )
         )
-        guard let placed = room.layOut(tasks, notBefore: max(notBefore, energy.from), ignoringRequirements: strictness == .anywhere) else {
+        guard let placed = room.layOut(tasks, notBefore: max(notBefore, energy.from), ignoringRequirements: strictness.ignoresRequirements) else {
             return nil
         }
         guard strictness == .strict else { return placed }
@@ -84,10 +88,10 @@ extension Scheduler {
     }
 
     /// The tasks one after the other from `start`, each after the one before it and its wait, whatever else is there.
-    static func stacked(_ tasks: [SchedulerTask], from start: Date) -> [SchedulerTask] {
+    static func stacked(_ tasks: [SchedulerTask], from start: Date, placement: SchedulerTask.Placement = .scheduler) -> [SchedulerTask] {
         var cursor = start
         return tasks.map { task in
-            let placed = task.with(scheduledAt: cursor)
+            let placed = task.with(scheduledAt: cursor, placement: placement)
             cursor = placed.interval.end.addingTimeInterval(task.minimumGapToNextStep)
             return placed
         }
@@ -124,7 +128,7 @@ struct DayRoom {
                 }
                 .min { $0.start < $1.start }
             guard let interval else { return nil }
-            placed.append(task.with(scheduledAt: interval.start, duration: interval.duration))
+            placed.append(task.with(scheduledAt: interval.start, duration: interval.duration, placement: .scheduler))
             cursor = interval.end.addingTimeInterval(task.minimumGapToNextStep)
         }
         return placed

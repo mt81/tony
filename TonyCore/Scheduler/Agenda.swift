@@ -15,7 +15,7 @@ struct Agenda {
     func moved(_ task: SchedulerTask, to start: Date) -> [SchedulerTask] {
         guard let set = sets.set(containing: task.id), let index = set.firstIndex(where: { $0.id == task.id }) else { return [] }
         let shift = start.timeIntervalSince(task.scheduledAt)
-        return set[index...].map { $0.with(scheduledAt: $0.scheduledAt.addingTimeInterval(shift), placedByUser: true) }
+        return set[index...].map { $0.with(scheduledAt: $0.scheduledAt.addingTimeInterval(shift), placement: .user) }
     }
 
     // MARK: Answering
@@ -55,7 +55,7 @@ struct Agenda {
 
     /// The tasks of the set acted on marked placed by the user; the others, pushed out of its way, as they are.
     private func byUser(_ tasks: [SchedulerTask], setID: UUID?) -> [SchedulerTask] {
-        tasks.map { $0.setID == setID ? $0.with(placedByUser: true) : $0 }
+        tasks.map { $0.setID == setID ? $0.with(placement: .user) : $0 }
     }
 
     private func outsideIntervals(of set: [SchedulerTask]) -> [DateInterval] {
@@ -113,7 +113,7 @@ struct Agenda {
     }
 }
 
-private extension SchedulerTask {
+extension SchedulerTask {
     /// The time it must be done by, if any.
     var end: Date? {
         if case .flexible(_, let by) = timing { by } else { nil }
@@ -127,7 +127,7 @@ extension Scheduler {
         var earliest = notBefore
         return tasks.map { task in
             var kept = task
-            if let earliest, task.scheduledAt < earliest, case .flexible = task.timing, !task.placedByUser {
+            if let earliest, task.scheduledAt < earliest, case .flexible = task.timing, task.placement != .user {
                 kept = task.with(scheduledAt: earliest)
             }
             earliest = kept.nextStart

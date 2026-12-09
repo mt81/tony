@@ -68,6 +68,10 @@ struct SchedulerScene {
 
     /// The scheduler list after the run: the first task of each set.
     func schedule() throws -> [SchedulerTask] {
+        try output().list
+    }
+
+    func output() throws -> SchedulerOutput {
         Scheduler.schedule(try input())
     }
 }

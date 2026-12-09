@@ -31,6 +31,21 @@ struct PlanSources {
     }
 }
 
+/// What one run reads once, whatever the number of days: the tasks, the list, the log, Health and the weather.
+private struct Reading {
+    let now: Date
+    let calendar: Calendar
+    let routine: Routine
+    let tasks: [TonyTask]
+    let list: [SchedulerTask]
+    let log: [SchedulerTask]
+    let modes: [Date: DayMode]
+    let nights: [Night]
+    let workoutDays: [WorkoutDay]
+    let weather: WeatherCondition?
+    let configuration: SchedulerConfiguration
+}
+
 /// Everything read for one run: the tasks, the scheduler list, the log, the calendar, Health and the weather, laid out as days.
 struct PlanInputs {
     let now: Date
@@ -48,66 +63,86 @@ struct PlanInputs {
     /// Today first, then the days after it.
     let days: [DayContext]
     let energy: EnergyContext
+    private let reading: Reading
 
-    /// Nil when the tasks, the list or the log cannot be read.
-    static func read(from sources: PlanSources, configuration: SchedulerConfiguration, now: Date) async -> PlanInputs? {
+    /// Today and the `dayCount - 1` days after it. Nil when the tasks, the list or the log cannot be read.
+    static func read(from sources: PlanSources, configuration: SchedulerConfiguration, now: Date, dayCount: Int) async -> PlanInputs? {
         let calendar = sources.calendar
         let today = calendar.startOfDay(for: now)
         guard
             let tasks = try? await sources.repository.tasks(),
             let list = try? await sources.repository.schedulerTasks(),
-            let log = try? await sources.repository.taskLog(),
-            configuration.searchDays > 0
+            let log = try? await sources.repository.taskLog()
         else {
             return nil
         }
         let routine = (try? await sources.repository.routine()) ?? .standard
-        let modes = (try? await sources.repository.dayModes()) ?? [:]
-        let dayCount = configuration.searchDays
         let warmUpStart = calendar.date(byAdding: .day, value: -configuration.energy.warmUpDays, to: today) ?? today
         let horizonEnd = calendar.date(byAdding: .day, value: dayCount, to: today) ?? today
-        let span = DateInterval(start: warmUpStart, end: horizonEnd)
-        let events = (try? await sources.calendarSource.events(in: span)) ?? []
-        let busyIntervals = events.busyIntervals(in: span)
+        let events = (try? await sources.calendarSource.events(in: DateInterval(start: warmUpStart, end: horizonEnd))) ?? []
         await sources.keepHealth(from: warmUpStart, to: now, configuration: configuration.energy)
-        let nights = (try? await sources.repository.nights()) ?? []
-        let workoutDays = (try? await sources.repository.workoutDays()) ?? []
-        let weather = await todaysWeather(for: routine, tasks: tasks, now: now, from: sources)
-        let days = (0..<dayCount).map { offset in
-            DayContext(
-                routine: routine,
-                busyIntervals: busyIntervals,
-                conditions: DayConditions(weather: offset == 0 ? weather : nil),
-                day: calendar.date(byAdding: .day, value: offset, to: today) ?? today,
-                calendar: calendar
-            )
-        }
-        let energy = Scheduler.energyContext(
-            routine: routine,
-            nights: nights,
-            workoutDays: workoutDays,
-            busyIntervals: busyIntervals,
-            log: log,
-            from: today,
-            dayCount: dayCount,
-            calendar: calendar,
-            configuration: configuration.energy
-        )
-        return PlanInputs(
+        let reading = Reading(
             now: now,
-            today: today,
-            horizonEnd: horizonEnd,
             calendar: calendar,
             routine: routine,
             tasks: tasks,
             list: list,
             log: log,
-            modes: modes,
-            events: events,
-            nights: nights,
-            configuration: configuration,
-            days: days,
-            energy: energy
+            modes: (try? await sources.repository.dayModes()) ?? [:],
+            nights: (try? await sources.repository.nights()) ?? [],
+            workoutDays: (try? await sources.repository.workoutDays()) ?? [],
+            weather: await todaysWeather(for: routine, tasks: tasks, now: now, from: sources),
+            configuration: configuration
+        )
+        return PlanInputs(reading, events: events, dayCount: dayCount)
+    }
+
+    /// The same inputs over `dayCount` days, more than now: only the calendar is read again.
+    func extended(to dayCount: Int, from sources: PlanSources) async -> PlanInputs {
+        let end = calendar.date(byAdding: .day, value: dayCount, to: today) ?? today
+        let more = (try? await sources.calendarSource.events(in: DateInterval(start: horizonEnd, end: end))) ?? []
+        return PlanInputs(reading, events: events + more, dayCount: dayCount)
+    }
+
+    private init(_ reading: Reading, events: [CalendarEvent], dayCount: Int) {
+        let calendar = reading.calendar
+        let configuration = reading.configuration
+        let today = calendar.startOfDay(for: reading.now)
+        let warmUpStart = calendar.date(byAdding: .day, value: -configuration.energy.warmUpDays, to: today) ?? today
+        let horizonEnd = calendar.date(byAdding: .day, value: dayCount, to: today) ?? today
+        let busyIntervals = events.busyIntervals(in: DateInterval(start: warmUpStart, end: horizonEnd))
+        self.reading = reading
+        now = reading.now
+        self.today = today
+        self.horizonEnd = horizonEnd
+        self.calendar = calendar
+        routine = reading.routine
+        tasks = reading.tasks
+        list = reading.list
+        log = reading.log
+        modes = reading.modes
+        self.events = events
+        nights = reading.nights
+        self.configuration = configuration
+        days = (0..<dayCount).map { offset in
+            DayContext(
+                routine: reading.routine,
+                busyIntervals: busyIntervals,
+                conditions: DayConditions(weather: offset == 0 ? reading.weather : nil),
+                day: calendar.date(byAdding: .day, value: offset, to: today) ?? today,
+                calendar: calendar
+            )
+        }
+        energy = Scheduler.energyContext(
+            routine: reading.routine,
+            nights: reading.nights,
+            workoutDays: reading.workoutDays,
+            busyIntervals: busyIntervals,
+            log: reading.log,
+            from: today,
+            dayCount: dayCount,
+            calendar: calendar,
+            configuration: configuration.energy
         )
     }
 

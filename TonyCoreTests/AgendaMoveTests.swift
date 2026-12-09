@@ -25,7 +25,7 @@ private func placed(_ number: Int, day: Int, hour: Int) throws -> SchedulerTask 
     let result = try moved(task, to: start, among: [task])
 
     #expect(result.map(\.scheduledAt) == [start])
-    #expect(result.allSatisfy { $0.placedByUser })
+    #expect(result.allSatisfy { $0.placement == .user })
 }
 
 @Test func aSubtaskMovedOntoAMeetingStaysOverTheMeeting() throws {
@@ -68,5 +68,5 @@ private func placed(_ number: Int, day: Int, hour: Int) throws -> SchedulerTask 
 
     #expect(result.map(\.id) == [tasks[1].id, tasks[2].id])
     #expect(result.map(\.scheduledAt) == [times[1].addingTimeInterval(shift), times[2].addingTimeInterval(shift)])
-    #expect(result.allSatisfy { $0.placedByUser })
+    #expect(result.allSatisfy { $0.placement == .user })
 }

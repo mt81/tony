@@ -1,4 +1,5 @@
 import Foundation
+import TonyLog
 
 extension SchedulerCoordinator {
     /// Moves the task to start exactly at `start`, even in the past, on a meeting or on another task.
@@ -25,7 +26,25 @@ extension SchedulerCoordinator {
         else { return }
         let log = (try? await repository.taskLog()) ?? []
         let notBefore = max(now(), Scheduler.waitAfterDone(task.setID, in: log) ?? .distantPast)
-        await keep(agenda.sentToNextDay(set, after: index, notBefore: notBefore), in: agenda.sets)
+        let sent = await sentToNextDay(set, after: index, notBefore: notBefore, in: agenda)
+        await keep(sent, in: agenda.sets)
+    }
+
+    /// The set sent to the next day that fits. While none of the days read fits it, and more days could, one more week is read.
+    private func sentToNextDay(_ set: [SchedulerTask], after index: Int, notBefore: Date, in agenda: Agenda) async -> [SchedulerTask] {
+        var agenda = agenda
+        let end = set.compactMap(\.end).min()
+        while true {
+            let sent = agenda.sentToNextDay(set, after: index, notBefore: notBefore)
+            let reachesPastDaysRead = end.map { $0 >= (agenda.days.last?.interval.end ?? .distantPast) } ?? true
+            guard
+                sent.isEmpty, reachesPastDaysRead, !agenda.days.lastWeekIsEmpty(of: agenda.sets.tasks),
+                let inputs = latestInputs
+            else { return sent }
+            let more = await inputs.extended(to: agenda.days.count + Self.extraDayCount, from: sources)
+            Logger.shared.log(.info, [.plan], "\(agenda.days.count) days read hold no day for \(set[0].name): reading \(more.days.count)")
+            agenda = Agenda(days: more.days, sets: agenda.sets, now: agenda.now, calendar: calendar)
+        }
     }
 
     /// The change an action makes to the task of the item, written into the list, then a new run.

@@ -12,6 +12,15 @@ public final class SchedulerTask: Codable, Sendable, Identifiable {
         case exactlyAt(Date)
     }
 
+    /// Who put it at its time.
+    public enum Placement: String, Codable, Sendable, Hashable {
+        case scheduler
+        /// The user put it at its time, by adding it or moving it; nothing automatic moves it again.
+        case user
+        /// The scheduler had no time outside meetings on its day, so it put it over one; it never starts a replan.
+        case overMeeting
+    }
+
     public let id: UUID
     public let taskID: UUID
     public let subtaskID: UUID
@@ -30,8 +39,7 @@ public final class SchedulerTask: Codable, Sendable, Identifiable {
     public let scheduledAt: Date
     /// Nil until it is done.
     public let completedAt: Date?
-    /// The user put it at its time, by adding it or moving it; nothing automatic moves it again.
-    public let placedByUser: Bool
+    public let placement: Placement
     public let next: SchedulerTask?
 
     public init(
@@ -48,7 +56,7 @@ public final class SchedulerTask: Codable, Sendable, Identifiable {
         timing: Timing,
         scheduledAt: Date,
         completedAt: Date? = nil,
-        placedByUser: Bool = false,
+        placement: Placement = .scheduler,
         next: SchedulerTask? = nil
     ) {
         self.id = id
@@ -64,7 +72,7 @@ public final class SchedulerTask: Codable, Sendable, Identifiable {
         self.timing = timing
         self.scheduledAt = scheduledAt
         self.completedAt = completedAt
-        self.placedByUser = placedByUser
+        self.placement = placement
         self.next = next
     }
 }
@@ -84,7 +92,7 @@ extension SchedulerTask: Hashable {
             && lhs.timing == rhs.timing
             && lhs.scheduledAt == rhs.scheduledAt
             && lhs.completedAt == rhs.completedAt
-            && lhs.placedByUser == rhs.placedByUser
+            && lhs.placement == rhs.placement
             && lhs.next == rhs.next
     }
 
@@ -117,7 +125,7 @@ extension SchedulerTask {
         scheduledAt: Date? = nil,
         duration: TimeInterval? = nil,
         completedAt: Date?? = nil,
-        placedByUser: Bool? = nil,
+        placement: Placement? = nil,
         next: SchedulerTask?? = nil
     ) -> SchedulerTask {
         SchedulerTask(
@@ -134,7 +142,7 @@ extension SchedulerTask {
             timing: timing,
             scheduledAt: scheduledAt ?? self.scheduledAt,
             completedAt: completedAt ?? self.completedAt,
-            placedByUser: placedByUser ?? self.placedByUser,
+            placement: placement ?? self.placement,
             next: next ?? self.next
         )
     }

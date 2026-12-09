@@ -6,7 +6,6 @@
 rankWeight: 1
 neglectWeight: 1
 maximumNeglect: 10                        # neglect grows exponentially when overdue; it is capped here before it is weighed
-searchDays: 60                            # starting guess: the cap of days a new set is searched, from today
 
 energy:
   # SAFTE, with the defaults of Hursh et al. 2004. "Minutes" of the reservoir are minutes of effective sleep.

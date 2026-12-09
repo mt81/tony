@@ -86,18 +86,6 @@ func aNewSetThatDoesNotFitTodayGoesWholeToTheNextDayThatFits(reason: NoRoomToday
     #expect(try set.allSatisfy { $0.day == (try Fixtures.november(day)) })
 }
 
-@Test func aNewSetThatFitsNoDayInSevenButFitsDayTwelveIsPlacedThere() throws {
-    // Sheet row 12
-    let task = try Fixtures.task(1, "Plants", cadence: .every(1, .day))
-    var scene = try SchedulerScene([task])
-    // Saturday 7 is day 0: days 0 to 11 are taken, Thursday 19 is day 12.
-    scene.busyIntervals = try (7..<19).map { try Fixtures.busyDay($0) }
-
-    let set = try scene.schedule().set(of: task.id)
-
-    #expect(set.map(\.day) == [try Fixtures.november(19)])
-}
-
 enum FitsNowhere: CaseIterable, CustomTestStringConvertible {
     case requirements
     case budget
@@ -107,7 +95,6 @@ enum FitsNowhere: CaseIterable, CustomTestStringConvertible {
     func scene(for task: TonyTask) throws -> SchedulerScene {
         var scene = try SchedulerScene([task])
         scene.dayCount = 3
-        scene.configuration.searchDays = 3
         switch self {
         case .requirements:
             // Saturday, Sunday and Monday are all at home.
@@ -120,14 +107,19 @@ enum FitsNowhere: CaseIterable, CustomTestStringConvertible {
 }
 
 @Test(arguments: FitsNowhere.allCases)
-func aNewSetThatFitsNoDayUpToTheCapIsPlacedOnItsDueDayWhateverItNeeds(reason: FitsNowhere) throws {
+func aNewSetThatFitsNoDayEvenInAnEmptyWeekIsPlacedOnItsDueDayInFreeTimeWhateverItNeeds(reason: FitsNowhere) throws {
     // Sheet row 13
     let task = try Fixtures.task(1, "Plants", cadence: .every(1, .day))
 
-    let set = try reason.scene(for: task).schedule().set(of: task.id)
+    let scene = try reason.scene(for: task)
 
-    // Due since Monday 2 November: today, the first day searched.
+    let output = try scene.output()
+
+    // Due since Monday 2 November: today, the first day read.
+    let set = output.list.set(of: task.id)
     #expect(set.map(\.day) == [try Fixtures.november(7)])
+    #expect(set[0].scheduledAt >= scene.now)
+    #expect(!output.needsMoreDays)
 }
 
 // MARK: Tasks at a set time

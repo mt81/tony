@@ -8,6 +8,8 @@ extension Scheduler {
         var board = Board(input, heads: list)
         let calendar = input.calendar
         let tasks = board.sets.tasks
+        let overlapping = overlappingIDs(of: tasks)
+        let meetings = input.days.flatMap { $0.blocks.filter { $0.availability == .busy }.map(\.interval) }
         let byDay = Dictionary(grouping: tasks) { calendar.startOfDay(for: $0.scheduledAt) }
         var forecasts: [Int: EnergyForecast] = [:]
         func forecast(on index: Int) -> EnergyForecast {
@@ -31,7 +33,8 @@ extension Scheduler {
                     stepID: task.subtaskID,
                     interval: task.interval,
                     reason: reason(for: task, in: index.map { input.days[$0] }),
-                    charge: index.flatMap { forecast(on: $0).charge(at: task.scheduledAt) }
+                    charge: index.flatMap { forecast(on: $0).charge(at: task.scheduledAt) },
+                    overlaps: overlapping.contains(task.id) || meetings.contains { $0.overlaps(task.interval) }
                 )
             }
             let done = (doneByDay[day] ?? []).map { entry in
@@ -50,6 +53,23 @@ extension Scheduler {
             day = next
         }
         return (days, input.days.isEmpty ? nil : forecast(on: 0))
+    }
+}
+
+extension Scheduler {
+    /// The tasks whose time overlaps another task's; `tasks` are by start.
+    private static func overlappingIDs(of tasks: [SchedulerTask]) -> Set<UUID> {
+        var ids: Set<UUID> = []
+        for (index, task) in tasks.enumerated() {
+            for other in tasks[(index + 1)...] {
+                guard other.scheduledAt < task.interval.end else { break }
+                if task.interval.overlaps(other.interval) {
+                    ids.insert(task.id)
+                    ids.insert(other.id)
+                }
+            }
+        }
+        return ids
     }
 }
 

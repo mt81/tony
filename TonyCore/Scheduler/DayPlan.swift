@@ -24,6 +24,8 @@ public struct DayPlan: Codable, Sendable, Hashable {
         public var charge: Double? = nil
         /// When the step was checked; nil while it is not done.
         public var completedAt: Date? = nil
+        /// Whether its time overlaps another undone task or a meeting; the UI shows it in red (#122).
+        public var overlaps: Bool = false
 
         public var id: UUID { schedulerTaskID }
         public var isDone: Bool { completedAt != nil }

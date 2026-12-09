@@ -7,8 +7,6 @@ public struct SchedulerConfiguration: Codable, Sendable, Hashable {
     var neglectWeight: Double
     /// Neglect grows exponentially, so it is capped before it is weighed.
     var maximumNeglect: Double
-    /// Starting guess: the cap of days a new set is searched, from today.
-    var searchDays: Int
 
     public var energy: EnergyConfiguration
 
