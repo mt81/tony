@@ -49,7 +49,7 @@ func notificationsAreWordedInTheLanguageOfTheLocale(language: String, morning: S
 
     let following = Task { await feed.follow() }
     try await scheduler.untilReplaced(1)
-    let item = try #require(planned.plan.items.first)
+    let item = try #require(planned.plan.undone.first)
     try await coordinator.record(.done, on: item)
     try await scheduler.untilReplaced(2)
     following.cancel()
@@ -68,7 +68,7 @@ func notificationsAreWordedInTheLanguageOfTheLocale(language: String, morning: S
 
     let notifications = NotificationFeed.notifications(for: planned, calendar: Sample.calendar, locale: Locale(identifier: "en"))
 
-    let items = planned.week.days.prefix(2).flatMap(\.plan.items)
+    let items = planned.week.days.prefix(2).flatMap(\.plan.undone)
     let steps = notifications.compactMap(\.step)
     #expect(!steps.isEmpty)
     #expect(steps.allSatisfy { items.contains($0) })

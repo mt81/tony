@@ -38,11 +38,11 @@ private struct Setup {
     /// The first step of today's plan; starts the coordinator, which a cold launch has not done.
     func firstItem() async throws -> DayPlan.Item {
         await coordinator.start()
-        return try #require(await coordinator.current?.plan.items.first)
+        return try #require(await coordinator.current?.plan.undone.first)
     }
 
     func items() async throws -> [DayPlan.Item] {
-        try #require(await coordinator.current).plan.items
+        try #require(await coordinator.current).plan.undone
     }
 }
 
@@ -119,7 +119,7 @@ func eachActionReschedulesAndReloadsTheWidgetsOnce(action: NotificationAction) a
 @Test func aStepPlannedForTomorrowIsAnsweredWhenTomorrowComesAndTheCoordinatorStartsAgain() async throws {
     let setup = try Setup(tasks: [try Sample.task(1, "Plants", cadence: .every(1, .day))])
     await setup.coordinator.start()
-    let tomorrow = try #require(await setup.coordinator.current?.week.days[1].plan.items.first)
+    let tomorrow = try #require(await setup.coordinator.current?.week.days[1].plan.undone.first)
     setup.clock.set(tomorrow.interval.start.addingTimeInterval(5 * 60))
 
     await setup.responder.respond(to: .doingItNow, stepID: tomorrow.stepID)

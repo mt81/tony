@@ -59,7 +59,7 @@ public actor NotificationFeed {
 
     static func notifications(for planned: PlannedDay, calendar: Calendar, locale: Locale) -> [LocalNotification] {
         let tasks = Dictionary(planned.tasks.map { ($0.id, $0) }) { first, _ in first }
-        let items = planned.week.days.prefix(2).flatMap(\.plan.items)
+        let items = planned.week.days.prefix(2).flatMap(\.plan.undone)
         return PlannedNotification.schedule(for: planned, calendar: calendar).compactMap { notification in
             let body: String
             var step: DayPlan.Item?

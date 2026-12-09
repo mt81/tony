@@ -1,8 +1,9 @@
 import Foundation
 
 extension Scheduler {
-    /// The undone tasks of the list laid out by day, every day from the earliest task's to the last one's, each item with
-    /// its reason and the charge it starts with; and today's charge minute by minute.
+    /// The list laid out by day, every day from the earliest undone task's to the last one's, today included, each item
+    /// with its reason and the charge it starts with; the log's tasks join the day they were done as done items;
+    /// and today's charge minute by minute.
     static func days(of list: [SchedulerTask], input: SchedulerInput) -> (days: [WeekPlan.Day], forecast: EnergyForecast?) {
         var board = Board(input, heads: list)
         let calendar = input.calendar
@@ -17,11 +18,13 @@ extension Scheduler {
         }
 
         var days: [WeekPlan.Day] = []
-        var day = tasks.first.map { calendar.startOfDay(for: $0.scheduledAt) } ?? .distantFuture
-        let lastDay = tasks.last.map { calendar.startOfDay(for: $0.scheduledAt) } ?? .distantPast
+        let today = calendar.startOfDay(for: input.now)
+        let doneByDay = Dictionary(grouping: input.log.filter { $0.completedAt != nil }) { calendar.startOfDay(for: $0.completedAt ?? today) }
+        var day = min(tasks.first.map { calendar.startOfDay(for: $0.scheduledAt) } ?? today, today)
+        let lastDay = max(tasks.last.map { calendar.startOfDay(for: $0.scheduledAt) } ?? today, today)
         while day <= lastDay {
             let index = board.dayIndex(of: day)
-            let items = (byDay[day] ?? []).map { task in
+            let undone = (byDay[day] ?? []).map { task in
                 DayPlan.Item(
                     schedulerTaskID: task.id,
                     taskID: task.taskID,
@@ -31,10 +34,25 @@ extension Scheduler {
                     charge: index.flatMap { forecast(on: $0).charge(at: task.scheduledAt) }
                 )
             }
+            let done = (doneByDay[day] ?? []).map { entry in
+                DayPlan.Item(
+                    schedulerTaskID: entry.id,
+                    taskID: entry.taskID,
+                    stepID: entry.subtaskID,
+                    interval: entry.interval,
+                    reason: .earliestFit,
+                    completedAt: entry.completedAt
+                )
+            }
+            let items = (undone + done).sorted { $0.sortTime < $1.sortTime }
             days.append(WeekPlan.Day(date: day, plan: DayPlan(items: items)))
             guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
             day = next
         }
         return (days, input.days.isEmpty ? nil : forecast(on: 0))
     }
+}
+
+private extension DayPlan.Item {
+    var sortTime: Date { completedAt ?? interval.start }
 }

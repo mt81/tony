@@ -291,7 +291,7 @@ func aTaskWithAnEndDateThatFitsNoDayBeforeItsEndGoesOnItsLastDayWhateverItNeeds(
 
 // MARK: The days shown
 
-@Test(.tags(.toVerify)) func theDaysRunFromTheEarliestUndoneTaskToTheLastAndPastDaysShowTheirDoneTasks() throws {
+@Test func theDaysRunFromTheEarliestUndoneTaskToTheLastAndPastDaysShowTheirDoneTasks() throws {
     // Sheet row 31
     let task = try Fixtures.task(1, "Plants")
     let missed = try #require(task.schedulerSet(setID: UUID(), scheduledAt: try Fixtures.november(5, hour: 10)))
@@ -299,13 +299,15 @@ func aTaskWithAnEndDateThatFitsNoDayBeforeItsEndGoesOnItsLastDayWhateverItNeeds(
     let done = Fixtures.done(taskID: UUID(), at: try Fixtures.november(5, hour: 18))
     var scene = try SchedulerScene([task])
     scene.list = [missed, planned]
-    scene.log = [done]
+    let doneToday = Fixtures.done(taskID: UUID(), at: scene.now)
+    scene.log = [done, doneToday]
 
     let days = Scheduler.days(of: scene.list, input: try scene.input()).days
     let thursday = try #require(days.first)
+    let today = try #require(days.first { $0.date == (try? Fixtures.november(7)) })
 
     #expect(days.map(\.date) == (try (5...9).map { try Fixtures.november($0) }))
-    withKnownIssue("The days list undone tasks only; the log is not read") {
-        #expect(thursday.plan.items.map(\.schedulerTaskID).contains(done.id))
-    }
+    #expect(thursday.plan.items.filter(\.isDone).map(\.schedulerTaskID) == [done.id])
+    #expect(today.plan.items.filter(\.isDone).map(\.schedulerTaskID) == [doneToday.id])
+    #expect(thursday.plan.undone.map(\.schedulerTaskID) == [missed.id])
 }

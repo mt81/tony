@@ -7,7 +7,8 @@ extension TodayStore {
         await record(.done, on: item)
     }
 
-    func uncheck(_ entry: SchedulerTask) async {
+    func uncheck(_ item: DayPlan.Item) async {
+        guard let entry = state.planned?.log.first(where: { $0.id == item.schedulerTaskID }) else { return }
         do {
             try await coordinator.uncheck(entry)
         } catch {

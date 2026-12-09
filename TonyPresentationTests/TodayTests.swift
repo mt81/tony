@@ -65,7 +65,7 @@ private struct Day {
 
     /// The plan's items, in order.
     func items() throws -> [DayPlan.Item] {
-        try #require(store.state.planned).plan.items
+        try #require(store.state.planned).plan.undone
     }
 
     /// Waits until the task form's lookups are over, including the ones they lead to.
@@ -280,7 +280,7 @@ func aDoneStepSaysItCanBeUnchecked(language: String, title: String) async throws
     let viewModel = await day.open()
     await day.store.check(try day.items()[0])
 
-    let done = try #require(await day.repository.taskLog().first)
+    let done = try #require(await day.coordinator.current?.plan.items.first(where: \.isDone))
 
     await day.store.uncheck(done)
 
@@ -696,7 +696,7 @@ func aDoneStepSaysItCanBeUnchecked(language: String, title: String) async throws
     // Today's plan stays; the new task joins the next days.
     let laundry = try #require(await day.repository.savedTasks.first)
     #expect(viewModel.taskItems.isEmpty)
-    #expect(day.store.state.planned?.week.days.dropFirst().contains { $0.plan.items.contains { $0.taskID == laundry.id } } == true)
+    #expect(day.store.state.planned?.week.days.dropFirst().contains { $0.plan.undone.contains { $0.taskID == laundry.id } } == true)
 }
 #endif
 
@@ -1040,7 +1040,7 @@ private func dayWithGymOnSaturday() async throws -> (day: Day, plants: TonyTask,
     #expect(viewModel.addExisting == nil)
     #expect(viewModel.taskItems.map(\.title).contains("Gym"))
     // Today is extra: the gym stays on its usual later day too.
-    #expect(day.store.state.planned?.week.days.dropFirst().contains { $0.plan.items.contains { $0.taskID == gym.id } } == true)
+    #expect(day.store.state.planned?.week.days.dropFirst().contains { $0.plan.undone.contains { $0.taskID == gym.id } } == true)
 }
 #endif
 
@@ -1433,7 +1433,7 @@ private func heavyMorning() throws -> [CalendarEvent] {
 
     let planned = try #require(day.store.state.planned)
     #expect(planned.plan.movedForEnergy == [vacuum.id])
-    let later = try #require(planned.week.days.first { $0.plan.items.contains { $0.taskID == vacuum.id } })
+    let later = try #require(planned.week.days.first { $0.plan.undone.contains { $0.taskID == vacuum.id } })
     func weekday(_ language: String) -> String {
         later.date.formatted(Date.FormatStyle(timeZone: Sample.calendar.timeZone).weekday(.wide).locale(Locale(identifier: language)))
     }
@@ -1679,7 +1679,7 @@ private func time(_ date: Date, language: String = "en_GB") -> String {
     let english = await day.open()
     let french = day.viewModel(language: "fr_FR")
     let saturday = try #require(day.store.state.planned).week.days[4]
-    let start = try #require(saturday.plan.items.first { $0.taskID == gym.id }).interval.start
+    let start = try #require(saturday.plan.undone.first { $0.taskID == gym.id }).interval.start
 
     #expect(try english.laterTask("Gym", on: "SAT").time == time(start))
     #expect(try french.laterTask("Gym", on: "SAM.").time == time(start, language: "fr_FR"))

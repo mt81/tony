@@ -17,7 +17,7 @@ public struct NotificationResponder: Sendable {
         // A launch from the notification starts with a coordinator that has no plan yet.
         await coordinator.start()
         var recorded = true
-        if let item = await coordinator.current?.plan.items.first(where: { $0.stepID == stepID }) {
+        if let item = await coordinator.current?.plan.undone.first(where: { $0.stepID == stepID }) {
             recorded = (try? await coordinator.record(action.planAction, on: item)) != nil
         }
         // Even when nothing was recorded, so the notification comes back and the user can answer again.

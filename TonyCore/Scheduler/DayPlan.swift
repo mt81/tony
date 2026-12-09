@@ -1,7 +1,7 @@
 import Foundation
 import MemberwiseInit
 
-/// What the scheduler suggests for a day, in time order.
+/// What the scheduler suggests for a day, with the tasks already done, in time order.
 @MemberwiseInit
 public struct DayPlan: Codable, Sendable, Hashable {
     /// Why an item sits where it does. Tony puts this into words; the timeline shows it under the title.
@@ -22,11 +22,17 @@ public struct DayPlan: Codable, Sendable, Hashable {
         public var reason: Reason
         /// The forecast charge when the step starts, in %.
         public var charge: Double? = nil
+        /// When the step was checked; nil while it is not done.
+        public var completedAt: Date? = nil
 
         public var id: UUID { schedulerTaskID }
+        public var isDone: Bool { completedAt != nil }
     }
 
+    /// Done items by when they were checked, undone ones by when they start.
     public var items: [Item]
+
+    public var undone: [Item] { items.filter { !$0.isDone } }
 }
 
 /// Days with the tasks the scheduler gave them.

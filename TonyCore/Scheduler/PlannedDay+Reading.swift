@@ -27,7 +27,7 @@ extension DayPlan {
 
     /// The first item not over yet.
     public func nextItem(at now: Date) -> Item? {
-        items.first { $0.interval.end > now }
+        undone.first { $0.interval.end > now }
     }
 
     /// The next item, when it starts within a quarter of an hour.
@@ -46,14 +46,14 @@ extension DayPlan {
     /// A later step of a task waits while an earlier one is still planned.
     public func isWaiting(_ item: Item, in task: TonyTask) -> Bool {
         let stepIndex = task.steps.firstIndex { $0.id == item.stepID } ?? 0
-        return items.contains { other in
+        return undone.contains { other in
             other.taskID == task.id && (task.steps.firstIndex { $0.id == other.stepID } ?? stepIndex) < stepIndex
         }
     }
 
     /// When the last planned step of the task ends.
     public func end(ofTask taskID: UUID) -> Date? {
-        items.filter { $0.taskID == taskID }.map(\.interval.end).max()
+        undone.filter { $0.taskID == taskID }.map(\.interval.end).max()
     }
 
     /// Where a task dragged among entries starts: right after the entry above its new place, or now at the top.
@@ -79,14 +79,9 @@ extension PlannedDay {
     /// Today's tasks, each once, in plan order.
     public var plannedTasks: [TonyTask] {
         var seen: Set<UUID> = []
-        return plan.items.compactMap { item in
+        return plan.undone.compactMap { item in
             seen.insert(item.taskID).inserted ? tasks.first { $0.id == item.taskID } : nil
         }
-    }
-
-    /// The steps done on the day, as they were checked.
-    public func stepsDone(on day: Date, calendar: Calendar) -> [SchedulerTask] {
-        log.filter { $0.completedAt.map { calendar.isDate($0, inSameDayAs: day) } ?? false }
     }
 
     public var kind: DayKind {

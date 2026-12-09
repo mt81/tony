@@ -56,17 +56,17 @@ struct TodayAddExisting {
     }
 
     private func notTodayRows() -> [TaskPickRowDataModel] {
-        let todayItems = planned?.plan.items ?? []
+        let todayItems = planned?.plan.undone ?? []
         let laterDays = planned?.week.days.dropFirst() ?? []
         let weekday = Date.FormatStyle(timeZone: context.calendar.timeZone).weekday(.wide).locale(locale)
         return matchingTasks.filter { task in !todayItems.contains { $0.taskID == task.id } }.map { task in
-            let nextDay = laterDays.first { $0.plan.items.contains { $0.taskID == task.id } }
+            let nextDay = laterDays.first { $0.plan.undone.contains { $0.taskID == task.id } }
             return row(task, chip: nextDay.map { $0.date.formatted(weekday) })
         }
     }
 
     private func todayRows() -> [TaskPickRowDataModel] {
-        let todayItems = planned?.plan.items ?? []
+        let todayItems = planned?.plan.undone ?? []
         return matchingTasks.compactMap { task in
             todayItems.first { $0.taskID == task.id }.map { row(task, chip: $0.interval.start.formatted(context.timeStyle)) }
         }

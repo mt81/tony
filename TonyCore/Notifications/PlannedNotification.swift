@@ -19,7 +19,7 @@ extension PlannedNotification {
     /// The morning summaries and the steps still to start, of today and tomorrow, as of the time the plan was made.
     public static func schedule(for planned: PlannedDay, calendar: Calendar) -> [PlannedNotification] {
         let today = calendar.startOfDay(for: planned.plannedAt)
-        let stepsDoneToday = Set(planned.stepsDone(on: today, calendar: calendar).map(\.subtaskID))
+        let stepsDoneToday = Set(planned.plan.items.filter(\.isDone).map(\.stepID))
         return (0..<2).flatMap { offset in
             let day = calendar.date(byAdding: .day, value: offset, to: today) ?? today
             let key = Int(day.timeIntervalSince1970)
@@ -29,7 +29,7 @@ extension PlannedNotification {
                 date: DayContext.time(planned.routine.wakeTime, on: interval, calendar: calendar),
                 kind: .morningSummary
             )
-            let items = planned.week.days.indices.contains(offset) ? planned.week.days[offset].plan.items : []
+            let items = planned.week.days.indices.contains(offset) ? planned.week.days[offset].plan.undone : []
             let steps = items
                 .filter { offset > 0 || !stepsDoneToday.contains($0.stepID) }
                 .map { PlannedNotification(id: "step-\($0.stepID)-\(key)", date: $0.interval.start, kind: .step(taskID: $0.taskID, stepID: $0.stepID)) }

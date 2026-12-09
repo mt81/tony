@@ -8,8 +8,7 @@ private func planned(
     today: [DayPlan.Item] = [],
     tomorrow: [DayPlan.Item] = [],
     afterTomorrow: [DayPlan.Item] = [],
-    emptyWeek: Bool = false,
-    log: [SchedulerTask] = []
+    emptyWeek: Bool = false
 ) throws -> PlannedDay {
     let week = emptyWeek ? WeekPlan(days: []) : WeekPlan(days: [
         WeekPlan.Day(date: try Fixtures.november(10), plan: DayPlan(items: today)),
@@ -25,7 +24,7 @@ private func planned(
         days: week.days,
         tasks: [],
         scheduled: [],
-        log: log,
+        log: [],
         events: []
     )
 }
@@ -89,11 +88,11 @@ func eachStepStillToStartGetsANotificationAtItsStart(nowHour: Int, nowMinute: In
 }
 
 @Test func aStepDoneTodayGetsNone() throws {
-    let done = Fixtures.done(taskID: try Fixtures.identifier(1), at: try Fixtures.november(10, hour: 7), subtaskID: try Fixtures.identifier(100))
+    var done = try item(1, day: 10, hour: 9)
+    done.completedAt = try Fixtures.november(10, hour: 7)
     let day = try planned(
         now: try Fixtures.november(10, hour: 8),
-        today: [try item(1, day: 10, hour: 9), try item(2, day: 10, hour: 10)],
-        log: [done]
+        today: [done, try item(1, day: 10, hour: 9), try item(2, day: 10, hour: 10)]
     )
 
     let steps = stepNotifications(schedule(day))

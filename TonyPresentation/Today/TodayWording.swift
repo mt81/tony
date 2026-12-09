@@ -83,7 +83,7 @@ struct TodayWording {
             let time = calendar.dateComponents([.hour, .minute], from: date)
             return (time.hour ?? 0) * 60 + (time.minute ?? 0)
         }
-        let planItems = planned?.plan.items ?? []
+        let planItems = planned?.plan.undone ?? []
         let items = planItems.compactMap { item -> BriefingRequest.Item? in
             guard let task = task(of: item), let step = task.steps.first(where: { $0.id == item.stepID }) else { return nil }
             return BriefingRequest.Item(
@@ -122,10 +122,11 @@ struct TodayWording {
         task.hasSeveralSteps ? "\(task.name) · \(step.name)" : task.name
     }
 
-    /// The title of a done step; its own name when its task was deleted.
-    func title(of entry: SchedulerTask) -> String {
-        guard let task = planned?.tasks.first(where: { $0.id == entry.taskID }) else { return entry.name }
-        return task.hasSeveralSteps ? "\(task.name) · \(entry.name)" : task.name
+    /// The title of a done step; the name it was logged with when its task was deleted.
+    func title(ofDone item: DayPlan.Item) -> String {
+        let name = planned?.log.first { $0.id == item.schedulerTaskID }?.name ?? ""
+        guard let task = task(of: item) else { return name }
+        return task.hasSeveralSteps ? "\(task.name) · \(name)" : task.name
     }
 
     private var history: TaskHistory {

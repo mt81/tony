@@ -55,7 +55,7 @@ struct TodayNextDays {
 
     private func taskEntries(of day: WeekPlan.Day, idPrefix: String) -> [(start: Date, entry: Entry)] {
         var seen: Set<UUID> = []
-        return day.plan.items.compactMap { item in
+        return day.plan.undone.compactMap { item in
             guard seen.insert(item.taskID).inserted, let task = planned.tasks.first(where: { $0.id == item.taskID }) else { return nil }
             let end = day.plan.end(ofTask: task.id) ?? item.interval.end
             let entry = Entry(

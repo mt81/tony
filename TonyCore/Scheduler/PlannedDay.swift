@@ -7,11 +7,11 @@ public struct PlannedDay: Sendable, Hashable {
     public var routine: Routine
     /// Each scheduled day's context, today first.
     public var contexts: [DayContext] = []
-    /// Today's undone tasks.
+    /// Today's tasks, done ones included.
     public var plan: DayPlan
-    /// Today and the next 6 days, undone tasks only.
+    /// Today and the next 6 days, done tasks included.
     public var week: WeekPlan
-    /// Every day from the earliest undone task's to the last one's, undone tasks only. It starts before today when a task was missed.
+    /// Every day from the earliest undone task's to the last one's, today included, done tasks too. It starts before today when a task was missed.
     public var days: [WeekPlan.Day]
     public var tasks: [TonyTask]
     /// The undone scheduler tasks, by time.

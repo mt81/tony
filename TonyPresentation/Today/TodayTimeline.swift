@@ -57,10 +57,10 @@ struct TodayTimeline {
 
     /// Steps done today, where they were checked.
     private func doneEntries() -> [Placed] {
-        planned.stepsDone(on: context.now, calendar: context.calendar).compactMap { entry in
+        planned.plan.items.compactMap { entry in
             guard let completedAt = entry.completedAt else { return nil }
             let time = completedAt.formatted(context.timeStyle)
-            let title = wording.title(of: entry)
+            let title = wording.title(ofDone: entry)
             let done = AgendaItemDataModel.DoneItem(
                 title: title,
                 accessibilityLabel: localized("\(time), \(title), done", locale),
@@ -97,7 +97,7 @@ struct TodayTimeline {
 
     private func taskEntries() -> [Placed] {
         let firstItemID = planned.plan.nextItem(at: context.now)?.id
-        return planned.plan.items.compactMap { item in
+        return planned.plan.undone.compactMap { item in
             guard let task = wording.task(of: item), let step = task.steps.first(where: { $0.id == item.stepID }) else { return nil }
             let hasPassed = planned.plan.hasPassed(item, at: context.now)
             let taskItem = taskItem(item, of: task, step: step, hasPassed: hasPassed, isFirst: item.id == firstItemID)
@@ -162,7 +162,7 @@ struct TodayTimeline {
     private func chargeEntries() -> [Placed] {
         guard store.flags.showsCharge, let forecast = planned.forecast else { return [] }
         let day = context.calendar.startOfDay(for: context.now)
-        let starts = planned.plan.items.map(\.interval.start) + events.map(\.interval.start)
+        let starts = planned.plan.undone.map(\.interval.start) + events.map(\.interval.start)
         return stride(from: 0, to: 24, by: 4).compactMap { hour in
             guard
                 let date = context.calendar.date(byAdding: .hour, value: hour, to: day),

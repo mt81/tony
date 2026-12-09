@@ -12,11 +12,11 @@ extension SchedulerCoordinator {
         log.log(
             .info,
             [.plan],
-            "schedule made: \(planned.tasks.count) tasks, \(planned.scheduled.count) scheduled, \(planned.plan.items.count) today, mode \(mode)"
+            "schedule made: \(planned.tasks.count) tasks, \(planned.scheduled.count) scheduled, \(planned.plan.undone.count) today, mode \(mode)"
         )
         let time = Self.timeStyle(in: calendar)
         let names = Dictionary(planned.tasks.map { ($0.id, $0.name) }) { first, _ in first }
-        for item in planned.plan.items {
+        for item in planned.plan.undone {
             let name = names[item.taskID] ?? "unknown task"
             log.log(.debug, [.plan], "item \(item.interval.start.formatted(time)) \(name): \(item.reason.rawValue)")
         }

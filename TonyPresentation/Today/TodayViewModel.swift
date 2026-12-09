@@ -165,7 +165,7 @@ public struct TodayViewModel {
             let taskID = state.addedTaskID,
             let planned = state.planned,
             let task = planned.tasks.first(where: { $0.id == taskID }),
-            let item = planned.plan.items.first(where: { $0.taskID == taskID })
+            let item = planned.plan.undone.first(where: { $0.taskID == taskID })
         else { return nil }
         let locale = context.locale
         let time = item.interval.start.formatted(context.timeStyle)
