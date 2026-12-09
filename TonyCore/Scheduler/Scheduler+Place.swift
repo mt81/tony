@@ -113,8 +113,8 @@ extension Scheduler {
         set.task.mustHappenBy.map { board.dayIndex(of: $0) ?? ($0 < board.input.now ? 0 : board.input.days.count - 1) }
     }
 
-    /// Its target day whatever it needs, in free time; else its due day over other tasks; else over a meeting. Nil when it
-    /// is due after the days read.
+    /// Its target day whatever it needs, in free time; else its due day, then its target day, over other tasks; else over a
+    /// meeting. Nil when it is due after the days read.
     private static func whereNothingFits(_ set: PendingSet, board: inout Board) -> [SchedulerTask]? {
         let days = board.input.days
         guard let dueDay = days.firstIndex(where: { $0.interval.end > set.notBefore }) else { return nil }
@@ -126,9 +126,11 @@ extension Scheduler {
                 return placed
             }
         }
-        if let placed = place(set.tasks, on: dueDay, seek: .earliest(from: set.notBefore), strictness: .overTasks, board: &board) {
-            log("\(set.task.name) has no free time: over other tasks on day \(dueDay)")
-            return placed
+        for day in target == dueDay ? [dueDay] : [dueDay, target] {
+            if let placed = place(set.tasks, on: day, seek: .earliest(from: set.notBefore), strictness: .overTasks, board: &board) {
+                log("\(set.task.name) has no free time: over other tasks on day \(day)")
+                return placed
+            }
         }
         log("\(set.task.name) has no time outside meetings on day \(dueDay): over a meeting")
         return stacked(set.tasks, from: max(set.notBefore, days[dueDay].interval.start), placement: .overMeeting)

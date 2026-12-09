@@ -280,7 +280,6 @@ private func mealPrep(windows: Set<Window> = [], effort: Effort = Effort(), hour
 // MARK: What an answer changes
 
 enum Answer: CaseIterable, CustomTestStringConvertible {
-    case later
     case notToday
     case move
 
@@ -295,7 +294,6 @@ func anAnswerChangesOnlyTheScheduledTimeAndMarksTheTaskPlacedByTheUser(answer: A
     let planned = try #require(try await setup.undone(of: setup.tasks[0].id).first)
 
     switch answer {
-    case .later: try await setup.coordinator.record(.later, on: planned.planItem)
     case .notToday: try await setup.coordinator.record(.notToday, on: planned.planItem)
     case .move: await setup.coordinator.move(planned.planItem, to: try Fixtures.november(7, hour: 15))
     }

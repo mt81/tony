@@ -1,21 +1,23 @@
 import Foundation
 
 extension SchedulerCoordinator {
-    /// Answers a scheduled item. Done takes the task to the log; later moves it after the block it is in; not today sends its
-    /// set to the next day that fits. Each changes only the times it touches.
+    /// Answers a scheduled item. Done takes the task to the log; not today sends its set to the next day that fits. Each changes
+    /// only the times it touches.
     public func record(_ action: PlanAction, on item: DayPlan.Item) async throws {
         switch action {
         case .done: try await complete(item.schedulerTaskID)
-        case .later: await edit(item) { agenda, task in agenda.postponed(task) }
         case .notToday: await refuse(item)
         }
     }
 
     /// Takes a task back from the log into its set, at the time it had, not done. When it was the set's last task, the set
-    /// made since for the next time is deleted.
+    /// made since for the next time is deleted. Throws `laterStepDone` when a later step of its set is done.
     public func uncheck(_ entry: SchedulerTask) async throws {
         var sets = TaskSets(heads: try await repository.schedulerTasks())
         let log = try await repository.taskLog()
+        guard !log.contains(where: { $0.setID == entry.setID && $0.scheduledAt > entry.scheduledAt }) else {
+            throw SchedulerRefusal.laterStepDone
+        }
         var set = sets[entry.setID]
         if set.isEmpty, let newer = sets.set(ofTask: entry.taskID)?.first, !log.contains(where: { $0.setID == newer.setID }) {
             sets.remove(setID: newer.setID)

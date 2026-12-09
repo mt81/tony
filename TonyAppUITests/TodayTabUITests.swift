@@ -118,9 +118,9 @@ final class TodayTabUITests: XCTestCase {
         XCTAssertTrue(undo.waitForNonExistence(timeout: 5))
     }
 
-    /// Swiping the first task left shows Later; dragging it below the next task puts it after that task.
+    /// Dragging the first task below the next task puts it after that task.
     @MainActor
-    func testSwipeLeftShowsLaterAndDraggingMovesATask() {
+    func testDraggingMovesATask() {
         continueAfterFailure = false
         let first = "UITest First"
         let second = "UITest Second"
@@ -141,10 +141,6 @@ final class TodayTabUITests: XCTestCase {
             app.swipeUp(velocity: .slow)
         }
         let (upper, lower) = firstItem.frame.minY < secondItem.frame.minY ? (firstItem, secondItem) : (secondItem, firstItem)
-
-        upper.swipeLeft()
-        XCTAssertTrue(app.buttons["today-later"].waitForExistence(timeout: 5))
-        upper.swipeRight()
 
         let start = upper.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         let end = lower.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1.25))

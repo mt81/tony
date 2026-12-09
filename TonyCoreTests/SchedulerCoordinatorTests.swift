@@ -231,6 +231,64 @@ extension Setup {
     #expect(back.completedAt == nil)
 }
 
+/// Laundry on Monday 2 November, with its first two steps done.
+private func laundryWithLoadAndMoveDone() async throws -> (setup: Setup, laundry: TonyTask) {
+    let laundry = try Fixtures.dueLaundry()
+    let setup = try Setup(routine: Fixtures.routine(), day: 2, tasks: [laundry])
+    await setup.coordinator.start()
+    for _ in 0..<2 {
+        try await setup.coordinator.record(.done, on: try #require(try await setup.undone(of: laundry.id).first).planItem)
+    }
+    return (setup, laundry)
+}
+
+private func logEntry(of step: Int, in setup: Setup, _ laundry: TonyTask) async throws -> SchedulerTask {
+    try #require(await setup.repository.taskLog().first { $0.subtaskID == laundry.steps[step].id })
+}
+
+@Test func aSubtaskCannotBeUncheckedWhileALaterSubtaskOfItsTaskIsDone() async throws {
+    // Sheet row 7 (a)
+    let (setup, laundry) = try await laundryWithLoadAndMoveDone()
+    let logBefore = await setup.repository.taskLog()
+    let listBefore = await setup.kept()
+
+    await #expect(throws: SchedulerRefusal.laterStepDone) {
+        try await setup.coordinator.uncheck(try await logEntry(of: 0, in: setup, laundry))
+    }
+
+    #expect(await setup.repository.taskLog() == logBefore)
+    #expect(await setup.kept() == listBefore)
+}
+
+@Test func subtasksUncheckedFromTheLastDoneBackwardsAreEachAllowed() async throws {
+    // Sheet row 7 (b)
+    let (setup, laundry) = try await laundryWithLoadAndMoveDone()
+
+    try await setup.coordinator.uncheck(try await logEntry(of: 1, in: setup, laundry))
+    try await setup.coordinator.uncheck(try await logEntry(of: 0, in: setup, laundry))
+
+    #expect(await setup.repository.taskLog().isEmpty)
+    #expect(await setup.kept().map(\.subtaskID) == laundry.steps.map(\.id))
+}
+
+@Test func theLastSubtaskUncheckedWhileTheNextSetHasStartedKeepsTheNextSetAsItIs() async throws {
+    // Sheet row 7 (c)
+    let (setup, laundry) = try await laundryWithLoadAndMoveDone()
+    try await setup.coordinator.record(.done, on: try #require(try await setup.undone(of: laundry.id).first).planItem)
+    let nextLoad = try #require(await setup.kept().first { $0.subtaskID == laundry.steps[0].id })
+    try await setup.coordinator.record(.done, on: nextLoad.planItem)
+    let nextSetBefore = await setup.kept()
+    let fold = try await logEntry(of: 2, in: setup, laundry)
+
+    try await setup.coordinator.uncheck(fold)
+
+    let kept = await setup.kept()
+    #expect(kept.contains { $0.id == fold.id && $0.completedAt == nil })
+    #expect(nextSetBefore.allSatisfy { next in kept.contains(next) })
+    #expect(await setup.repository.taskLog().contains { $0.id == nextLoad.id })
+    #expect(await setup.repository.taskLog().contains { $0.id == fold.id } == false)
+}
+
 @Test func theLastSubtaskUncheckedDeletesTheNextSetAndIsBackAtItsTime() async throws {
     // Sheet row 23
     let plants = try Fixtures.task(1, "Plants")

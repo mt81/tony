@@ -20,23 +20,16 @@ struct Agenda {
 
     // MARK: Answering
 
-    /// Later: the task goes to the first free time that fits after the block it is in.
-    func postponed(_ task: SchedulerTask) -> [SchedulerTask] {
-        guard let index = days.firstIndex(where: { $0.interval.holds(task.scheduledAt) }) else { return [] }
-        let block = days[index].blocks.first { $0.interval.holds(task.scheduledAt) }
-        let outside = outsideIntervals(of: [task])
-        guard let placed = firstFit([task], from: index, notBefore: max(now, block?.interval.end ?? task.interval.end), occupied: outside) else {
-            return []
-        }
-        return byUser(settled(placed), setID: task.setID)
-    }
-
-    /// Not that day: the set's tasks take the earliest fitting time of the next day they fit on after day `index`, and the
-    /// tasks that day from there on move later to keep their order and not overlap.
+    /// Not that day: the set's tasks take the earliest fitting time of the next day they fit on after day `index`, clear of
+    /// the tasks that started before it, and the tasks that day from there on move later to keep their order and not overlap.
     func sentToNextDay(_ set: [SchedulerTask], after index: Int, notBefore: Date) -> [SchedulerTask] {
         let ids = Set(set.map(\.id))
-        let fixed = sets.tasks.filter { !ids.contains($0.id) && !$0.isMovable(at: now) }.map(\.interval)
-        guard let placed = firstFit(set, from: index + 1, notBefore: notBefore, occupied: fixed) else { return [] }
+        let others = sets.tasks.filter { !ids.contains($0.id) }
+        let fixed = others.filter { !$0.isMovable(at: now) }.map(\.interval)
+        let movable = others.filter { $0.isMovable(at: now) }
+        guard let placed = firstFitClearOfStarted(set, from: index + 1, notBefore: notBefore, fixed: fixed, movable: movable) else {
+            return []
+        }
         return byUser(settled(placed + pushed(after: placed, excluding: ids)), setID: set.first?.setID)
     }
 
@@ -61,6 +54,25 @@ struct Agenda {
     private func outsideIntervals(of set: [SchedulerTask]) -> [DateInterval] {
         let ids = Set(set.map(\.id))
         return sets.tasks.filter { !ids.contains($0.id) }.map(\.interval)
+    }
+
+    /// The first fit that is also clear of the movable tasks starting before it. Each task added to the blocked time can only
+    /// push the fit later, so the search ends.
+    private func firstFitClearOfStarted(
+        _ tasks: [SchedulerTask],
+        from index: Int,
+        notBefore: Date,
+        fixed: [DateInterval],
+        movable: [SchedulerTask]
+    ) -> [SchedulerTask]? {
+        var started: [DateInterval] = []
+        while let placed = firstFit(tasks, from: index, notBefore: notBefore, occupied: fixed + started) {
+            guard let start = placed.first?.scheduledAt else { return placed }
+            let startedBefore = movable.filter { $0.scheduledAt < start }.map(\.interval)
+            if startedBefore.count == started.count { return placed }
+            started = startedBefore
+        }
+        return nil
     }
 
     /// The tasks in order at the earliest fitting times of the first day, from day `index`, where they all fit, by the

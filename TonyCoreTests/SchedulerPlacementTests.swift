@@ -61,21 +61,6 @@ private func laundryWithAnHourToWait() throws -> TonyTask {
     #expect(try move.isAt(2, hour: 13))
 }
 
-@Test func laterMovesASubtaskToTheNextBlockThatFits() async throws {
-    // Sheet row 90
-    let task = try Fixtures.task(1, "Plants", cadence: .every(1, .day))
-    let setup = try Setup(routine: Fixtures.routine(), day: 2, tasks: [task])
-    await setup.coordinator.start()
-    let planned = try #require(try await setup.undone(of: task.id).first)
-
-    try await setup.coordinator.record(.later, on: planned.planItem)
-
-    // Work is not free time: the next block is the lunch break.
-    let moved = try #require(await setup.kept().first)
-    #expect(try planned.isAt(2, hour: 8))
-    #expect(try moved.isAt(2, hour: 12, minute: 30))
-}
-
 @Test func notTodayMovesTheUndoneSubtasksTogetherToTheNextDayThatFits() async throws {
     // Sheet row 91
     let laundry = try Fixtures.dueLaundry()

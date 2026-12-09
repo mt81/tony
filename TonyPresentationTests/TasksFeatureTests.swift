@@ -169,6 +169,21 @@ func theRowTextJoinsTheScheduleAndTheDays(rowCase: RowCase) throws {
 }
 
 @MainActor
+@Test func aTaskAtASetTimeShowsItsDateAndTime() throws {
+    // Sheet row 9
+    var task = try Sample.task(1, "Task", cadence: nil)
+    task.schedule = .onceAt(exactlyAt: try Sample.november(20, hour: 18))
+    var state = TasksFeature.State()
+    _ = TasksFeature.reduce(&state, .loaded(tasks: [task], history: .empty))
+
+    let english = try dataModel(state, language: "en_GB").0.sections[0].rows[0].subtitle
+    let french = try dataModel(state, language: "fr").0.sections[0].rows[0].subtitle
+
+    #expect(english == "At Friday 20 November, 18:00")
+    #expect(french == "Le vendredi 20 novembre à 18:00")
+}
+
+@MainActor
 @Test func rowsNameTheIntervalAndWhatItCountsFrom() throws {
     var state = TasksFeature.State()
     let tasks = [

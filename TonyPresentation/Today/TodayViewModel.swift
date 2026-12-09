@@ -118,13 +118,18 @@ public struct TodayViewModel {
     static func alert(_ state: TodayState, context: PresentationContext, store: TodayStore) -> AlertDataModel? {
         guard let failure = state.failure else { return alreadyDone(state, context: context, store: store) }
         let locale = context.locale
-        let title =
-            switch failure {
-            case .answer: localized("Your answer could not be saved", locale)
-            case .task: localized("Your tasks could not be saved", locale)
-            }
+        let title: String
+        var message: String?
+        switch failure {
+        case .answer: title = localized("Your answer could not be saved", locale)
+        case .task: title = localized("Your tasks could not be saved", locale)
+        case .refused(.laterStepDone):
+            title = localized("Already moved on", locale)
+            message = localized("You’ve started the next one, so this step stays done.", locale)
+        }
         return AlertDataModel(
             title: title,
+            message: message,
             dismiss: ButtonDataModel(
                 title: localized("OK", locale),
                 action: Action(id: "dismiss_alert") { _ in store.dismissAlert() }
