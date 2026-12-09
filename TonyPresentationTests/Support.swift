@@ -29,12 +29,10 @@ enum Sample {
         _ number: Int,
         _ name: String,
         cadence: Cadence? = .every(5, .day),
-        goal: Goal? = nil,
         requirements: Requirements = Requirements(),
         mustHappenBy: Date? = nil
     ) throws -> TonyTask {
-        let schedule: Schedule =
-            if let goal { .goal(goal) } else if let cadence { .repeating(cadence) } else { .once(deadline: mustHappenBy) }
+        let schedule: Schedule = cadence.map { .repeating($0) } ?? .onceBetween(start: nil, end: mustHappenBy)
         return TonyTask(
             id: try identifier(number),
             name: name,
@@ -47,9 +45,30 @@ enum Sample {
         )
     }
 
-    static func done(_ task: TonyTask, day: Int) throws -> Completion {
-        Completion(id: UUID(), taskID: task.id, date: try november(day), outcome: .done)
+    /// The task's first step, done on the day.
+    static func done(_ task: TonyTask, day: Int) throws -> SchedulerTask {
+        let step = try #require(task.steps.first)
+        let date = try november(day)
+        return SchedulerTask(
+            id: UUID(),
+            taskID: task.id,
+            subtaskID: step.id,
+            setID: UUID(),
+            name: step.name,
+            icon: task.icon,
+            duration: step.duration,
+            minimumGapToNextStep: 0,
+            requirements: task.requirements,
+            effort: task.effort,
+            timing: .flexible(notBefore: nil, by: nil),
+            scheduledAt: date,
+            completedAt: date
+        )
     }
+}
+
+extension TaskHistory {
+    static let empty = TaskHistory(log: [], scheduled: [])
 }
 
 /// Keeps what the feature sends, so a test can tap a data model and see the action.
@@ -64,7 +83,9 @@ final class SentActions<Action> {
 
 actor FakeRepository: Repository {
     private var storedTasks: [TonyTask]
-    private var storedCompletions: [Completion] = []
+    private var storedSchedulerTasks: [SchedulerTask] = []
+    private var storedLog: [SchedulerTask] = []
+    private var storedModes: [Date: DayMode] = [:]
     private(set) var savedTasks: [TonyTask] = []
     private(set) var reorders: [[UUID]] = []
     var failsOnSave = false
@@ -97,14 +118,19 @@ actor FakeRepository: Repository {
         reorders.append(orderedIDs)
     }
 
-    func completions() -> [Completion] { storedCompletions }
-    func save(_ completion: Completion) throws {
+    func schedulerTasks() -> [SchedulerTask] { storedSchedulerTasks }
+    func save(_ schedulerTasks: [SchedulerTask]) throws {
         if failsOnSave { throw CocoaError(.fileWriteUnknown) }
-        storedCompletions.append(completion)
+        storedSchedulerTasks = schedulerTasks
     }
-    func deleteCompletions(ids: Set<UUID>) throws {
+    func taskLog() -> [SchedulerTask] { storedLog }
+    func complete(_ task: SchedulerTask) throws {
         if failsOnSave { throw CocoaError(.fileWriteUnknown) }
-        storedCompletions.removeAll { ids.contains($0.id) }
+        storedLog.append(task)
+    }
+    func undo(_ task: SchedulerTask) throws {
+        if failsOnSave { throw CocoaError(.fileWriteUnknown) }
+        storedLog.removeAll { $0.id == task.id }
     }
     private var storedRoutine: Routine?
     private var storedPreferences: [Preference] = []
@@ -120,12 +146,10 @@ actor FakeRepository: Repository {
         storedPreferences.append(preference)
     }
 
-    private var storedPlan: SavedPlan?
-
-    func savedPlan() -> SavedPlan? { storedPlan }
-    func save(_ plan: SavedPlan) throws {
+    func dayModes() -> [Date: DayMode] { storedModes }
+    func save(_ mode: DayMode?, on day: Date) throws {
         if failsOnSave { throw CocoaError(.fileWriteUnknown) }
-        storedPlan = plan
+        storedModes[day] = mode
     }
 
     private var storedNights: [Night] = []

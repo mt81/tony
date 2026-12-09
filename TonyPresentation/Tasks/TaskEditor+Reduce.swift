@@ -7,8 +7,7 @@ extension TaskEditor {
         switch action {
         case .sentenceChanged, .sentenceSent, .sentenceRead, .nameChanged, .iconChanged:
             reduceSentence(&state, action)
-        case .repeatsChanged, .typeChanged, .targetChanged, .periodChanged, .dayToggled, .customUnitChanged, .intervalCountChanged,
-            .countedFromChanged, .scheduleStartChanged, .deadlineToggled, .deadlineChanged:
+        case .occurrenceChanged, .dayToggled, .customUnitChanged, .intervalCountChanged, .deadlineKindChanged, .deadlineChanged:
             reduceSchedule(&state, action)
         case .locationChanged, .windowToggled, .weatherSwitched, .weatherToggled, .moreExpandedChanged:
             reduceRequirements(&state, action)
@@ -53,14 +52,8 @@ extension TaskEditor {
 
     private static func reduceSchedule(_ state: inout State, _ action: Action) -> [Effect] {
         switch action {
-        case .repeatsChanged(let repeats):
-            apply(repeats, to: &state)
-        case .typeChanged(let type):
-            state.setType(type)
-        case .targetChanged(let target):
-            state.setTarget(target)
-        case .periodChanged(let period):
-            state.setPeriod(period)
+        case .occurrenceChanged(let occurrence):
+            apply(occurrence, to: &state)
         case .dayToggled(let day, let isOn):
             state.toggleDay(day, isOn: isOn)
         case .customUnitChanged(let unit):
@@ -69,18 +62,8 @@ extension TaskEditor {
         case .intervalCountChanged(let count):
             guard let interval = state.task.cadence?.interval else { break }
             state.setInterval(Cadence.Interval(count: count, unit: interval.unit))
-        case .countedFromChanged(let isFixed):
-            state.countedFrom = isFixed ? .schedule(from: state.today) : .lastCompletion
-            if let interval = state.task.cadence?.interval {
-                state.setInterval(interval)
-            }
-        case .scheduleStartChanged(let date):
-            state.countedFrom = .schedule(from: date)
-            if let interval = state.task.cadence?.interval {
-                state.setInterval(interval)
-            }
-        case .deadlineToggled(let isOn):
-            state.hasDeadline = isOn
+        case .deadlineKindChanged(let kind):
+            state.deadlineKind = kind
         case .deadlineChanged(let date):
             state.deadline = date
         default:
@@ -165,13 +148,13 @@ extension TaskEditor {
         return []
     }
 
-    private static func apply(_ repeats: Repeats, to state: inout State) {
-        if state.repeats == .weekdays, repeats != .weekdays {
+    private static func apply(_ occurrence: Occurrence, to state: inout State) {
+        if state.occurrence == .weekdays, occurrence != .weekdays {
             state.task.requirements.weekdays = []
         }
-        state.isCustom = repeats == .custom
-        switch repeats {
-        case .never: state.task.schedule = .once(deadline: nil)
+        state.isCustom = occurrence == .custom
+        switch occurrence {
+        case .once: state.task.schedule = state.onceSchedule
         case .everyDay: state.setInterval(Cadence.Interval(count: 1, unit: .day))
         case .weekdays:
             state.setInterval(Cadence.Interval(count: 1, unit: .day))
@@ -181,7 +164,7 @@ extension TaskEditor {
         case .everyMonth: state.setInterval(Cadence.Interval(count: 1, unit: .month))
         case .everyYear: state.setInterval(Cadence.Interval(count: 1, unit: .year))
         case .custom:
-            // Custom starts from what is there; from never, it starts every 2 days.
+            // Custom starts from what is there; from once, it starts every 2 days.
             if state.task.cadence == nil {
                 state.setInterval(Cadence.Interval(count: 2, unit: .day))
             }

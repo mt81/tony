@@ -1,4 +1,4 @@
-/// The numbers of the energy model, read from `PlannerConfiguration.yaml`. Percentages are of a full reservoir.
+/// The numbers of the energy model, read from `SchedulerConfiguration.yaml`. Percentages are of a full reservoir.
 public struct EnergyConfiguration: Codable, Sendable, Hashable {
     /// SAFTE, with the defaults of Hursh et al. 2004. Times are in minutes and hours of the day.
     public struct Safte: Codable, Sendable, Hashable {
@@ -79,7 +79,7 @@ public struct EnergyConfiguration: Codable, Sendable, Hashable {
     }
 
     var safte: Safte
-    /// The lowest the charge may go during the day; under it, a rest is proposed.
+    /// The lowest the charge may go during the day.
     public var minimumChargePercent: Double
     /// The charge still needed at bedtime.
     public var minimumBedtimeChargePercent: Double
@@ -110,8 +110,6 @@ public struct EnergyConfiguration: Codable, Sendable, Hashable {
     var maximumSlowdownMultiple: Double
     /// The charge, in %, over which the slowdown shrinks by e: smaller keeps it near 0% longer.
     var slowdownScalePercent: Double
-    /// The nap the rest question proposes.
-    var restMinutes: Double
     /// Days of the routine simulated before the first day, from a full reservoir.
     var warmUpDays: Int
     /// Asleep samples less than this apart make one stretch of sleep.

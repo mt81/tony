@@ -6,7 +6,7 @@ import TonyCore
 public final class TodayStore {
     let state = TodayState()
 
-    let coordinator: PlanCoordinator
+    let coordinator: SchedulerCoordinator
     private let permissions: PermissionStore
     private let briefingWriter: BriefingWriter
     let repository: any Repository
@@ -30,7 +30,7 @@ public final class TodayStore {
     private var wordingPlan: DayPlan?
 
     public init(
-        coordinator: PlanCoordinator,
+        coordinator: SchedulerCoordinator,
         permissions: PermissionStore,
         briefingWriter: BriefingWriter,
         repository: any Repository,
@@ -120,14 +120,6 @@ public final class TodayStore {
         try? await repository.save(Preference(key: Preference.notificationsQuestionDismissedKey, value: "", sourceSentence: "", date: date))
     }
 
-    func tickYesterday(_ taskID: UUID, isDone: Bool) {
-        if isDone {
-            state.ticked.insert(taskID)
-        } else {
-            state.ticked.remove(taskID)
-        }
-    }
-
     /// Opens the task form on the composer.
     func startAdding(id: UUID, stepID: UUID, now: Date) {
         state.editor = .newTask(id: id, stepID: stepID, now: now)
@@ -189,8 +181,7 @@ public final class TodayStore {
     func show(_ planned: PlannedDay?) async {
         guard let planned else { return }
         state.planned = planned
-        // While yesterday's list waits for an answer, there is no plan to word.
-        guard planned.unchecked.isEmpty, state.briefing?.plan != planned.plan, wordingPlan != planned.plan else { return }
+        guard state.briefing?.plan != planned.plan, wordingPlan != planned.plan else { return }
         wordingPlan = planned.plan
         let context = PresentationContext(now: planned.plannedAt, calendar: calendar, locale: locale)
         let request = TodayWording(planned: planned, userName: nil, context: context).briefingRequest

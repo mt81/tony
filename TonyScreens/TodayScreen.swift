@@ -20,7 +20,6 @@ public struct TodayScreen: View {
                 TodayModeLine(viewModel: viewModel)
                 TodayQuestions(viewModel: viewModel)
                 TodayHealth(viewModel: viewModel)
-                TodayYesterday(viewModel: viewModel)
             }
             .plainRow(gapBelow: TonySpacing.page)
             TodayTimeline(viewModel: viewModel)
@@ -114,16 +113,6 @@ private struct TodayHealth: View {
     var body: some View {
         if let health = viewModel.health {
             AccessCard(health)
-        }
-    }
-}
-
-private struct TodayYesterday: View {
-    let viewModel: TodayViewModel
-
-    var body: some View {
-        if let yesterday = viewModel.yesterday {
-            YesterdayCard(yesterday)
         }
     }
 }

@@ -13,9 +13,9 @@ public enum TaskEditor {
         case reviewing
     }
 
-    /// The choices of the Repeats list. `custom` is any other cadence.
-    public enum Repeats: String, Sendable, CaseIterable {
-        case never
+    /// The choices of the Occurrence list. `custom` is any other cadence.
+    public enum Occurrence: String, Sendable, CaseIterable {
+        case once
         case everyDay
         case weekdays
         case everyWeek
@@ -25,10 +25,11 @@ public enum TaskEditor {
         case custom
     }
 
-    /// The two kinds of the Type row.
-    public enum TaskType: String, Sendable, CaseIterable {
-        case task
-        case goal
+    /// How a task done once is bound in time.
+    public enum DeadlineKind: String, Sendable, CaseIterable {
+        case none
+        case exactlyAt
+        case anytimeBefore
     }
 
     public enum Action: Sendable, Equatable {
@@ -38,16 +39,11 @@ public enum TaskEditor {
         case sentenceRead(TaskDraft, stepIDs: [UUID])
         case nameChanged(String)
         case iconChanged(String)
-        case repeatsChanged(Repeats)
-        case typeChanged(TaskType)
-        case targetChanged(Int)
-        case periodChanged(Goal.Period)
+        case occurrenceChanged(Occurrence)
         case dayToggled(Locale.Weekday, isOn: Bool)
         case customUnitChanged(Cadence.Interval.Unit)
         case intervalCountChanged(Int)
-        case countedFromChanged(isFixed: Bool)
-        case scheduleStartChanged(Date)
-        case deadlineToggled(Bool)
+        case deadlineKindChanged(DeadlineKind)
         case deadlineChanged(Date)
         case locationChanged(Location?)
         /// A time of day turned on or off; nil is "Any time", which clears them.
@@ -80,20 +76,13 @@ public enum TaskEditor {
         state.stage = .reviewing
         state.task.schedule = draft.schedule
         state.task.requirements = draft.requirements
-        state.otherSchedule = TaskEditor.otherSchedule(for: draft.schedule)
         state.isCustom = state.preset == .custom
-        if let cadence = draft.cadence {
-            state.countedFrom = cadence.countedFrom
-        }
-        if let goal = draft.goal, goal.period == .week {
-            state.weeklyTarget = goal.target
-        }
         state.task.icon = draft.icon ?? state.task.icon
         state.picksWeather = !draft.requirements.neededWeather.isEmpty
         state.readEffort = draft.effort
         state.applyReadEffort()
         if let deadline = draft.deadline {
-            state.hasDeadline = true
+            state.deadlineKind = .anytimeBefore
             state.deadline = deadline
         }
         if !draft.subtasks.isEmpty, draft.subtasks.count == stepIDs.count {

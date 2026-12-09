@@ -22,21 +22,13 @@ struct TodayWording {
         planned?.events(on: context.now, calendar: context.calendar) ?? []
     }
 
-    /// Yesterday's tasks waiting for an answer before today is planned.
-    var unchecked: [TonyTask] {
-        planned?.unchecked ?? []
-    }
-
     private var plannedTasks: [TonyTask] {
         planned?.plannedTasks ?? []
     }
 
-    /// The kind of day, its word emphasised; a greeting while yesterday's list waits.
+    /// The kind of day, its word emphasised.
     var headline: AttributedString {
         let locale = context.locale
-        if !unchecked.isEmpty {
-            return userName.map { localizedAttributed("Good morning, \($0)", locale) } ?? localizedAttributed("Good morning", locale)
-        }
         let kind =
             switch planned?.kind ?? .free {
             case .off: localizedAttributed("A day off", locale)
@@ -52,9 +44,6 @@ struct TodayWording {
 
     var briefing: String {
         let locale = context.locale
-        if !unchecked.isEmpty {
-            return localized("Before Tony plans today, \(unchecked.count) things from yesterday are still open.", locale)
-        }
         let tasks = plannedTasks
         var sentences: [String] = []
         if tasks.isEmpty {
@@ -67,7 +56,7 @@ struct TodayWording {
         if let next = meetings.first {
             sentences.append(localized("You have \(meetings.count) meetings left today, the next at \(next.interval.start.formatted(timeStyle)).", locale))
         }
-        return (sentences + overdueSentences + energySentences).joined(separator: " ")
+        return (sentences + overdueSentences).joined(separator: " ")
     }
 
     /// The overdue tasks on today, suggested without guilt; when other tasks are overdue too, that a few more bring the rhythm back.
@@ -87,28 +76,6 @@ struct TodayWording {
         return sentences
     }
 
-    private var movedForEnergy: [(task: TonyTask, day: Date)] {
-        planned?.tasksMovedForEnergy ?? []
-    }
-
-    /// What energy changed in the plan: the tasks it moved, and the rest it proposes. Empty when it changed nothing.
-    var energySentences: [String] {
-        let locale = context.locale
-        let weekday = Date.FormatStyle(timeZone: context.calendar.timeZone).weekday(.wide).locale(locale)
-        let moves = movedForEnergy.map { task, day in
-            localized("\(task.name) moves to \(day.formatted(weekday)) to save your energy.", locale)
-        }
-        let rests = (planned?.plan.rests ?? []).compactMap { rest -> String? in
-            guard
-                let item = planned?.plan.items.first(where: { $0.stepID == rest.beforeStepID }),
-                let task = task(of: item),
-                let step = task.steps.first(where: { $0.id == item.stepID })
-            else { return nil }
-            return localized("A short nap before \(title(of: step, in: task)) would save your energy.", locale)
-        }
-        return moves + rests
-    }
-
     /// The plan as the model reads it, in the user's language, with the facts its answer is checked against.
     var briefingRequest: BriefingRequest {
         let (calendar, locale) = (context.calendar, context.locale)
@@ -116,7 +83,7 @@ struct TodayWording {
             let time = calendar.dateComponents([.hour, .minute], from: date)
             return (time.hour ?? 0) * 60 + (time.minute ?? 0)
         }
-        let planItems = planned?.plan.items ?? []
+        let planItems = planned?.plan.undone ?? []
         let items = planItems.compactMap { item -> BriefingRequest.Item? in
             guard let task = task(of: item), let step = task.steps.first(where: { $0.id == item.stepID }) else { return nil }
             return BriefingRequest.Item(
@@ -130,8 +97,8 @@ struct TodayWording {
         if items.isEmpty {
             footer.append(localized("Nothing is planned today.", locale))
         }
-        footer += overdueSentences + energySentences
-        let plannedIDs = Set(planItems.map(\.taskID)).union(movedForEnergy.map(\.task.id))
+        footer += overdueSentences
+        let plannedIDs = Set(planItems.map(\.taskID))
 
         return BriefingRequest(
             instructions: ModelInstructions.briefing(locale),
@@ -155,12 +122,23 @@ struct TodayWording {
         task.hasSeveralSteps ? "\(task.name) · \(step.name)" : task.name
     }
 
+    /// The title of a done step; the name it was logged with when its task was deleted.
+    func title(ofDone item: DayPlan.Item) -> String {
+        let name = planned?.log.first { $0.id == item.schedulerTaskID }?.name ?? ""
+        guard let task = task(of: item) else { return name }
+        return task.hasSeveralSteps ? "\(task.name) · \(name)" : task.name
+    }
+
+    private var history: TaskHistory {
+        planned.map { TaskHistory(log: $0.log, scheduled: $0.scheduled) } ?? TaskHistory(log: [], scheduled: [])
+    }
+
     func isNeglected(_ task: TonyTask) -> Bool {
-        task.isNeglected(completions: planned?.completions ?? [], on: context.now, calendar: context.calendar)
+        task.isNeglected(history: history, on: context.now, calendar: context.calendar)
     }
 
     func isOverdue(_ task: TonyTask) -> Bool {
-        task.isOverdue(completions: planned?.completions ?? [], on: context.now, calendar: context.calendar)
+        task.isOverdue(history: history, on: context.now, calendar: context.calendar)
     }
 
     /// The caption of an overdue task's line: it is suggested because its turn has come.

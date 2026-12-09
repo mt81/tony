@@ -36,19 +36,3 @@ extension CalendarColour {
         self.init(red: colour.red, green: colour.green, blue: colour.blue)
     }
 }
-
-extension TodayStore {
-    /// The two buttons that move a task's step earlier or later in the day.
-    func moveButtons(for item: DayPlan.Item, locale: Locale) -> (earlier: ButtonDataModel, later: ButtonDataModel) {
-        (
-            ButtonDataModel(
-                title: localized("Move earlier", locale),
-                action: Action(id: "move_earlier", parameters: item) { item, _ in self.perform { await $0.moveEarlier(item) } }
-            ),
-            ButtonDataModel(
-                title: localized("Move later", locale),
-                action: Action(id: "move_later", parameters: item) { item, _ in self.perform { await $0.moveLater(item) } }
-            )
-        )
-    }
-}

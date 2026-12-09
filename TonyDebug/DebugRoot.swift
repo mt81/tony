@@ -22,16 +22,16 @@ public struct DebugRoot: View {
     public struct Actions {
         let fireNotification: @MainActor () async -> Void
         let rescheduleNotifications: @MainActor () async -> Void
-        let replanToday: @MainActor () async -> Void
+        let replan: @MainActor () async -> Void
 
         public init(
             fireNotification: @escaping @MainActor () async -> Void,
             rescheduleNotifications: @escaping @MainActor () async -> Void,
-            replanToday: @escaping @MainActor () async -> Void
+            replan: @escaping @MainActor () async -> Void
         ) {
             self.fireNotification = fireNotification
             self.rescheduleNotifications = rescheduleNotifications
-            self.replanToday = replanToday
+            self.replan = replan
         }
     }
 
@@ -39,6 +39,7 @@ public struct DebugRoot: View {
     private let modelCheck: AnyView
     private let calendarCheck: AnyView
     private let actions: Actions
+    @State private var showsPlanCheck = false
 
     public init(logs: Logs, modelCheck: AnyView, calendarCheck: AnyView, actions: Actions) {
         self.logs = logs
@@ -68,18 +69,21 @@ public struct DebugRoot: View {
                         }
                 }
                 row("Refresh log") { log("Refresh log", logs.refresh) }
-                // Today shows the new plan through the plans it follows.
                 Button {
-                    Task { await actions.replanToday() }
+                    Task {
+                        await actions.replan()
+                        showsPlanCheck = true
+                    }
                 } label: {
-                    Text(verbatim: "Replan today")
+                    Text(verbatim: "Replan")
                 }
-                .accessibilityIdentifier("replanToday")
+                .accessibilityIdentifier("replan")
                 row("Component gallery") { ComponentGallery() }
             }
             .scrollContentBackground(.hidden)
             .background(TonyColor.surface)
             .navigationTitle(Text(verbatim: "Debug"))
+            .navigationDestination(isPresented: $showsPlanCheck) { log("Plan check", logs.plan) }
         }
     }
 

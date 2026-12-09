@@ -5,14 +5,15 @@ import TonyCore
 /// Keeps what previews save, in memory. Previews only: tests have their own fakes.
 actor PreviewRepository: Repository {
     private var storedTasks: [TonyTask]
-    private var storedCompletions: [Completion]
+    private var storedSchedulerTasks: [SchedulerTask] = []
+    private var storedLog: [SchedulerTask]
+    private var storedModes: [Date: DayMode] = [:]
     private var storedRoutine: Routine?
     private var storedPreferences: [Preference]
-    private var storedPlan: SavedPlan?
 
-    init(tasks: [TonyTask] = [], completions: [Completion] = [], routine: Routine? = nil, preferences: [Preference] = []) {
+    init(tasks: [TonyTask] = [], log: [SchedulerTask] = [], routine: Routine? = nil, preferences: [Preference] = []) {
         storedTasks = tasks
-        storedCompletions = completions
+        storedLog = log
         storedRoutine = routine
         storedPreferences = preferences
     }
@@ -24,9 +25,11 @@ actor PreviewRepository: Repository {
     }
     func deleteTask(id: UUID) { storedTasks.removeAll { $0.id == id } }
     func reorderTasks(_ orderedIDs: [UUID]) {}
-    func completions() -> [Completion] { storedCompletions }
-    func save(_ completion: Completion) { storedCompletions.append(completion) }
-    func deleteCompletions(ids: Set<UUID>) { storedCompletions.removeAll { ids.contains($0.id) } }
+    func schedulerTasks() -> [SchedulerTask] { storedSchedulerTasks }
+    func save(_ schedulerTasks: [SchedulerTask]) { storedSchedulerTasks = schedulerTasks }
+    func taskLog() -> [SchedulerTask] { storedLog }
+    func complete(_ task: SchedulerTask) { storedLog.append(task) }
+    func undo(_ task: SchedulerTask) { storedLog.removeAll { $0.id == task.id } }
     func routine() -> Routine? { storedRoutine }
     func save(_ routine: Routine) { storedRoutine = routine }
     func preferences() -> [Preference] { storedPreferences }
@@ -34,8 +37,8 @@ actor PreviewRepository: Repository {
         storedPreferences.removeAll { $0.key == preference.key }
         storedPreferences.append(preference)
     }
-    func savedPlan() -> SavedPlan? { storedPlan }
-    func save(_ plan: SavedPlan) { storedPlan = plan }
+    func dayModes() -> [Date: DayMode] { storedModes }
+    func save(_ mode: DayMode?, on day: Date) { storedModes[day] = mode }
     func nights() -> [Night] { [] }
     func save(_ night: Night) {}
     func deleteNight(on day: Date) {}

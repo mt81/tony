@@ -28,13 +28,12 @@ struct TaskFormView: View {
             }
             .glassRow()
             Section {
-                MenuRowView(model.type)
-                repeatsRows
-                goalRows
+                occurrenceRows
                 if let deadline = model.deadline {
-                    ToggleView(deadline.toggle)
+                    SegmentedPickerView(deadline.kind)
+                        .accessibilityIdentifier("deadline")
                     if let date = deadline.date {
-                        DatePickerView(date, layout: .calendar)
+                        DatePickerView(date)
                     }
                 }
             } header: {
@@ -59,23 +58,13 @@ struct TaskFormView: View {
     }
 
     @ViewBuilder
-    private var repeatsRows: some View {
-        if let repeats = model.repeats {
-            MenuRowView(repeats.menu)
-            if let custom = repeats.custom {
-                MenuRowView(custom.frequency)
-                if let count = custom.count {
-                    StepperView(count)
-                }
+    private var occurrenceRows: some View {
+        MenuRowView(model.occurrence.menu)
+        if let custom = model.occurrence.custom {
+            MenuRowView(custom.frequency)
+            if let count = custom.count {
+                StepperView(count)
             }
-        }
-    }
-
-    @ViewBuilder
-    private var goalRows: some View {
-        if let goal = model.goal {
-            StepperView(goal.target)
-            MenuRowView(goal.frequency)
         }
     }
 
@@ -128,12 +117,6 @@ struct TaskFormView: View {
     private var moreRows: some View {
         DisclosureRowView(model.more.disclosure) {
             if let details = model.more.details {
-                if let countedFrom = details.countedFrom {
-                    MenuRowView(countedFrom.menu)
-                    if let start = countedFrom.start {
-                        DatePickerView(start)
-                    }
-                }
                 MenuRowView(details.physical)
                 MenuRowView(details.mental)
                 MenuRowView(details.feeling)

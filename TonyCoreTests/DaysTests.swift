@@ -8,10 +8,6 @@ private let mondays: Set<Locale.Weekday> = [.monday]
 private let mondayAndThursday: Set<Locale.Weekday> = [.monday, .thursday]
 private let everyWeekday: Set<Locale.Weekday> = [.monday, .tuesday, .wednesday, .thursday, .friday, .saturday, .sunday]
 
-private func fixed(_ count: Int, _ unit: Cadence.Interval.Unit, from start: Int) -> Cadence {
-    Cadence(interval: Cadence.Interval(count: count, unit: unit), countedFrom: .schedule(from: Fixtures.date(november: start)))
-}
-
 // MARK: A repeating task's due day moves to the next allowed day
 
 private func movedCases() -> [CadenceCase] {
@@ -30,13 +26,6 @@ private func movedCases() -> [CadenceCase] {
         // Every month, done on Tuesday 3: due on Thursday 3 December (day 33), moved to Friday 4 December.
         CadenceCase("days, every month, the due day is not allowed", .every(1, .month), days: [.friday], done: [3], on: 33, isDue: false),
         CadenceCase("days, every month, the moved day", .every(1, .month), days: [.friday], done: [3], on: 34, isDue: true),
-        // Fixed schedule every 2 weeks from Monday 2, on Wednesdays.
-        CadenceCase("days, fixed, never done, before the moved start", fixed(2, .week, from: 2), days: [.wednesday], on: 3, isDue: false),
-        CadenceCase("days, fixed, never done, the moved start", fixed(2, .week, from: 2), days: [.wednesday], on: 4, isDue: true),
-        CadenceCase("days, fixed, done, before the moved time", fixed(2, .week, from: 2), days: [.wednesday], done: [4], on: 17, isDue: false),
-        CadenceCase("days, fixed, done, the moved time", fixed(2, .week, from: 2), days: [.wednesday], done: [4], on: 18, isDue: true),
-        CadenceCase("days, fixed, a month, moved to a Friday", fixed(1, .month, from: 3), days: [.friday], done: [3], on: 33, isDue: false),
-        CadenceCase("days, fixed, a month, the moved Friday", fixed(1, .month, from: 3), days: [.friday], done: [3], on: 34, isDue: true),
         // All the days on is the same as no days.
         CadenceCase("days, all on, due day", .every(5, .day), days: everyWeekday, done: [2], on: 7, isDue: true),
         CadenceCase("days, all on, day before", .every(5, .day), days: everyWeekday, done: [2], on: 6, isDue: false)
@@ -54,7 +43,7 @@ private func missedCases() -> [CadenceCase] {
         CadenceCase("missed, done on a day not allowed, not due again at once", .every(5, .day), days: mondays, done: [2, 10], on: 11, isDue: false),
         CadenceCase("missed, done on a day not allowed, the next due day is moved", .every(5, .day), days: mondays, done: [2, 10], on: 15, isDue: false),
         CadenceCase("missed, done on a day not allowed, the next moved day", .every(5, .day), days: mondays, done: [2, 10], on: 16, isDue: true),
-        CadenceCase("missed, skipped, still due on any day", .every(1, .week), days: mondays, done: [2], unfinished: [9, 10], on: 11, isDue: true, neglect: expm1(2.0 / 7))
+        CadenceCase("missed, not done since, still due on any day", .every(1, .week), days: mondays, done: [2], on: 11, isDue: true, neglect: expm1(2.0 / 7))
     ]
 }
 
@@ -65,24 +54,24 @@ func aRepeatingTasksDueDayMovesToTheNextAllowedDay(cadenceCase: CadenceCase) thr
 
 @Test func theDueDayIsTheMovedDay() throws {
     let task = try CadenceCase("moved", .every(5, .day), days: mondays, done: [2], on: 3, isDue: false).task()
-    let done = [Completion(id: UUID(), taskID: task.id, date: try Fixtures.november(2, hour: 18), outcome: .done)]
+    let done = Fixtures.history([Fixtures.done(taskID: task.id, at: try Fixtures.november(2, hour: 18))])
 
-    #expect(task.dueDay(completions: done, on: try Fixtures.november(3), calendar: Fixtures.calendar) == (try Fixtures.november(9)))
+    #expect(task.dueDay(history: done, calendar: Fixtures.calendar) == (try Fixtures.november(9)))
 }
 
 // MARK: Neglect: the period is the longer of the interval and 7 / allowed days
 
 private func neglectCases() -> [CadenceCase] {
     [
-        // Created on an allowed day, Monday 2, so first due that day.
-        CadenceCase("neglect, days longer than the interval", .every(1, .day), days: mondays, created: 2, on: 9, isDue: true, neglect: expm1(7.0 / 7)),
-        CadenceCase("neglect, interval longer than the days", .every(5, .day), days: mondayAndThursday, created: 2, on: 7, isDue: true, neglect: expm1(5.0 / 5)),
-        CadenceCase("neglect, three days a week, interval of a day", .every(1, .day), days: [.monday, .wednesday, .friday], created: 2, on: 4, isDue: true, neglect: expm1(2.0 / (7.0 / 3))),
+        // Never done, created one interval before Monday 2, so first due that day.
+        CadenceCase("neglect, days longer than the interval", .every(1, .day), days: mondays, created: 1, on: 9, isDue: true, neglect: expm1(7.0 / 7)),
+        CadenceCase("neglect, interval longer than the days", .every(5, .day), days: mondayAndThursday, created: -3, on: 7, isDue: true, neglect: expm1(5.0 / 5)),
+        CadenceCase("neglect, three days a week, interval of a day", .every(1, .day), days: [.monday, .wednesday, .friday], created: 1, on: 4, isDue: true, neglect: expm1(2.0 / (7.0 / 3))),
         CadenceCase("neglect, a longer interval wins over one day", .every(2, .week), days: mondays, done: [2], on: 20, isDue: true, neglect: expm1(4.0 / 14)),
         // Done on Monday 2: due on Wednesday 2 December, moved to Monday 7 December (day 37).
         CadenceCase("neglect, a month is 30 days", .every(1, .month), days: mondays, done: [2], on: 40, isDue: true, neglect: expm1(3.0 / 30)),
-        CadenceCase("neglect, all days on, the interval only", .every(2, .day), days: everyWeekday, created: 2, on: 6, isDue: true, neglect: expm1(4.0 / 2)),
-        CadenceCase("neglect, not overdue on the moved day", .every(1, .day), days: mondays, created: 2, on: 2, isDue: true, neglect: 0),
+        CadenceCase("neglect, all days on, the interval only", .every(2, .day), days: everyWeekday, created: 0, on: 6, isDue: true, neglect: expm1(4.0 / 2)),
+        CadenceCase("neglect, not overdue on the moved day", .every(1, .day), days: mondays, created: 1, on: 2, isDue: true, neglect: 0),
         CadenceCase("neglect, not yet due", .every(5, .day), days: mondays, done: [2], on: 8, isDue: false, neglect: 0)
     ]
 }
@@ -100,7 +89,7 @@ private func oneTime(days: Set<Locale.Weekday>, deadline: Int? = 6) throws -> To
         id: try Fixtures.identifier(1),
         name: "Passport",
         icon: "doc",
-        schedule: .once(deadline: try deadline.map { try Fixtures.november($0) }),
+        schedule: .onceBetween(start: nil, end: try deadline.map { try Fixtures.november($0) }),
         rank: 0,
         requirements: Requirements(weekdays: days),
         createdAt: try Fixtures.november(2)
@@ -140,11 +129,11 @@ private let deadlineCases: [DeadlineCase] = [
 @Test(arguments: deadlineCases)
 func aOneTimeTaskWithNoAllowedDayLeftBeforeItsDeadlineMayBePlannedAnyDay(deadlineCase: DeadlineCase) throws {
     let task = try oneTime(days: deadlineCase.days)
-    let completions = try deadlineCase.done.map { day in
-        Completion(id: UUID(), taskID: task.id, date: try Fixtures.november(day, hour: 18), outcome: .done)
-    }
+    let history = Fixtures.history(try deadlineCase.done.map { day in
+        Fixtures.done(taskID: task.id, at: try Fixtures.november(day, hour: 18))
+    })
 
-    #expect(task.isDue(completions: completions, on: try Fixtures.november(deadlineCase.on, hour: 8), calendar: Fixtures.calendar) == deadlineCase.isDue)
+    #expect(task.isDue(history: history, on: try Fixtures.november(deadlineCase.on, hour: 8), calendar: Fixtures.calendar) == deadlineCase.isDue)
 }
 
 // MARK: A one-time task without a deadline
@@ -164,9 +153,9 @@ private let oneTimeCases: [DeadlineCase] = [
 @Test(arguments: oneTimeCases)
 func aOneTimeTasksDueDayMovesToTheNextAllowedDayAndOnceMissedAnyDayUntilDone(oneTimeCase: DeadlineCase) throws {
     let task = try oneTime(days: oneTimeCase.days, deadline: nil)
-    let completions = try oneTimeCase.done.map { day in
-        Completion(id: UUID(), taskID: task.id, date: try Fixtures.november(day, hour: 18), outcome: .done)
-    }
+    let history = Fixtures.history(try oneTimeCase.done.map { day in
+        Fixtures.done(taskID: task.id, at: try Fixtures.november(day, hour: 18))
+    })
 
-    #expect(task.isDue(completions: completions, on: try Fixtures.november(oneTimeCase.on, hour: 8), calendar: Fixtures.calendar) == oneTimeCase.isDue)
+    #expect(task.isDue(history: history, on: try Fixtures.november(oneTimeCase.on, hour: 8), calendar: Fixtures.calendar) == oneTimeCase.isDue)
 }

@@ -5,26 +5,10 @@ import TonyUIModels
 extension TaskEditor {
     typealias Edit = @MainActor (Action) -> Void
 
-    static func type(_ state: State, locale: Locale, edit: @escaping Edit) -> MenuRowDataModel {
-        let types: [(TaskType, String)] = [
-            (.task, localized("Task", locale)),
-            (.goal, localized("Goal", locale))
-        ]
-        return MenuRowDataModel(
-            PickerDataModel(
-                title: localized("Type", locale),
-                options: types.map { .init(id: $0.0.rawValue, title: $0.1) },
-                selectedID: state.type.rawValue,
-                onSelect: TonyUIModels.Action(id: "typeChanged") { id in TaskType(rawValue: id).map { edit(.typeChanged($0)) } }
-            ),
-            accessibilityIdentifier: "type"
-        )
-    }
-
-    static func repeats(_ state: State, context: PresentationContext, edit: @escaping Edit) -> RepeatsDataModel {
+    static func occurrence(_ state: State, context: PresentationContext, edit: @escaping Edit) -> OccurrenceDataModel {
         let locale = context.locale
-        let choices: [(Repeats, String)] = [
-            (.never, localized("Never", locale)),
+        let choices: [(Occurrence, String)] = [
+            (.once, localized("Once", locale)),
             (.everyDay, Cadence.Interval(count: 1, unit: .day).text(locale: locale)),
             (.weekdays, localized("Weekdays", locale)),
             (.everyWeek, Cadence.Interval(count: 1, unit: .week).text(locale: locale)),
@@ -34,41 +18,15 @@ extension TaskEditor {
             (.custom, localized("Custom", locale))
         ]
         let picker = PickerDataModel(
-            title: localized("Repeats", locale),
-            options: choices.map { .init(id: $0.0.rawValue, title: $0.1, isNone: $0.0 == .never) },
-            selectedID: state.repeats.rawValue,
-            onSelect: TonyUIModels.Action(id: "repeatsChanged") { id in Repeats(rawValue: id).map { edit(.repeatsChanged($0)) } }
+            title: localized("Occurrence", locale),
+            options: choices.map { .init(id: $0.0.rawValue, title: $0.1, isNone: $0.0 == .once) },
+            selectedID: state.occurrence.rawValue,
+            onSelect: TonyUIModels.Action(id: "occurrenceChanged") { id in Occurrence(rawValue: id).map { edit(.occurrenceChanged($0)) } }
         )
 
-        return RepeatsDataModel(
-            menu: MenuRowDataModel(picker, value: repeatsValue(state, locale: locale), accessibilityIdentifier: "repeats"),
-            custom: state.repeats == .custom ? custom(state, locale: locale, edit: edit) : nil
-        )
-    }
-
-    /// A goal's Target and Frequency. The target goes up to the days the goal allows in a week.
-    static func goal(_ goal: Goal, state: State, locale: Locale, edit: @escaping Edit) -> GoalDataModel {
-        let frequencies: [(Goal.Period, String)] = [
-            (.day, localized("Daily", locale)),
-            (.week, localized("Weekly", locale))
-        ]
-        return GoalDataModel(
-            target: StepperDataModel(
-                title: localized("Target", locale),
-                valueText: goal.target.formatted(.number.locale(locale)),
-                value: goal.target,
-                range: 1...Goal.maximumTarget(for: goal.period, allowedDayCount: state.task.requirements.allowedDayCount),
-                onChange: TonyUIModels.Action(id: "targetChanged") { edit(.targetChanged($0)) }
-            ),
-            frequency: MenuRowDataModel(
-                PickerDataModel(
-                    title: localized("Frequency", locale),
-                    options: frequencies.map { .init(id: $0.0.rawValue, title: $0.1) },
-                    selectedID: goal.period.rawValue,
-                    onSelect: TonyUIModels.Action(id: "periodChanged") { id in Goal.Period(rawValue: id).map { edit(.periodChanged($0)) } }
-                ),
-                accessibilityIdentifier: "goalFrequency"
-            )
+        return OccurrenceDataModel(
+            menu: MenuRowDataModel(picker, value: occurrenceValue(state, locale: locale), accessibilityIdentifier: "occurrence"),
+            custom: state.occurrence == .custom ? custom(state, locale: locale, edit: edit) : nil
         )
     }
 
@@ -102,26 +60,34 @@ extension TaskEditor {
         )
     }
 
-    private static func repeatsValue(_ state: State, locale: Locale) -> String {
+    private static func occurrenceValue(_ state: State, locale: Locale) -> String {
         switch state.task.schedule {
-        case .once, .rest, .goal: localized("Never", locale)
-        case .repeating(let cadence): state.repeats == .weekdays ? localized("Weekdays", locale) : cadence.interval.text(locale: locale)
+        case .onceBetween, .onceAt: localized("Once", locale)
+        case .repeating(let cadence): state.occurrence == .weekdays ? localized("Weekdays", locale) : cadence.interval.text(locale: locale)
         }
     }
 
     static func deadline(_ state: State, locale: Locale, edit: @escaping Edit) -> DeadlineDataModel {
-        DeadlineDataModel(
-            toggle: ToggleDataModel(
-                id: "deadline",
+        let kinds: [(DeadlineKind, String)] = [
+            (.none, localized("None", locale)),
+            (.exactlyAt, localized("Exactly at", locale)),
+            (.anytimeBefore, localized("Anytime before", locale))
+        ]
+        return DeadlineDataModel(
+            kind: PickerDataModel(
                 title: localized("Deadline", locale),
-                value: state.hasDeadline ? state.deadline.formatted(.dateTime.day().month(.abbreviated).locale(locale)) : nil,
-                isOn: state.hasDeadline,
-                accessibilityIdentifier: "deadline",
-                onChange: TonyUIModels.Action(id: "deadlineToggled") { edit(.deadlineToggled($0)) }
+                options: kinds.map { .init(id: $0.0.rawValue, title: $0.1) },
+                selectedID: state.deadlineKind.rawValue,
+                onSelect: TonyUIModels.Action(id: "deadlineKindChanged") { id in DeadlineKind(rawValue: id).map { edit(.deadlineKindChanged($0)) } }
             ),
-            date: state.hasDeadline
-                ? DatePickerDataModel(title: localized("Date", locale), date: state.deadline, onChange: TonyUIModels.Action(id: "deadlineChanged") { edit(.deadlineChanged($0)) })
-                : nil
+            date: state.deadlineKind == .none
+                ? nil
+                : DatePickerDataModel(
+                    title: localized("Date and time", locale),
+                    date: state.deadline,
+                    includesTime: true,
+                    onChange: TonyUIModels.Action(id: "deadlineChanged") { edit(.deadlineChanged($0)) }
+                )
         )
     }
 }

@@ -35,23 +35,6 @@
         }
       }
     },
-    "%@ moves to %@ to save your energy." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ moves to %2$@ to save your energy."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ passe à %2$@ pour garder ton énergie."
-          }
-        }
-      }
-    },
     "%@, %@" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -226,23 +209,6 @@
         }
       }
     },
-    "A %lld min nap before %@? Tony thinks it will feel easier after." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A %1$lld min nap before %2$@? Tony thinks it will feel easier after."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Une sieste de %1$lld min avant %2$@ ? Tony pense que ce sera plus facile après."
-          }
-        }
-      }
-    },
     "A day off" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -345,23 +311,6 @@
         }
       }
     },
-    "A short nap before %@ would save your energy." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A short nap before %@ would save your energy."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Une petite sieste avant %@ garderait ton énergie."
-          }
-        }
-      }
-    },
     "A steady day" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -375,23 +324,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une journée *bien remplie*"
-          }
-        }
-      }
-    },
-    "Add" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajouter"
           }
         }
       }
@@ -583,6 +515,23 @@
         }
       }
     },
+    "Anytime before" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anytime before"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avant le"
+          }
+        }
+      }
+    },
     "Anywhere" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -647,47 +596,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Coucher vers"
-          }
-        }
-      }
-    },
-    "Before Tony plans today, %lld things from yesterday are still open." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Before Tony plans today, one thing from yesterday is still open."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Before Tony plans today, %lld things from yesterday are still open."
-                }
-              }
-            }
-          }
-        },
-        "fr" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Avant que Tony planifie aujourd’hui, une chose d’hier reste ouverte."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Avant que Tony planifie aujourd’hui, %lld choses d’hier restent ouvertes."
-                }
-              }
-            }
           }
         }
       }
@@ -930,23 +838,6 @@
         }
       }
     },
-    "Counted from" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Counted from"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Compté depuis"
-          }
-        }
-      }
-    },
     "Current routine:" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -998,19 +889,19 @@
         }
       }
     },
-    "Date" : {
-      "extractionState" : "stale",
+    "Date and time" : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Date"
+            "value" : "Date and time"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Date"
+            "value" : "Date et heure"
           }
         }
       }
@@ -1717,6 +1608,23 @@
         }
       }
     },
+    "Exactly at" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exactly at"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À heure fixe"
+          }
+        }
+      }
+    },
     "Fair" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1747,23 +1655,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ressenti"
-          }
-        }
-      }
-    },
-    "Fixed schedule" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fixed schedule"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Calendrier fixe"
           }
         }
       }
@@ -1836,40 +1727,6 @@
         }
       }
     },
-    "Goal" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Goal"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Objectif"
-          }
-        }
-      }
-    },
-    "Goals" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Goals"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Objectifs"
-          }
-        }
-      }
-    },
     "Good job, today you already did %@." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1883,40 +1740,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bravo, aujourd'hui tu as déjà fait %@."
-          }
-        }
-      }
-    },
-    "Good morning" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Good morning"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bonjour"
-          }
-        }
-      }
-    },
-    "Good morning, %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Good morning, %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bonjour, %@"
           }
         }
       }
@@ -2128,23 +1951,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La journée est allégée."
-          }
-        }
-      }
-    },
-    "Last time done" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last time done"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La dernière fois"
           }
         }
       }
@@ -2387,40 +2193,6 @@
         }
       }
     },
-    "Move earlier" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move earlier"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Déplacer plus tôt"
-          }
-        }
-      }
-    },
-    "Move later" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move later"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Déplacer plus tard"
-          }
-        }
-      }
-    },
     "Name" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2438,23 +2210,6 @@
         }
       }
     },
-    "Nap" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nap"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sieste"
-          }
-        }
-      }
-    },
     "Neutral" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2468,23 +2223,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Neutre"
-          }
-        }
-      }
-    },
-    "Never" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Never"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jamais"
           }
         }
       }
@@ -2557,23 +2295,6 @@
         }
       }
     },
-    "none" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "none"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "aucun"
-          }
-        }
-      }
-    },
     "None" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2587,6 +2308,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucune"
+          }
+        }
+      }
+    },
+    "none" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "none"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aucun"
           }
         }
       }
@@ -2761,6 +2499,23 @@
         }
       }
     },
+    "Occurrence" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Occurrence"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fréquence"
+          }
+        }
+      }
+    },
     "Office days: %@" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2812,19 +2567,19 @@
         }
       }
     },
-    "Once a day" : {
-      "extractionState" : "stale",
+    "Once" : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Once a day"
+            "value" : "Once"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Une fois par jour"
+            "value" : "Une fois"
           }
         }
       }
@@ -2931,23 +2686,6 @@
         }
       }
     },
-    "Plan today" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plan today"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Planifier aujourd’hui"
-          }
-        }
-      }
-    },
     "Plan with your sleep" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3012,23 +2750,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plus tard"
-          }
-        }
-      }
-    },
-    "Repeats" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Repeats"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Répétition"
           }
         }
       }
@@ -3237,23 +2958,6 @@
         }
       }
     },
-    "Starts" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Starts"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Début"
-          }
-        }
-      }
-    },
     "Stressful" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3301,40 +3005,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sous-tâches"
-          }
-        }
-      }
-    },
-    "Target" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Target"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cible"
-          }
-        }
-      }
-    },
-    "Task" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Task"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tâche"
           }
         }
       }
@@ -3420,23 +3090,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Orage"
-          }
-        }
-      }
-    },
-    "Tick what got done." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tick what got done."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Coche ce qui a été fait."
           }
         }
       }
@@ -3730,23 +3383,6 @@
         }
       }
     },
-    "Type" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Type"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Type"
-          }
-        }
-      }
-    },
     "Undo" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3998,23 +3634,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tous les ans"
-          }
-        }
-      }
-    },
-    "Yesterday" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yesterday"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hier"
           }
         }
       }

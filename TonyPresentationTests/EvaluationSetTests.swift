@@ -12,10 +12,10 @@ struct EvaluationSetTests {
     }
 
     @Test(arguments: ["en", "fr"])
-    func theSentencesCoverAGoalWithDaysAndARepeatWithDays(language: String) {
+    func theSentencesCoverAWeeklyTimesADayWithDaysAndARepeatWithDays(language: String) {
         let drafts = expectations(in: language)
 
-        #expect(drafts.contains { $0.goal != nil && !$0.requirements.weekdays.isEmpty })
+        #expect(drafts.contains { $0.cadence?.interval == Cadence.Interval(count: 1, unit: .week) && !$0.requirements.weekdays.isEmpty })
         #expect(drafts.contains { $0.cadence?.interval == Cadence.Interval(count: 2, unit: .week) && !$0.requirements.weekdays.isEmpty })
     }
 }

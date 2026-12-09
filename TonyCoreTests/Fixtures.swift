@@ -10,13 +10,6 @@ enum Fixtures {
         return calendar
     }()
 
-    /// The same calendar with weeks starting on Sunday.
-    static let sundayFirstCalendar: Calendar = {
-        var sundayFirst = Fixtures.calendar
-        sundayFirst.firstWeekday = 1
-        return sundayFirst
-    }()
-
     /// Day 2 is Monday 2 November 2026, so days 2 to 8 are one Monday-to-Sunday week.
     static func november(_ day: Int, hour: Int = 0, minute: Int = 0) throws -> Date {
         let components = DateComponents(year: 2026, month: 11, day: day, hour: hour, minute: minute)
@@ -74,19 +67,17 @@ enum Fixtures {
     }
 
     /// A task due since 1 November, with one 30-minute step unless told otherwise.
-    /// A goal wins over a cadence; with neither it is a one-time task, by `mustHappenBy` when given.
+    /// Without a cadence it is a one-time task, by `mustHappenBy` when given.
     static func task(
         _ number: Int,
         _ name: String,
         rank: Int = 0,
         cadence: Cadence? = .every(5, .day),
-        goal: Goal? = nil,
         requirements: Requirements = Requirements(),
         steps: [Subtask]? = nil,
         mustHappenBy: Date? = nil
     ) throws -> TonyTask {
-        let schedule: Schedule =
-            if let goal { .goal(goal) } else if let cadence { .repeating(cadence) } else { .once(deadline: mustHappenBy) }
+        let schedule: Schedule = if let cadence { .repeating(cadence) } else { .onceBetween(start: nil, end: mustHappenBy) }
         let singleStep = Subtask(id: try identifier(number * 100), name: name, duration: 30 * 60)
         return TonyTask(
             id: try identifier(number),
@@ -117,9 +108,41 @@ enum Fixtures {
 }
 
 extension Fixtures {
+    /// A subtask of a task done at `date`, as the log keeps it. A set of its own unless given.
+    static func done(
+        taskID: UUID,
+        at date: Date,
+        subtaskID: UUID = UUID(),
+        setID: UUID = UUID(),
+        duration: TimeInterval = 30 * 60
+    ) -> SchedulerTask {
+        SchedulerTask(
+            id: UUID(),
+            taskID: taskID,
+            subtaskID: subtaskID,
+            setID: setID,
+            name: "Done",
+            icon: "star",
+            duration: duration,
+            minimumGapToNextStep: 0,
+            requirements: Requirements(),
+            effort: Effort(),
+            timing: .flexible(notBefore: nil, by: nil),
+            scheduledAt: date.addingTimeInterval(-duration),
+            completedAt: date
+        )
+    }
+
+    /// What was done of each task: the log, with nothing undone unless given.
+    static func history(_ log: [SchedulerTask] = [], scheduled: [SchedulerTask] = []) -> TaskHistory {
+        TaskHistory(log: log, scheduled: scheduled)
+    }
+}
+
+extension Fixtures {
     /// The values shipped with the app.
-    static func configuration() throws -> PlannerConfiguration {
-        try PlannerConfiguration.bundled()
+    static func configuration() throws -> SchedulerConfiguration {
+        try SchedulerConfiguration.bundled()
     }
 }
 
@@ -130,18 +153,16 @@ extension Fixtures {
         nights: [Night] = [],
         workoutDays: [WorkoutDay] = [],
         busyIntervals: [DateInterval] = [],
-        tasks: [TonyTask] = [],
-        completions: [Completion] = [],
+        log: [SchedulerTask] = [],
         day: Int,
         dayCount: Int = 1
     ) throws -> EnergyContext {
-        Planner.energyContext(
+        Scheduler.energyContext(
             routine: routine,
             nights: nights,
             workoutDays: workoutDays,
             busyIntervals: busyIntervals,
-            tasks: tasks,
-            completions: completions,
+            log: log,
             from: try november(day),
             dayCount: dayCount,
             calendar: calendar,

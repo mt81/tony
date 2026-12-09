@@ -23,131 +23,23 @@ private func form(_ state: TaskEditor.State, language: String = "en") throws -> 
     return (try #require(model.form), sent)
 }
 
-private let repeatsChoices = ["never", "everyDay", "weekdays", "everyWeek", "everyTwoWeeks", "everyMonth", "everyYear", "custom"]
+private let repeatsChoices = ["once", "everyDay", "weekdays", "everyWeek", "everyTwoWeeks", "everyMonth", "everyYear", "custom"]
 
 private let allDays: [Locale.Weekday] = [.monday, .tuesday, .wednesday, .thursday, .friday, .saturday, .sunday]
-
-// MARK: Type
-
-@MainActor
-@Test(arguments: [
-    ("en", "Type", ["Task", "Goal"], "Task"),
-    ("fr", "Type", ["Tâche", "Objectif"], "Tâche")
-])
-func typeIsAMenuRowOfTaskAndGoal(language: String, title: String, titles: [String], value: String) throws {
-    let type = try form(try existing(), language: language).form.type
-
-    #expect(type.title == title)
-    #expect(type.choices.options.map(\.id) == ["task", "goal"])
-    #expect(type.choices.options.map(\.title) == titles)
-    #expect(type.choices.selectedID == "task")
-    #expect(type.value == value)
-}
-
-@MainActor
-@Test(arguments: [("en", "Goal"), ("fr", "Objectif")])
-func aGoalShowsGoalAsItsType(language: String, value: String) throws {
-    let type = try form(try existing([.typeChanged(.goal)]), language: language).form.type
-
-    #expect(type.choices.selectedID == "goal")
-    #expect(type.value == value)
-}
-
-@MainActor
-@Test func pickingATypeSendsIt() throws {
-    let (form, sent) = try form(try existing())
-
-    form.type.choices.onSelect.execute("goal")
-    form.type.choices.onSelect.execute("task")
-
-    #expect(sent.actions == [.typeChanged(.goal), .typeChanged(.task)])
-}
-
-@MainActor
-@Test func aGoalHasATargetAndAFrequencyInsteadOfRepeatsAndDeadline() throws {
-    let task = try form(try existing()).form
-    let goal = try form(try existing([.typeChanged(.goal)])).form
-
-    #expect(task.goal == nil)
-    #expect(task.repeats != nil)
-    #expect(goal.goal != nil)
-    #expect(goal.repeats == nil)
-    #expect(goal.deadline == nil)
-}
-
-// MARK: Goal
-
-@MainActor
-@Test(arguments: [
-    ("en", "Target", "3"),
-    ("fr", "Cible", "3")
-])
-func aGoalShowsATargetRowWithItsValue(language: String, title: String, value: String) throws {
-    let state = try existing([.typeChanged(.goal), .targetChanged(3)])
-
-    let target = try #require(try form(state, language: language).form.goal).target
-
-    #expect(target.title == title)
-    #expect(target.valueText == value)
-    #expect(target.value == 3)
-    #expect(target.range == 1...7)
-}
-
-@MainActor
-@Test(arguments: [
-    (turnedOff: [Locale.Weekday](), period: Goal.Period.week, range: 1...7),
-    (turnedOff: [.saturday, .sunday], period: .week, range: 1...5),
-    (turnedOff: [.tuesday, .wednesday, .thursday, .friday, .saturday, .sunday], period: .week, range: 1...1),
-    (turnedOff: [], period: .day, range: 1...1)
-])
-func theTargetRangeFollowsThePeriodAndTheAllowedDays(turnedOff: [Locale.Weekday], period: Goal.Period, range: ClosedRange<Int>) throws {
-    let edits: [TaskEditor.Action] = [.typeChanged(.goal), .periodChanged(period)] + turnedOff.map { .dayToggled($0, isOn: false) }
-
-    let target = try #require(try form(try existing(edits)).form.goal).target
-
-    #expect(target.range == range)
-}
-
-@MainActor
-@Test(arguments: [
-    ("en", "Frequency", ["Daily", "Weekly"], "Weekly"),
-    ("fr", "Fréquence", ["Tous les jours", "Toutes les semaines"], "Toutes les semaines")
-])
-func aGoalsFrequencyIsDailyOrWeekly(language: String, title: String, titles: [String], value: String) throws {
-    let state = try existing([.typeChanged(.goal), .periodChanged(.week)])
-
-    let frequency = try #require(try form(state, language: language).form.goal).frequency
-
-    #expect(frequency.title == title)
-    #expect(frequency.choices.options.map(\.id) == ["day", "week"])
-    #expect(frequency.choices.options.map(\.title) == titles)
-    #expect(frequency.value == value)
-}
-
-@MainActor
-@Test func theGoalControlsSendTheirActions() throws {
-    let (form, sent) = try form(try existing([.typeChanged(.goal)]))
-    let goal = try #require(form.goal)
-
-    goal.target.onChange.execute(5)
-    goal.frequency.choices.onSelect.execute("day")
-
-    #expect(sent.actions == [.targetChanged(5), .periodChanged(.day)])
-}
 
 // MARK: Repeats
 
 @MainActor
 @Test(arguments: [
-    ("en", ["Never", "Every day", "Weekdays", "Every week", "Every 2 weeks", "Every month", "Every year", "Custom"]),
-    ("fr", ["Jamais", "Tous les jours", "En semaine", "Toutes les semaines", "Toutes les 2 semaines", "Tous les mois", "Tous les ans", "Personnalisé"])
+    ("en", ["Once", "Every day", "Weekdays", "Every week", "Every 2 weeks", "Every month", "Every year", "Custom"]),
+    ("fr", ["Une fois", "Tous les jours", "En semaine", "Toutes les semaines", "Toutes les 2 semaines", "Tous les mois", "Tous les ans", "Personnalisé"])
 ])
-func repeatsIsAMenuRowWithTheSeparatorAfterNever(language: String, titles: [String]) throws {
-    let menu = try #require(try form(try existing(), language: language).form.repeats).menu
+func repeatsIsAMenuRowWithTheSeparatorAfterOnce(language: String, titles: [String]) throws {
+    let menu = try form(try existing(), language: language).form.occurrence.menu
 
     #expect(menu.choices.options.map(\.id) == repeatsChoices)
     #expect(menu.choices.options.map(\.title) == titles)
-    #expect(menu.choices.options.filter(\.isNone).map(\.id) == ["never"])
+    #expect(menu.choices.options.filter(\.isNone).map(\.id) == ["once"])
     #expect(menu.choices.selectedID == "custom")
 }
 
@@ -157,9 +49,9 @@ func repeatsIsAMenuRowWithTheSeparatorAfterNever(language: String, titles: [Stri
     ("fr", "Tous les 5 jours")
 ])
 func theRepeatsRowShowsItsValue(language: String, value: String) throws {
-    let menu = try #require(try form(try existing(), language: language).form.repeats).menu
+    let menu = try form(try existing(), language: language).form.occurrence.menu
 
-    #expect(menu.title == (language == "en" ? "Repeats" : "Répétition"))
+    #expect(menu.title == (language == "en" ? "Occurrence" : "Fréquence"))
     #expect(menu.value == value)
 }
 
@@ -174,9 +66,9 @@ func theRepeatsRowShowsItsValue(language: String, value: String) throws {
     ("fr", [.monday, .tuesday, .wednesday, .thursday, .friday], "En semaine")
 ])
 func theRepeatsRowDoesNotNameTheDays(language: String, days: [Locale.Weekday], value: String) throws {
-    let state = try existing([.repeatsChanged(.everyDay)] + allDays.filter { !days.isEmpty && !days.contains($0) }.map { .dayToggled($0, isOn: false) })
+    let state = try existing([.occurrenceChanged(.everyDay)] + allDays.filter { !days.isEmpty && !days.contains($0) }.map { .dayToggled($0, isOn: false) })
 
-    let menu = try #require(try form(state, language: language).form.repeats).menu
+    let menu = try form(state, language: language).form.occurrence.menu
 
     #expect(menu.value == value)
 }
@@ -185,25 +77,25 @@ func theRepeatsRowDoesNotNameTheDays(language: String, days: [Locale.Weekday], v
 @Test func pickingAChoiceInTheRepeatsMenuSendsIt() throws {
     let (form, sent) = try form(try existing())
 
-    try #require(form.repeats).menu.choices.onSelect.execute("everyMonth")
+    form.occurrence.menu.choices.onSelect.execute("everyMonth")
 
-    #expect(sent.actions == [.repeatsChanged(.everyMonth)])
+    #expect(sent.actions == [.occurrenceChanged(.everyMonth)])
 }
 
 @MainActor
 @Test(arguments: [Cadence?.none, .every(1, .week), .every(2, .week)])
 func customIsOnlyThereForTheCustomChoice(cadence: Cadence?) throws {
-    let repeats = try #require(try form(try existing(cadence: cadence)).form.repeats)
+    let repeats = try form(try existing(cadence: cadence)).form.occurrence
 
     #expect(repeats.custom == nil)
 }
 
 @MainActor
 @Test func customShowsItsFrequencyAndEveryNInPlace() throws {
-    let state = try existing([.repeatsChanged(.custom), .customUnitChanged(.month), .intervalCountChanged(3)])
+    let state = try existing([.occurrenceChanged(.custom), .customUnitChanged(.month), .intervalCountChanged(3)])
 
-    let english = try #require(try form(state).form.repeats?.custom)
-    let french = try #require(try form(state, language: "fr").form.repeats?.custom)
+    let english = try #require(try form(state).form.occurrence.custom)
+    let french = try #require(try form(state, language: "fr").form.occurrence.custom)
 
     #expect(english.frequency.title == "Frequency")
     #expect(english.frequency.value == "Monthly")
@@ -216,9 +108,9 @@ func customIsOnlyThereForTheCustomChoice(cadence: Cadence?) throws {
 @MainActor
 @Test(arguments: [("en", "Every 3 weeks"), ("fr", "Toutes les 3 semaines")])
 func customWeeklyIsEveryNWeeksWhateverTheDays(language: String, title: String) throws {
-    let state = try existing([.dayToggled(.sunday, isOn: false), .repeatsChanged(.custom), .customUnitChanged(.week), .intervalCountChanged(3)])
+    let state = try existing([.dayToggled(.sunday, isOn: false), .occurrenceChanged(.custom), .customUnitChanged(.week), .intervalCountChanged(3)])
 
-    let custom = try #require(try form(state, language: language).form.repeats?.custom)
+    let custom = try #require(try form(state, language: language).form.occurrence.custom)
 
     #expect(custom.count?.title == title)
     #expect(custom.count?.value == 3)
@@ -226,9 +118,9 @@ func customWeeklyIsEveryNWeeksWhateverTheDays(language: String, title: String) t
 
 @MainActor
 @Test func theCustomControlsSendTheirActions() throws {
-    let state = try existing([.repeatsChanged(.custom), .customUnitChanged(.week)])
+    let state = try existing([.occurrenceChanged(.custom), .customUnitChanged(.week)])
     let (form, sent) = try form(state)
-    let custom = try #require(form.repeats?.custom)
+    let custom = try #require(form.occurrence.custom)
 
     custom.frequency.choices.onSelect.execute("month")
     custom.count?.onChange.execute(4)
@@ -277,13 +169,6 @@ func daysShowTheOnesThatAreOn(language: String, titles: [String]) throws {
 }
 
 @MainActor
-@Test func theDaysAreThereForAGoalToo() throws {
-    let days = try form(try existing([.typeChanged(.goal)])).form.days
-
-    #expect(days.chips.count == 7)
-}
-
-@MainActor
 @Test func theDayCirclesSendTheirActions() throws {
     let (form, sent) = try form(try existing())
 
@@ -296,47 +181,51 @@ func daysShowTheOnesThatAreOn(language: String, titles: [String]) throws {
 // MARK: Deadline
 
 @MainActor
-@Test(arguments: ["en", "fr"])
-func theDeadlineIsASwitchWithoutADateWhileOff(language: String) throws {
+@Test(arguments: [
+    ("en", "Deadline", ["None", "Exactly at", "Anytime before"]),
+    ("fr", "Échéance", ["Aucune", "À heure fixe", "Avant le"])
+])
+func theDeadlineIsAControlWithNoneSelectedAndNoDateWhileThereIsNone(language: String, title: String, titles: [String]) throws {
+    // Review sheet row 37
     let deadline = try #require(try form(try existing(cadence: nil), language: language).form.deadline)
 
-    #expect(deadline.toggle.title == (language == "en" ? "Deadline" : "Échéance"))
-    #expect(!deadline.toggle.isOn)
-    #expect(deadline.toggle.value == nil)
+    #expect(deadline.kind.title == title)
+    #expect(deadline.kind.options.map(\.title) == titles)
+    #expect(deadline.kind.selectedID == "none")
     #expect(deadline.date == nil)
 }
 
 @MainActor
-@Test(arguments: [
-    ("en", "Nov 20"),
-    ("fr", "20 nov.")
-])
-func theDeadlineShowsItsDateOnItsRowAndTheCalendarUnderIt(language: String, value: String) throws {
-    let state = try existing([.deadlineToggled(true), .deadlineChanged(try Sample.november(20))], cadence: nil)
+@Test(arguments: [TaskEditor.DeadlineKind.anytimeBefore, .exactlyAt])
+func theDeadlineShowsItsDateAndTime(kind: TaskEditor.DeadlineKind) throws {
+    // Review sheet row 38
+    let date = try Sample.november(20, hour: 18)
+    let state = try existing([.deadlineKindChanged(kind), .deadlineChanged(date)], cadence: nil)
 
-    let deadline = try #require(try form(state, language: language).form.deadline)
+    let deadline = try #require(try form(state).form.deadline)
 
-    #expect(deadline.toggle.isOn)
-    #expect(deadline.toggle.value == value)
-    #expect(deadline.date?.date == (try Sample.november(20)))
+    #expect(deadline.kind.selectedID == kind.rawValue)
+    #expect(deadline.date?.date == date)
+    #expect(deadline.date?.includesTime == true)
 }
 
 @MainActor
-@Test func theDeadlineSwitchAndCalendarSendTheirActions() throws {
-    let (form, sent) = try form(try existing([.deadlineToggled(true)], cadence: nil))
+@Test func theDeadlineControlAndCalendarSendTheirActions() throws {
+    // Review sheet row 39
+    let (form, sent) = try form(try existing([.deadlineKindChanged(.anytimeBefore)], cadence: nil))
     let deadline = try #require(form.deadline)
+    let calendar = try #require(deadline.date)
 
-    deadline.toggle.onChange.execute(false)
-    deadline.date?.onChange.execute(try Sample.november(25))
+    deadline.kind.onSelect.execute("anytimeBefore")
+    calendar.onChange.execute(try Sample.november(25))
 
-    #expect(sent.actions == [.deadlineToggled(false), .deadlineChanged(try Sample.november(25))])
+    #expect(sent.actions == [.deadlineKindChanged(.anytimeBefore), .deadlineChanged(try Sample.november(25))])
 }
 
 @MainActor
 @Test(arguments: [Cadence.every(5, .day), .every(1, .week)])
 func onlyANeverRepeatingTaskHasADeadline(cadence: Cadence) throws {
     #expect(try form(try existing(cadence: cadence)).form.deadline == nil)
-    #expect(try form(try existing([.typeChanged(.goal)])).form.deadline == nil)
 }
 
 // MARK: When it fits
@@ -517,13 +406,11 @@ func moreIsCollapsedByDefaultAndSaysWhatIsInside(language: String, title: String
 
 @MainActor
 @Test(arguments: [
-    ("en", "Counted from", "Last time done", "Physical effort", "Light", "Mental effort", "None", "Feeling", "Tedious"),
-    ("fr", "Compté depuis", "La dernière fois", "Effort physique", "Léger", "Effort mental", "Aucun", "Ressenti", "Fastidieux")
+    ("en", "Physical effort", "Light", "Mental effort", "None", "Feeling", "Tedious"),
+    ("fr", "Effort physique", "Léger", "Effort mental", "Aucun", "Ressenti", "Fastidieux")
 ])
-func openingMoreShowsCountedFromAndTheEffortMenusInPlace(
+func openingMoreShowsTheEffortMenusInPlace(
     language: String,
-    countedFrom: String,
-    countedFromValue: String,
     physical: String,
     physicalValue: String,
     mental: String,
@@ -538,9 +425,6 @@ func openingMoreShowsCountedFromAndTheEffortMenusInPlace(
     let details = try #require(more.details)
 
     #expect(more.disclosure.isExpanded)
-    #expect(details.countedFrom?.menu.title == countedFrom)
-    #expect(details.countedFrom?.menu.value == countedFromValue)
-    #expect(details.countedFrom?.start == nil)
     #expect([details.physical, details.mental, details.feeling].map(\.title) == [physical, mental, feeling])
     #expect([details.physical, details.mental, details.feeling].map(\.value) == [physicalValue, mentalValue, feelingValue])
 }
@@ -570,31 +454,15 @@ func openingMoreShowsCountedFromAndTheEffortMenusInPlace(
 }
 
 @MainActor
-@Test func countedFromIsOnlyThereForAnIntervalAndFixedAddsItsStart() throws {
-    let never = try #require(try form(try existing([.moreExpandedChanged(true)], cadence: nil)).form.more.details)
-    let goal = try #require(try form(try existing([.moreExpandedChanged(true), .typeChanged(.goal)])).form.more.details)
-    let fixed = try #require(try form(try existing([.moreExpandedChanged(true), .countedFromChanged(isFixed: true), .scheduleStartChanged(try Sample.november(15))])).form.more.details)
-
-    #expect(never.countedFrom == nil)
-    #expect(goal.countedFrom == nil)
-    #expect(fixed.countedFrom?.menu.value == "Fixed schedule")
-    #expect(fixed.countedFrom?.start?.date == (try Sample.november(15)))
-}
-
-@MainActor
 @Test func theMoreControlsSendTheirActions() throws {
-    let (form, sent) = try form(try existing([.moreExpandedChanged(true), .countedFromChanged(isFixed: true)]))
+    let (form, sent) = try form(try existing([.moreExpandedChanged(true)]))
     let details = try #require(form.more.details)
 
-    details.countedFrom?.menu.choices.onSelect.execute("lastTime")
-    details.countedFrom?.start?.onChange.execute(try Sample.november(18))
     details.physical.choices.onSelect.execute(Effort.Physical.hard.rawValue)
     details.mental.choices.onSelect.execute(Effort.Mental.focused.rawValue)
     details.feeling.choices.onSelect.execute(Effort.Feeling.enjoyable.rawValue)
 
     #expect(sent.actions == [
-        .countedFromChanged(isFixed: false),
-        .scheduleStartChanged(try Sample.november(18)),
         .physicalEffortChanged(.hard),
         .mentalEffortChanged(.focused),
         .feelingChanged(.enjoyable)

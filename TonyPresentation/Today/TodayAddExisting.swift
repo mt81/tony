@@ -51,23 +51,22 @@ struct TodayAddExisting {
 
     private var matchingTasks: [TonyTask] {
         (planned?.tasks ?? [])
-            .filter(\.isListed)
             .filter { search.isEmpty || $0.name.range(of: search, options: [.caseInsensitive, .diacriticInsensitive], locale: locale) != nil }
             .sorted { $0.rank < $1.rank }
     }
 
     private func notTodayRows() -> [TaskPickRowDataModel] {
-        let todayItems = planned?.plan.items ?? []
+        let todayItems = planned?.plan.undone ?? []
         let laterDays = planned?.week.days.dropFirst() ?? []
         let weekday = Date.FormatStyle(timeZone: context.calendar.timeZone).weekday(.wide).locale(locale)
         return matchingTasks.filter { task in !todayItems.contains { $0.taskID == task.id } }.map { task in
-            let nextDay = laterDays.first { $0.plan.items.contains { $0.taskID == task.id } }
+            let nextDay = laterDays.first { $0.plan.undone.contains { $0.taskID == task.id } }
             return row(task, chip: nextDay.map { $0.date.formatted(weekday) })
         }
     }
 
     private func todayRows() -> [TaskPickRowDataModel] {
-        let todayItems = planned?.plan.items ?? []
+        let todayItems = planned?.plan.undone ?? []
         return matchingTasks.compactMap { task in
             todayItems.first { $0.taskID == task.id }.map { row(task, chip: $0.interval.start.formatted(context.timeStyle)) }
         }
@@ -78,7 +77,7 @@ struct TodayAddExisting {
             id: task.id,
             icon: task.icon,
             title: task.name,
-            subtitle: TaskSummary(task: task, completions: planned?.completions ?? [], context: context).subtitle,
+            subtitle: TaskSummary(task: task, history: planned.map { TaskHistory(log: $0.log, scheduled: $0.scheduled) } ?? TaskHistory(log: [], scheduled: []), context: context).subtitle,
             chip: chip.map { ChipDataModel(title: $0) },
             pick: ButtonDataModel(
                 title: localized("Add \(task.name) to today", locale),

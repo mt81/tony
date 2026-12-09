@@ -323,7 +323,7 @@ private func afterSleeping(from reservoir: Double, capacity: Double = 2880, at h
         until: day,
         inputs: EnergyInputs(
             sleep: routine.sleepPeriods(in: DateInterval(start: warmUpStart, end: try Fixtures.november(10)), calendar: Fixtures.calendar),
-            activities: Planner.fixedLoad(routine: routine, busyIntervals: [], in: DateInterval(start: warmUpStart, end: try Fixtures.november(10)), calendar: Fixtures.calendar)
+            activities: Scheduler.fixedLoad(routine: routine, busyIntervals: [], in: DateInterval(start: warmUpStart, end: try Fixtures.november(10)), calendar: Fixtures.calendar)
         ),
         calendar: Fixtures.calendar,
         configuration: configuration
@@ -338,10 +338,10 @@ private func afterSleeping(from reservoir: Double, capacity: Double = 2880, at h
 @Test func aDoneStepDrainsAndAStepNotDoneGivesItsChargeBack() throws {
     let task = try Fixtures.task(1, "Vacuum")
     let step = try #require(task.steps.first)
-    let done = Completion(id: try Fixtures.identifier(900), taskID: task.id, stepID: step.id, date: try Fixtures.november(8, hour: 18), outcome: .done)
+    let done = Fixtures.done(taskID: task.id, at: try Fixtures.november(8, hour: 18), subtaskID: step.id, duration: step.duration)
 
-    let rested = try Fixtures.energy(tasks: [task], day: 9)
-    let tired = try Fixtures.energy(tasks: [task], completions: [done], day: 9)
+    let rested = try Fixtures.energy(day: 9)
+    let tired = try Fixtures.energy(log: [done], day: 9)
 
     #expect(tired.morning.reservoir < rested.morning.reservoir)
 }

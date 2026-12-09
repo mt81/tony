@@ -8,7 +8,6 @@ public struct TaskDraft: Sendable, Hashable {
     /// One emoji; nil when the sentence gave none.
     public var icon: String? = nil
     public var cadence: Cadence?
-    public var goal: Goal? = nil
     public var requirements: Requirements = Requirements()
     /// The parts of a task done in several steps, in order, with the waits between them; empty for a task done in one go.
     public var subtasks: [StepTemplate] = []
@@ -17,17 +16,8 @@ public struct TaskDraft: Sendable, Hashable {
     public var effort: EffortReading = EffortReading()
 
     public var schedule: Schedule {
-        if let goal { return .goal(goal) }
         if let cadence { return .repeating(cadence) }
-        return .once(deadline: deadline)
-    }
-
-    public var kind: TonyTask.Kind {
-        switch schedule {
-        case .once, .rest: .oneTime
-        case .repeating: .recurring
-        case .goal: .goal
-        }
+        return .onceBetween(start: nil, end: deadline)
     }
 }
 
@@ -36,11 +26,7 @@ public struct TaskDraft: Sendable, Hashable {
 public struct TaskReading: Sendable, Hashable {
     public var name: String
     public var icon: String = ""
-    /// An interval here counts from the last time it was done; `scheduleStart` makes it a fixed schedule.
     public var cadence: Cadence? = nil
-    public var goal: Goal? = nil
-    /// The first day of a fixed schedule, as calendar fields ("the 1st", "1 March"); nil when it counts from the last time.
-    public var scheduleStart: DateComponents? = nil
     public var requirements: Requirements = Requirements()
     public var subtasks: [StepTemplate] = []
     /// The day it must happen by, as calendar fields; nil when it has none.
@@ -67,16 +53,10 @@ public enum TaskSentenceParser {
             return byRules
         }
         let today = calendar.startOfDay(for: now)
-        let rulesRepeat = byRules.cadence != nil || byRules.goal != nil
-        var cadence = rulesRepeat ? byRules.cadence : reading.cadence
+        let cadence = byRules.cadence ?? reading.cadence
         var requirements = reading.requirements
         if !byRules.requirements.weekdays.isEmpty {
             requirements.weekdays = byRules.requirements.weekdays
-        }
-        if let current = cadence, case .lastCompletion = current.countedFrom,
-           let scheduleStart = reading.scheduleStart,
-           let start = firstDay(matching: scheduleStart, onOrAfter: today, calendar: calendar) {
-            cadence = Cadence(interval: current.interval, countedFrom: .schedule(from: start))
         }
         var subtasks = reading.subtasks.filter(isSensible)
         if let last = subtasks.indices.last {
@@ -87,7 +67,6 @@ public enum TaskSentenceParser {
             name: reading.name.trimmingCharacters(in: .whitespacesAndNewlines),
             icon: emoji(reading.icon),
             cadence: cadence,
-            goal: (rulesRepeat ? byRules.goal : reading.goal)?.lowered(toFit: requirements.weekdays),
             requirements: requirements,
             subtasks: subtasks.count > 1 ? subtasks : [],
             deadline: reading.deadline.flatMap { firstDay(matching: $0, onOrAfter: today, calendar: calendar) },
@@ -95,13 +74,13 @@ public enum TaskSentenceParser {
         )
     }
 
-    /// The name must come from the sentence, and the cadence and goal must be ones the form can show. A goal's days only lower its target.
+    /// The name must come from the sentence, and the cadence must be one the form can show.
     public static func isValid(_ reading: TaskReading, for sentence: String) -> Bool {
         let name = reading.name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, sentence.range(of: name, options: [.caseInsensitive, .diacriticInsensitive]) != nil else {
             return false
         }
-        return (reading.cadence?.isSensible ?? true) && (reading.goal?.isSensible ?? true)
+        return reading.cadence?.isSensible ?? true
     }
 
     /// The first day from `day` whose fields match; `day` itself when there are none.

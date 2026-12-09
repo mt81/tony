@@ -12,8 +12,6 @@ struct TodayNextDays {
     private let context: PresentationContext
     private let store: TodayStore
     private let locale: Locale
-    /// Until yesterday's list is answered there is no plan of today to save a change into.
-    private let isEditable: Bool
 
     /// Each later day of the week: its meetings and its tasks, each task once at its time, in time order. Its tasks move
     /// like today's, and go to their next good day with Not that day, unless they have a deadline.
@@ -30,7 +28,6 @@ struct TodayNextDays {
         self.context = context
         self.store = store
         locale = context.locale
-        isEditable = planned.unchecked.isEmpty
     }
 
     private func day(_ day: WeekPlan.Day) -> TodayViewModel.NextDay {
@@ -58,13 +55,13 @@ struct TodayNextDays {
 
     private func taskEntries(of day: WeekPlan.Day, idPrefix: String) -> [(start: Date, entry: Entry)] {
         var seen: Set<UUID> = []
-        return day.plan.items.compactMap { item in
+        return day.plan.undone.compactMap { item in
             guard seen.insert(item.taskID).inserted, let task = planned.tasks.first(where: { $0.id == item.taskID }) else { return nil }
             let end = day.plan.end(ofTask: task.id) ?? item.interval.end
             let entry = Entry(
                 id: "\(idPrefix)-\(item.stepID.uuidString)",
                 item: .task(taskItem(item, of: task)),
-                step: isEditable ? item : nil,
+                step: item,
                 startAfter: end
             )
             return (item.interval.start, entry)
@@ -72,15 +69,12 @@ struct TodayNextDays {
     }
 
     private func taskItem(_ item: DayPlan.Item, of task: TonyTask) -> AgendaItemDataModel.TaskItem {
-        let moves = store.moveButtons(for: item, locale: locale)
         return AgendaItemDataModel.TaskItem(
             title: task.name,
             time: item.interval.start.formatted(context.timeStyle),
             colour: task.areaColour(among: planned.tasks),
-            actions: isEditable && task.canBeRefused ? [notThatDay(item)] : [],
-            accessibilityIdentifier: "later-item-\(task.name)",
-            moveEarlier: isEditable ? moves.earlier : nil,
-            moveLater: isEditable ? moves.later : nil
+            actions: task.canBeRefused ? [notThatDay(item)] : [],
+            accessibilityIdentifier: "later-item-\(task.name)"
         )
     }
 

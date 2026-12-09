@@ -1,7 +1,7 @@
 import Foundation
 import MemberwiseInit
 
-/// A debug screen that shows what the calendar and the weather give the planner today.
+/// A debug screen that shows what the calendar and the weather give the scheduler today.
 @MemberwiseInit(.public)
 public struct CalendarDebugScreenDataModel {
     @MemberwiseInit(.public)

@@ -21,6 +21,11 @@ extension Requirements {
         weekdays.isEmpty ? 7 : weekdays.count
     }
 
+    /// Whether the day the date falls on is one it allows.
+    func allows(_ date: Date, calendar: Calendar) -> Bool {
+        weekdays.isEmpty || weekdays.contains(calendar.localeWeekday(of: date))
+    }
+
     /// Turning off the last day turns all on; all seven on is no limit.
     public mutating func setWeekday(_ day: Locale.Weekday, isOn: Bool) {
         var days = weekdays.isEmpty ? Self.allWeekdays : weekdays

@@ -7,14 +7,12 @@ extension TodayViewModel {
     static func dayMenu(_ state: TodayState, context: PresentationContext, store: TodayStore) -> MenuDataModel {
         let locale = context.locale
         let current = state.planned?.mode
-        let isPlanned = state.planned.map { $0.unchecked.isEmpty } ?? false
         func item(_ mode: DayMode, title: String, systemImage: String) -> MenuDataModel.Item {
             let isChecked = current == mode
             return MenuDataModel.Item(
                 button: ButtonDataModel(
                     title: title,
                     systemImage: systemImage,
-                    isEnabled: isPlanned,
                     accessibilityIdentifier: "dayMode-\(mode.rawValue)",
                     action: setMode(isChecked ? nil : mode, store: store)
                 ),
@@ -122,30 +120,6 @@ extension TodayViewModel {
                 action: Action(id: "close_health_card", parameters: context.now) { now, _ in
                     store.perform { await $0.closeHealthCard(at: now) }
                 }
-            )
-        )
-    }
-
-    /// Yesterday's tasks to tick before today is planned; nil once there are none.
-    static func yesterday(_ state: TodayState, context: PresentationContext, store: TodayStore) -> YesterdayCardDataModel? {
-        let unchecked = state.planned?.unchecked ?? []
-        guard !unchecked.isEmpty else { return nil }
-        let locale = context.locale
-        return YesterdayCardDataModel(
-            title: localized("Yesterday", locale),
-            text: localized("Tick what got done.", locale),
-            items: unchecked.map { task in
-                ToggleDataModel(
-                    id: task.id.uuidString,
-                    title: task.name,
-                    isOn: state.ticked.contains(task.id),
-                    onChange: Action(id: "tick_yesterday", parameters: task.id) { taskID, isDone in store.tickYesterday(taskID, isDone: isDone) }
-                )
-            },
-            plan: ButtonDataModel(
-                title: localized("Plan today", locale),
-                accessibilityIdentifier: "planToday",
-                action: Action(id: "plan_today") { _ in Task { await store.planToday() } }
             )
         )
     }

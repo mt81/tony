@@ -39,7 +39,7 @@ struct TonyApp: App {
 @MainActor
 struct AppStores {
     let now: @Sendable () -> Date
-    let coordinator: PlanCoordinator
+    let coordinator: SchedulerCoordinator
     let permissions: PermissionStore
     let today: TodayStore
     let notifications: NotificationFeed
@@ -66,7 +66,7 @@ struct AppStores {
         self.healthSource = healthSource
 
         self.now = now
-        coordinator = PlanCoordinator(
+        coordinator = SchedulerCoordinator(
             repository: repository,
             calendarSource: calendarSource,
             weatherSource: MetNorwayWeatherSource(calendar: .current),
@@ -171,7 +171,10 @@ struct AppStores {
                     if let days = seed["everyDays"].flatMap(Int.init) {
                         editor.task.schedule = .repeating(.every(days, .day))
                     }
-                    editor.hasDeadline = seed["dueToday"] == "YES"
+                    if seed["dueToday"] == "YES" {
+                        editor.task.schedule = .onceBetween(start: now, end: now)
+                        editor.deadlineKind = .anytimeBefore
+                    }
                     return editor.editedTask
                 }
             )

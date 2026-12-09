@@ -30,10 +30,9 @@ struct TodayTimeline {
     /// Tasks whose time has passed wait, without a time, just before now.
     private let waitingStart: Date
 
-    /// Empty while yesterday's list waits.
     static func entries(_ state: TodayState, context: PresentationContext, store: TodayStore) -> [Entry] {
         let wording = TodayWording(planned: state.planned, userName: state.userName, context: context)
-        guard let planned = state.planned, wording.unchecked.isEmpty else { return [] }
+        guard let planned = state.planned else { return [] }
         return TodayTimeline(planned: planned, wording: wording, context: context, store: store).entries()
     }
 
@@ -49,7 +48,7 @@ struct TodayTimeline {
     }
 
     private func entries() -> [Entry] {
-        let placed = doneEntries() + eventEntries() + restEntries() + taskEntries() + chargeEntries() + nowEntries()
+        let placed = doneEntries() + eventEntries() + taskEntries() + chargeEntries() + nowEntries()
         // Ties keep the order added in: the waiting tasks stay in their planned order.
         return placed.enumerated()
             .sorted { ($0.element.start, $0.element.rank, $0.offset) < ($1.element.start, $1.element.rank, $1.offset) }
@@ -58,24 +57,21 @@ struct TodayTimeline {
 
     /// Steps done today, where they were checked.
     private func doneEntries() -> [Placed] {
-        planned.stepsDone(on: context.now, calendar: context.calendar).compactMap { completion in
-            guard
-                let task = planned.tasks.first(where: { $0.id == completion.taskID }),
-                let step = task.steps.first(where: { $0.id == completion.stepID })
-            else { return nil }
-            let time = completion.date.formatted(context.timeStyle)
-            let title = wording.title(of: step, in: task)
+        planned.plan.items.compactMap { entry in
+            guard let completedAt = entry.completedAt else { return nil }
+            let time = completedAt.formatted(context.timeStyle)
+            let title = wording.title(ofDone: entry)
             let done = AgendaItemDataModel.DoneItem(
                 title: title,
                 accessibilityLabel: localized("\(time), \(title), done", locale),
                 uncheck: ButtonDataModel(
                     title: localized("Mark \(title) as not done", locale),
                     accessibilityIdentifier: "today-uncheck-\(title)",
-                    action: Action(id: "uncheck", parameters: completion) { [store] completion, _ in Task { await store.uncheck(completion) } }
+                    action: Action(id: "uncheck", parameters: entry) { [store] entry, _ in Task { await store.uncheck(entry) } }
                 )
             )
-            let entry = Entry(id: "done-\(completion.id.uuidString)", item: .done(done), startAfter: context.now)
-            return Placed(start: completion.date, rank: .past, entry: entry)
+            let item = Entry(id: "done-\(entry.id.uuidString)", item: .done(done), startAfter: context.now)
+            return Placed(start: completedAt, rank: .past, entry: item)
         }
     }
 
@@ -99,35 +95,9 @@ struct TodayTimeline {
         }
     }
 
-    /// The rest question where the nap would go, just before its step.
-    private func restEntries() -> [Placed] {
-        planned.plan.rests.compactMap { rest in
-            guard
-                let item = planned.plan.items.first(where: { $0.stepID == rest.beforeStepID }),
-                let task = wording.task(of: item),
-                let step = task.steps.first(where: { $0.id == item.stepID })
-            else { return nil }
-            let question = QuestionDataModel(
-                text: localized("A \(Int(rest.interval.duration / 60)) min nap before \(wording.title(of: step, in: task))? Tony thinks it will feel easier after.", locale),
-                answer: ButtonDataModel(
-                    title: localized("Add", locale),
-                    accessibilityIdentifier: "addRest",
-                    action: Action(id: "accept_rest", parameters: rest) { [store] rest, _ in store.perform { await $0.acceptRest(rest) } }
-                ),
-                dismiss: ButtonDataModel(
-                    title: localized("Dismiss", locale),
-                    accessibilityIdentifier: "closeRest",
-                    action: Action(id: "dismiss_rest", parameters: rest) { [store] rest, _ in store.perform { await $0.dismissRest(rest) } }
-                )
-            )
-            let entry = Entry(id: "rest-\(rest.beforeStepID.uuidString)", item: .question(question), startAfter: rest.interval.end)
-            return Placed(start: rest.interval.start, rank: .upcoming, entry: entry)
-        }
-    }
-
     private func taskEntries() -> [Placed] {
         let firstItemID = planned.plan.nextItem(at: context.now)?.id
-        return planned.plan.items.compactMap { item in
+        return planned.plan.undone.compactMap { item in
             guard let task = wording.task(of: item), let step = task.steps.first(where: { $0.id == item.stepID }) else { return nil }
             let hasPassed = planned.plan.hasPassed(item, at: context.now)
             let taskItem = taskItem(item, of: task, step: step, hasPassed: hasPassed, isFirst: item.id == firstItemID)
@@ -142,7 +112,6 @@ struct TodayTimeline {
         if store.flags.showsCharge, let charge = item.charge {
             time += " · " + context.percent(charge)
         }
-        let moves = store.moveButtons(for: item, locale: locale)
         return AgendaItemDataModel.TaskItem(
             title: title,
             time: hasPassed ? nil : time,
@@ -155,9 +124,7 @@ struct TodayTimeline {
                 action: Action(id: "check", parameters: item) { [store] item, _ in Task { await store.check(item) } }
             ),
             actions: isFirst ? firstItemActions(item, of: task) : [],
-            accessibilityIdentifier: "today-item-\(title)",
-            moveEarlier: moves.earlier,
-            moveLater: moves.later
+            accessibilityIdentifier: "today-item-\(title)"
         )
     }
 
@@ -192,7 +159,7 @@ struct TodayTimeline {
     private func chargeEntries() -> [Placed] {
         guard store.flags.showsCharge, let forecast = planned.forecast else { return [] }
         let day = context.calendar.startOfDay(for: context.now)
-        let starts = planned.plan.items.map(\.interval.start) + events.map(\.interval.start)
+        let starts = planned.plan.undone.map(\.interval.start) + events.map(\.interval.start)
         return stride(from: 0, to: 24, by: 4).compactMap { hour in
             guard
                 let date = context.calendar.date(byAdding: .hour, value: hour, to: day),

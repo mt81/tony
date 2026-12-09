@@ -79,9 +79,6 @@ public enum AgendaItemDataModel: Equatable {
         public var check: ButtonDataModel? = nil
         public var actions: [ButtonDataModel] = []
         public var accessibilityIdentifier: String? = nil
-        /// Accessibility actions that move the item to the nearest free slot before or after it.
-        public var moveEarlier: ButtonDataModel? = nil
-        public var moveLater: ButtonDataModel? = nil
     }
 
     @MemberwiseInit(.public)
@@ -112,8 +109,6 @@ public enum AgendaItemDataModel: Equatable {
     case now(text: String)
     case task(TaskItem)
     case event(EventItem)
-    /// A question Tony asks at its time.
-    case question(QuestionDataModel)
     /// Debug builds: the forecast charge at a time with nothing planned.
     case charge(time: String, value: String)
     /// A later day with nothing on it.
@@ -166,15 +161,6 @@ public struct ComposerDataModel: Equatable {
     public var send: ButtonDataModel
     /// The sentence was sent and its answer has not come back.
     public var isSending: Bool
-}
-
-/// Yesterday's tasks that were not checked off, to tick, and the button that plans today.
-@MemberwiseInit(.public)
-public struct YesterdayCardDataModel: Equatable {
-    public var title: String
-    public var text: String
-    public var items: [ToggleDataModel]
-    public var plan: ButtonDataModel
 }
 
 /// Where access to the calendar or Health stands, the button that asks for it, if any, and the ✕ that closes the card, if it can be.

@@ -4,14 +4,14 @@ import TonyLog
 
 /// Hands the notification scheduler the worded notifications of each new plan. The one owner of the scheduler, so plans reach it one at a time.
 public actor NotificationFeed {
-    private let coordinator: PlanCoordinator
+    private let coordinator: SchedulerCoordinator
     private let scheduler: any NotificationScheduler
     private let calendar: Calendar
     private let locale: Locale
     private var scheduledPlanAt: Date?
     private var replacing: Task<Void, Never>?
 
-    public init(coordinator: PlanCoordinator, scheduler: any NotificationScheduler, calendar: Calendar, locale: Locale) {
+    public init(coordinator: SchedulerCoordinator, scheduler: any NotificationScheduler, calendar: Calendar, locale: Locale) {
         self.coordinator = coordinator
         self.scheduler = scheduler
         self.calendar = calendar
@@ -59,7 +59,7 @@ public actor NotificationFeed {
 
     static func notifications(for planned: PlannedDay, calendar: Calendar, locale: Locale) -> [LocalNotification] {
         let tasks = Dictionary(planned.tasks.map { ($0.id, $0) }) { first, _ in first }
-        let items = planned.week.days.prefix(2).flatMap(\.plan.items)
+        let items = planned.week.days.prefix(2).flatMap(\.plan.undone)
         return PlannedNotification.schedule(for: planned, calendar: calendar).compactMap { notification in
             let body: String
             var step: DayPlan.Item?
