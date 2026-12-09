@@ -76,7 +76,7 @@ extension Scheduler {
         let forecast = board.forecast(on: index, excluding: excluded)
         let room = DayRoom(
             context: day.remaining(from: energy.from),
-            occupied: strictness == .overTasks ? [] : board.tasks(on: index).filter { !excluded.contains($0.id) }.map(\.interval),
+            free: strictness == .overTasks ? [day.interval] : board.free(on: index, excluding: excluded),
             stretch: Stretch(
                 forecast: forecast,
                 configuration: board.input.configuration.energy,
@@ -142,7 +142,8 @@ struct Stretch {
 struct DayRoom {
     /// The day from the time it can start on.
     let context: DayContext
-    let occupied: [DateInterval]
+    /// The time no other task takes, in order.
+    let free: [DateInterval]
     /// Nil keeps each task as long as it is.
     let stretch: Stretch?
 
@@ -152,13 +153,16 @@ struct DayRoom {
         var cursor = notBefore
         for task in tasks {
             let after = cursor
+            // The slots come in order, so the first that holds the task is the earliest.
             let interval = slots(for: ignoringRequirements ? Requirements() : task.requirements)
+                .lazy
+                .filter { $0.end > after }
                 .compactMap { slot -> DateInterval? in
                     let start = max(slot.start, after)
                     let interval = DateInterval(start: start, duration: duration(of: task, startingAt: start))
                     return interval.end <= slot.end ? interval : nil
                 }
-                .min { $0.start < $1.start }
+                .first
             guard let interval else { return nil }
             placed.append(task.with(scheduledAt: interval.start, duration: interval.duration, placement: .scheduler))
             cursor = interval.end.addingTimeInterval(task.minimumGapToNextStep)
@@ -187,11 +191,18 @@ struct DayRoom {
         return Scheduler.stretched(stretch.baseDurations[task.subtaskID] ?? task.duration, atCharge: stretch.forecast.charge(at: start), stretch.configuration)
     }
 
-    /// The free time of the blocks that meet the requirements, less what is occupied.
+    /// The free time of the blocks that meet the requirements, in order.
     private func slots(for requirements: Requirements) -> [DateInterval] {
         context.blocks
             .filter { Scheduler.fits(requirements, in: $0, conditions: context.conditions) }
-            .flatMap { $0.interval.subtracting(occupied) }
+            .flatMap { block in free.compactMap { $0.intersection(with: block.interval) }.filter { $0.duration > 0 } }
+    }
+}
+
+extension DayRoom {
+    /// The day with the occupied time taken out.
+    init(context: DayContext, occupied: [DateInterval], stretch: Stretch?) {
+        self.init(context: context, free: context.interval.subtracting(occupied), stretch: stretch)
     }
 }
 

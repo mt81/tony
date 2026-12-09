@@ -11,6 +11,8 @@ struct Board {
     private let subtaskDurations: [UUID: TimeInterval]
     /// The tasks on each day read, by day index, so a day is looked at without going through every task.
     private var byDay: [[SchedulerTask]]
+    /// The time of each day read that no task takes, in order.
+    private var free: [[DateInterval]]
 
     init(_ input: SchedulerInput, heads: [SchedulerTask]) {
         self.input = input
@@ -19,12 +21,14 @@ struct Board {
         forecasts = Array(repeating: nil, count: input.days.count)
         energies = Array(repeating: nil, count: input.days.count)
         byDay = Array(repeating: [], count: input.days.count)
+        free = input.days.map { [$0.interval] }
         subtaskDurations = Dictionary(input.tasks.flatMap(\.steps).map { ($0.id, $0.duration) }) { first, _ in first }
         for task in sets.tasks {
             for index in dayIndexes(overlapping: task.interval) {
                 byDay[index].append(task)
             }
         }
+        refreshFree(on: input.days.indices)
     }
 
     var list: [SchedulerTask] {
@@ -51,6 +55,18 @@ struct Board {
         byDay[index]
     }
 
+    /// The time of the day that no task but the excluded ones takes, in order.
+    func free(on index: Int, excluding excluded: Set<UUID>) -> [DateInterval] {
+        guard byDay[index].contains(where: { excluded.contains($0.id) }) else { return free[index] }
+        return input.days[index].interval.subtracting(byDay[index].filter { !excluded.contains($0.id) }.map(\.interval))
+    }
+
+    private mutating func refreshFree(on indexes: some Sequence<Int>) {
+        for index in indexes {
+            free[index] = input.days[index].interval.subtracting(byDay[index].map(\.interval))
+        }
+    }
+
     /// The set stored, and the charge of the days it touches worked out again.
     mutating func store(_ set: [SchedulerTask]) {
         guard let setID = set.first?.setID else { return }
@@ -61,12 +77,14 @@ struct Board {
                 byDay[index].append(task)
             }
         }
+        refreshFree(on: Set(touched))
         invalidate(from: touched.min())
     }
 
     mutating func remove(setID: UUID) {
         let touched = take(setID)
         sets.remove(setID: setID)
+        refreshFree(on: Set(touched))
         invalidate(from: touched.min())
     }
 
