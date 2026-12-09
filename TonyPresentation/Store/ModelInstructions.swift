@@ -7,6 +7,10 @@ enum ModelInstructions {
         prompt("briefing", locale)
     }
 
+    static func header(_ locale: Locale) -> String {
+        prompt("header", locale)
+    }
+
     /// The task prompt says what today is, so the model can read "by Friday".
     static func task(_ locale: Locale, now: Date, calendar: Calendar) -> String {
         var format = Date.FormatStyle(date: .complete, time: .omitted, locale: Locale(identifier: "en_US_POSIX"), calendar: calendar)

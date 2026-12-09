@@ -6,14 +6,16 @@ import TonyLog
 public actor NotificationFeed {
     private let coordinator: SchedulerCoordinator
     private let scheduler: any NotificationScheduler
+    private let briefingWriter: BriefingWriter
     private let calendar: Calendar
     private let locale: Locale
     private var scheduledPlanAt: Date?
     private var replacing: Task<Void, Never>?
 
-    public init(coordinator: SchedulerCoordinator, scheduler: any NotificationScheduler, calendar: Calendar, locale: Locale) {
+    public init(coordinator: SchedulerCoordinator, scheduler: any NotificationScheduler, briefingWriter: BriefingWriter, calendar: Calendar, locale: Locale) {
         self.coordinator = coordinator
         self.scheduler = scheduler
+        self.briefingWriter = briefingWriter
         self.calendar = calendar
         self.locale = locale
     }
@@ -57,7 +59,7 @@ public actor NotificationFeed {
         await scheduler.replace(with: notifications)
     }
 
-    static func notifications(for planned: PlannedDay, calendar: Calendar, locale: Locale) -> [LocalNotification] {
+    static func notifications(for planned: PlannedDay, briefings: [Date: String] = [:], calendar: Calendar, locale: Locale) -> [LocalNotification] {
         let tasks = Dictionary(planned.tasks.map { ($0.id, $0) }) { first, _ in first }
         let items = planned.week.days.prefix(2).flatMap(\.plan.undone)
         return PlannedNotification.schedule(for: planned, calendar: calendar).compactMap { notification in

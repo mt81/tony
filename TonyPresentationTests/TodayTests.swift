@@ -394,66 +394,53 @@ func aDoneStepSaysItCanBeUnchecked(language: String, title: String) async throws
 // MARK: The model's wording
 
 @MainActor
-@Test func aValidWordingFromTheModelReplacesTheTemplate() async throws {
-    let service = FakeLanguageService(briefing: "Start with the plants at 8:00, then the vacuum. Your meetings begin at 10:00.")
-    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants"), try Sample.task(2, "Vacuum")], meetings: try morningMeetings(), languageService: service)
+@Test(arguments: [
+    (language: "en_GB", instructed: "Write in English"),
+    (language: "fr_FR", instructed: "Write in French")
+])
+func aValidLineFromTheModelIsTheHeaderAndTheModelIsToldTheLanguage(language: String, instructed: String) async throws {
+    // Notion row 11
+    let service = FakeLanguageService(briefing: "A calm start to the day.")
+    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants"), try Sample.task(2, "Vacuum")], languageService: service, language: language)
 
-    let viewModel = await day.open()
+    let viewModel = await day.open(language: language)
 
-    #expect(viewModel.briefingText == "Start with the plants at 8:00, then the vacuum. Your meetings begin at 10:00.")
+    #expect(viewModel.briefingText == "A calm start to the day.")
     #expect(service.requests.count == 1)
-    #expect(service.requests.first?.plan == """
-        Tuesday 10 November
-        8:00 Plants
-        8:30 Vacuum
-        Busy from 10:00 to 10:20
-        Busy from 10:20 to 10:40
-        Busy from 10:40 to 11:00
-        """)
-    #expect(service.requests.first?.instructions.contains("Write in English") == true)
+    #expect(service.requests.first?.instructions.contains(instructed) == true)
 }
 
 @MainActor
-@Test func theModelsMarkdownIsShownStyledNotAsSymbols() async throws {
-    let service = FakeLanguageService(briefing: "Start with **the plants** at 8:00, then *the vacuum*.")
-    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants"), try Sample.task(2, "Vacuum")], languageService: service)
+@Test(arguments: [
+    (language: "en_GB", fixed: "Here's your day."),
+    (language: "fr_FR", fixed: "Voici ta journée.")
+])
+func aRejectedLineOrNoAnswerLeavesTheFixedLine(language: String, fixed: String) async throws {
+    // Notion row 12
+    let tasks = [try Sample.task(1, "Plants"), try Sample.task(2, "Vacuum")]
+    let rejected = try Day(hour: 8, tasks: tasks, languageService: FakeLanguageService(briefing: "You must start with the plants."), language: language)
+    let silent = try Day(hour: 8, tasks: tasks, languageService: nil, language: language)
 
-    let briefing = await day.open().briefing
-
-    #expect(String(briefing.characters) == "Start with the plants at 8:00, then the vacuum.")
-    let styled = briefing.runs.compactMap { run in run.inlinePresentationIntent.map { (String(briefing[run.range].characters), $0) } }
-    #expect(styled.map(\.0) == ["the plants", "the vacuum"])
-    #expect(styled.map(\.1) == [.stronglyEmphasized, .emphasized])
+    #expect(await rejected.open(language: language).briefingText == fixed)
+    #expect(await silent.open(language: language).briefingText == fixed)
 }
 
 @MainActor
-@Test func aWordingThatNamesATimeOrATaskOutsideThePlanIsNotShown() async throws {
-    let plants = try Sample.task(1, "Plants")
-    let gym = try Sample.task(2, "Gym", cadence: .every(1, .week))
-    let wrongTime = try Day(hour: 8, tasks: [plants], languageService: FakeLanguageService(briefing: "Water the plants at 9:15."))
-    let wrongTask = try Day(hour: 8, tasks: [plants, gym], languageService: FakeLanguageService(briefing: "Plants first, then the gym."))
-    try await wrongTask.repository.complete(try Sample.done(gym, day: 9))
+@Test func theModelIsAskedAgainOnlyWhenTheStateTheLoadOrTheTaskChanges() async throws {
+    // Notion row 13
+    let service = FakeLanguageService(briefing: "A calm start to the day.")
+    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Workout"), try Sample.task(2, "Plants")], languageService: service)
+    #expect(await day.open().briefingText == "A calm start to the day.")
 
-    #expect(await wrongTime.open().briefingText == "One thing would be nice today: Plants.")
-    #expect(await wrongTask.open().briefingText == "One thing would be nice today: Plants.")
-}
+    await day.coordinator.refresh()
+    await day.store.show(await day.coordinator.current)
+    #expect(service.requests.count == 1)
 
-@MainActor
-@Test func theModelIsAskedInFrenchAndAgainOnlyWhenThePlanChanges() async throws {
-    let service = FakeLanguageService(briefing: "Les Plants d'abord, puis le Vacuum.")
-    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants"), try Sample.task(2, "Vacuum")], languageService: service, language: "fr_FR")
+    await day.store.check(try #require(try day.items().first { $0.taskID == (try Sample.identifier(1)) }))
 
-    let first = await day.open(language: "fr_FR").briefingText
-    _ = await day.open(language: "fr_FR")
-    await day.store.check(try day.items()[0])
-
-    // Opening twice asks once. The new plan is asked twice: the answer still names Plants, now done, so it is retried, then dropped.
-    #expect(first == "Les Plants d'abord, puis le Vacuum.")
-    #expect(service.requests.count == 3)
-    #expect(service.requests.first?.plan == "mardi 10 novembre\n8:00 Plants\n8:30 Vacuum")
-    #expect(service.requests.last?.plan == "mardi 10 novembre\n8:30 Vacuum")
-    #expect(day.viewModel(language: "fr_FR").briefingText == "Une chose serait bien aujourd'hui : Vacuum.")
-    #expect(service.requests.first?.instructions.contains("Write in French") == true)
+    #expect(service.requests.count == 2)
+    #expect(service.requests.last?.plan.hasPrefix("STATE: completed\n") == true)
+    #expect(service.requests.last?.plan.hasSuffix("\nTASK: Workout") == true)
 }
 
 // MARK: Calendar
@@ -652,7 +639,7 @@ func aDoneStepSaysItCanBeUnchecked(language: String, title: String) async throws
     let notifications = FakePermissionProvider(.notifications, status: .notDetermined, answer: .granted)
     let day = try Day(hour: 8, tasks: [], notificationsAccess: notifications)
     let scheduler = FakeNotificationScheduler()
-    let feed = NotificationFeed(coordinator: day.coordinator, scheduler: scheduler, calendar: Sample.calendar, locale: Locale(identifier: "en_GB"))
+    let feed = NotificationFeed(coordinator: day.coordinator, scheduler: scheduler, briefingWriter: BriefingWriter(service: nil), calendar: Sample.calendar, locale: Locale(identifier: "en_GB"))
     let following = Task { await feed.follow() }
     let viewModel = await day.open()
     await day.coordinator.start()
@@ -755,26 +742,6 @@ func aDoneStepSaysItCanBeUnchecked(language: String, title: String) async throws
 }
 
 @MainActor
-@Test func theBriefingNamesTheTasksAndTheMeetingsInBothLanguages() async throws {
-    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants"), try Sample.task(2, "Vacuum")], meetings: try morningMeetings())
-
-    let english = await day.open()
-    let french = day.viewModel(language: "fr_FR")
-
-    #expect(english.date == "Tuesday 10 November")
-    #expect(String(english.headline.characters) == "A light day")
-    #expect(english.briefingText == "2 things would be nice today: Plants and Vacuum. You have 3 meetings left today, the next at 10:00.")
-    #expect(!english.timeline.contains { $0.id == "now" })
-    #expect(english.taskItems[0].state == .now)
-    #expect(english.taskItems[0].time == "8:00")
-    #expect(english.taskItems[0].check?.title == "Mark Plants as done")
-    #expect(french.date == "mardi 10 novembre")
-    #expect(String(french.headline.characters) == "Une journée légère")
-    #expect(french.briefingText == "2 choses seraient bien aujourd'hui : Plants et Vacuum. Il te reste 3 réunions aujourd'hui, la prochaine à 10:00.")
-    #expect(french.events == ["10:00 – 10:20 Daily scrum", "10:20 – 10:40 Weekly sync", "10:40 – 11:00 Design review"])
-}
-
-@MainActor
 @Test func oneTaskAndAnEmptyDayHaveTheirOwnSentences() async throws {
     let one = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")])
     let none = try Day(hour: 8, tasks: [])
@@ -836,32 +803,6 @@ private func dayWithVacuumOverdue(others: [TonyTask] = [], languageService: (any
 }
 
 @MainActor
-@Test func theBriefingSuggestsTheOverdueTaskInBothLanguages() async throws {
-    let day = try await dayWithVacuumOverdue()
-
-    let english = await day.open().briefingText
-    let french = day.viewModel(language: "fr_FR").briefingText
-
-    #expect(english.hasSuffix("Vacuum is a good one for today."))
-    #expect(french.hasSuffix("Vacuum tombe bien aujourd'hui."))
-}
-
-@MainActor
-@Test func theBriefingSaysAFewMoreWhenOtherTasksAreOverdueInBothLanguages() async throws {
-    let gym = try Sample.task(3, "Gym")
-    let day = try await dayWithVacuumOverdue(others: [gym])
-    try await day.repository.complete(try Sample.done(gym, day: 1))
-    _ = await day.open()
-    await day.store.refuse(try #require(try day.items().first { $0.taskID == gym.id }))
-
-    let english = day.viewModel().briefingText
-    let french = day.viewModel(language: "fr_FR").briefingText
-
-    #expect(english.hasSuffix("Vacuum is a good one for today. A few more like it and you're back in rhythm."))
-    #expect(french.hasSuffix("Vacuum tombe bien aujourd'hui. Encore quelques-unes comme ça et tu retrouves ton rythme."))
-}
-
-@MainActor
 @Test func severalOverdueTasksTodayShareOneSentenceInBothLanguages() async throws {
     let gym = try Sample.task(3, "Gym")
     let day = try await dayWithVacuumOverdue(others: [gym])
@@ -886,18 +827,6 @@ private func dayWithVacuumOverdue(others: [TonyTask] = [], languageService: (any
 
     #expect(viewModel.briefingText == "One thing would be nice today: Plants.")
     #expect(viewModel.taskItems.first?.reason == nil)
-}
-
-@MainActor
-@Test func theModelReadsTheOverdueSentenceAfterThePlan() async throws {
-    let service = FakeLanguageService(briefing: "Vacuum at 8:00.")
-    let day = try await dayWithVacuumOverdue(languageService: service)
-
-    _ = await day.open()
-
-    let plan = try #require(service.requests.first?.plan)
-    #expect(plan.hasSuffix("\nVacuum is a good one for today."))
-    #expect(!plan.contains("since last time"))
 }
 
 // MARK: Add to today
@@ -1163,7 +1092,8 @@ extension AgendaItemDataModel {
 }
 
 @MainActor
-@Test func nextDaysShowTheirMeetingsInTimeOrderAndTodaysBriefingCountsOnlyTodays() async throws {
+@Test func nextDaysShowTheirMeetingsInTimeOrder() async throws {
+    // Notion row 15
     let plants = try Sample.task(1, "Plants")
     let blue = CalendarEvent.Colour(red: 0.1, green: 0.7, blue: 0.97)
     let early = CalendarEvent(interval: DateInterval(start: try Sample.november(14, hour: 7), duration: 1800), title: "Early call", calendarColour: blue)
@@ -1180,7 +1110,6 @@ extension AgendaItemDataModel {
     }
     #expect(colours == [CalendarColour(red: 0.1, green: 0.7, blue: 0.97), nil, nil])
     #expect(viewModel.events.isEmpty)
-    #expect(viewModel.briefingText == "Nothing needs you today. Enjoy it.")
 }
 
 // MARK: Charge

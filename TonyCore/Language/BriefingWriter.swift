@@ -35,4 +35,9 @@ public actor BriefingWriter {
         }
         return nil
     }
+
+    /// The model's header line for Today, or nil when it gave no valid one.
+    public func header(for request: HeaderRequest) async -> String? {
+        nil
+    }
 }

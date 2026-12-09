@@ -3,8 +3,9 @@ import Testing
 @testable import TonyPresentation
 
 struct ModelInstructionsTests {
-    @Test(arguments: ["briefing", "task", "routine"])
+    @Test(arguments: ["briefing", "header", "task", "routine"])
     func everyPromptNamesTheLanguageToAnswerIn(name: String) {
+        // Notion row 20
         let english = ModelInstructions.prompt(name, Locale(identifier: "en_US"))
         let french = ModelInstructions.prompt(name, Locale(identifier: "fr_FR"))
 
@@ -14,10 +15,12 @@ struct ModelInstructionsTests {
     }
 
     @Test func theScreensReadThePromptFiles() throws {
+        // Notion row 20
         let french = Locale(identifier: "fr_FR")
         let task = ModelInstructions.task(french, now: try Sample.november(19), calendar: Sample.calendar)
 
         #expect(ModelInstructions.briefing(french) == ModelInstructions.prompt("briefing", french))
+        #expect(ModelInstructions.header(french) == ModelInstructions.prompt("header", french))
         #expect(task == ModelInstructions.prompt("task", french).replacing("{today}", with: "Thursday, November 19, 2026"))
         #expect(!task.contains("{"))
         #expect(ModelInstructions.routine(french) == ModelInstructions.prompt("routine", french))

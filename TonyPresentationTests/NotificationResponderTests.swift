@@ -30,7 +30,7 @@ private struct Setup {
             calendar: Sample.calendar,
             configuration: try .bundled()
         ) { clock.now }
-        let feed = NotificationFeed(coordinator: coordinator, scheduler: scheduler, calendar: Sample.calendar, locale: Locale(identifier: "en"))
+        let feed = NotificationFeed(coordinator: coordinator, scheduler: scheduler, briefingWriter: BriefingWriter(service: nil), calendar: Sample.calendar, locale: Locale(identifier: "en"))
         let counter = reloads
         responder = NotificationResponder(coordinator: coordinator, feed: feed) { counter.reload() }
     }

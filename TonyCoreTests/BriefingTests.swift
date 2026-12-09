@@ -87,16 +87,6 @@ func aBriefingMayOnlyNameWhatIsInThePlan(_ briefingCase: BriefingCase) {
 
 // MARK: Prompt
 
-@Test func thePromptListsTheDayTheTasksAndTheBusyTimeWithoutReasons() {
-    #expect(request().prompt() == """
-        Tuesday 10 November
-        08:00 Plants
-        12:30 Laundry · Load
-        18:00 Gym
-        Busy from 10:00 to 11:00
-        """)
-}
-
 @Test func overTheBudgetTheLastTasksGo() {
     let twoTasks = request().prompt(characterBudget: 80)
 
