@@ -2,9 +2,9 @@ import Foundation
 import TonyCore
 
 extension EvaluationCase {
-    /// 29 cases per language: 10 plans to word, 15 sentences to read as tasks, 4 descriptions of a week.
+    /// 44 cases per language: 10 plans to word, 15 header lines to word, 15 sentences to read as tasks, 4 descriptions of a week.
     static let all: [EvaluationCase] = ["en", "fr"].flatMap { language in
-        plans(language) + sentences(language) + routines(language)
+        plans(language) + headers(language) + sentences(language) + routines(language)
     }
 
     private typealias Plan = (day: String, items: [BriefingRequest.Item], overdue: [String], busy: [(start: String, end: String)], others: [String])

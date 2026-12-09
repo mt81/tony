@@ -127,47 +127,6 @@
         }
       }
     },
-    "%lld things would be nice today: %@." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "One thing would be nice today: %2$@."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%1$lld things would be nice today: %2$@."
-                }
-              }
-            }
-          }
-        },
-        "fr" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Une chose serait bien aujourd'hui : %2$@."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%1$lld choses seraient bien aujourd'hui : %2$@."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%lld times a week" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1778,6 +1737,23 @@
         }
       }
     },
+    "Here's your day." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Here's your day."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voici ta journée."
+          }
+        }
+      }
+    },
     "Hey, it’s time to %@" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2427,23 +2403,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien n’est prévu aujourd’hui."
-          }
-        }
-      }
-    },
-    "Nothing needs you today. Enjoy it." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nothing needs you today. Enjoy it."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rien ne t'attend aujourd'hui. Profites-en."
           }
         }
       }
@@ -3668,47 +3627,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tu as ajouté %1$@ à aujourd’hui, à %2$@. L’as-tu déjà fait ?"
-          }
-        }
-      }
-    },
-    "You have %lld meetings left today, the next at %@." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "You have one meeting left today, at %2$@."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "You have %1$lld meetings left today, the next at %2$@."
-                }
-              }
-            }
-          }
-        },
-        "fr" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Il te reste une réunion aujourd'hui, à %2$@."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Il te reste %1$lld réunions aujourd'hui, la prochaine à %2$@."
-                }
-              }
-            }
           }
         }
       }

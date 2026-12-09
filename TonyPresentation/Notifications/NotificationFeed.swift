@@ -6,14 +6,16 @@ import TonyLog
 public actor NotificationFeed {
     private let coordinator: SchedulerCoordinator
     private let scheduler: any NotificationScheduler
+    private let briefingWriter: BriefingWriter
     private let calendar: Calendar
     private let locale: Locale
     private var scheduledPlanAt: Date?
     private var replacing: Task<Void, Never>?
 
-    public init(coordinator: SchedulerCoordinator, scheduler: any NotificationScheduler, calendar: Calendar, locale: Locale) {
+    public init(coordinator: SchedulerCoordinator, scheduler: any NotificationScheduler, briefingWriter: BriefingWriter, calendar: Calendar, locale: Locale) {
         self.coordinator = coordinator
         self.scheduler = scheduler
+        self.briefingWriter = briefingWriter
         self.calendar = calendar
         self.locale = locale
     }
@@ -49,7 +51,8 @@ public actor NotificationFeed {
             return
         }
         scheduledPlanAt = planned.plannedAt
-        let notifications = Self.notifications(for: planned, calendar: calendar, locale: locale)
+        let briefings = await morningBriefings(of: planned)
+        let notifications = Self.notifications(for: planned, briefings: briefings, calendar: calendar, locale: locale)
         for notification in notifications {
             Logger.shared.log(.debug, [.notifications], "scheduled \(notification.id) at \(notification.date.formatted(.iso8601)): \(notification.body)")
         }
@@ -57,7 +60,19 @@ public actor NotificationFeed {
         await scheduler.replace(with: notifications)
     }
 
-    static func notifications(for planned: PlannedDay, calendar: Calendar, locale: Locale) -> [LocalNotification] {
+    /// The model's briefing of each morning, by the morning's notification time; a morning it gave none for is left out.
+    private func morningBriefings(of planned: PlannedDay) async -> [Date: String] {
+        let start = calendar.startOfDay(for: planned.plannedAt)
+        var briefings: [Date: String] = [:]
+        for notification in PlannedNotification.schedule(for: planned, calendar: calendar) where notification.kind == .morningSummary {
+            let offset = calendar.dateComponents([.day], from: start, to: calendar.startOfDay(for: notification.date)).day ?? 0
+            let request = MorningBriefing.request(for: planned, dayOffset: offset, at: notification.date, calendar: calendar, locale: locale)
+            briefings[notification.date] = await briefingWriter.wording(for: request)
+        }
+        return briefings
+    }
+
+    static func notifications(for planned: PlannedDay, briefings: [Date: String] = [:], calendar: Calendar, locale: Locale) -> [LocalNotification] {
         let tasks = Dictionary(planned.tasks.map { ($0.id, $0) }) { first, _ in first }
         let items = planned.week.days.prefix(2).flatMap(\.plan.undone)
         return PlannedNotification.schedule(for: planned, calendar: calendar).compactMap { notification in
@@ -65,7 +80,7 @@ public actor NotificationFeed {
             var step: DayPlan.Item?
             switch notification.kind {
             case .morningSummary:
-                body = localized("Check your plan today", locale)
+                body = briefings[notification.date] ?? localized("Check your plan today", locale)
             case let .step(taskID, stepID):
                 guard let task = tasks[taskID], let taskStep = task.steps.first(where: { $0.id == stepID }) else { return nil }
                 step = items.first { $0.stepID == stepID && $0.interval.start == notification.date }

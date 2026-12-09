@@ -297,8 +297,8 @@ final class FakeLanguageService: LanguageService {
 
     var requests: [(instructions: String, plan: String)] { asked.withLock { $0 } }
 
-    func briefing(instructions: String, plan: String) -> String {
-        asked.withLock { $0.append((instructions, plan)) }
+    func wording(instructions: String, prompt: String) -> String {
+        asked.withLock { $0.append((instructions, prompt)) }
         return answer
     }
 }

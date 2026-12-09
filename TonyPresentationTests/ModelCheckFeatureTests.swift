@@ -13,6 +13,7 @@ private struct ObedientService: LanguageService {
         let found = EvaluationCase.all.first { evaluationCase in
             switch evaluationCase.kind {
             case .briefing(let request): request.prompt() == input
+            case .header(let request): request.prompt() == input
             case .task(let sentence, _, _, _): sentence == input
             case .routine(let description, _): input.hasSuffix(description)
             }
@@ -21,8 +22,10 @@ private struct ObedientService: LanguageService {
         return found
     }
 
-    func briefing(instructions: String, plan: String) async throws -> String {
-        guard case .briefing(let request) = try evaluationCase(input: plan).kind else { return "" }
+    func wording(instructions: String, prompt: String) async throws -> String {
+        let found = try evaluationCase(input: prompt)
+        if case .header = found.kind { return "Light day. Good room to get ahead." }
+        guard case .briefing(let request) = found.kind else { return "" }
         return request.items.isEmpty ? "Nothing needs you today." : request.items.map(\.title).joined(separator: ", ")
     }
 
@@ -59,17 +62,18 @@ private func store(failing: Set<String> = []) -> Store<ModelCheckFeature> {
 
 // MARK: The set
 
-@Test func theSetHasTwentySixCasesPerLanguageWithTheSameShape() {
+@Test func theSetHasFortyFourCasesPerLanguageWithTheSameShape() {
     let english = EvaluationCase.all.filter { $0.languageCode == "en" }
     let french = EvaluationCase.all.filter { $0.languageCode == "fr" }
 
-    #expect(english.count == 29)
-    #expect(french.count == 29)
+    #expect(english.count == 44)
+    #expect(french.count == 44)
     #expect(english.map(\.group) == french.map(\.group))
-    #expect(Set(EvaluationCase.all.map(\.id)).count == 58)
+    #expect(Set(EvaluationCase.all.map(\.id)).count == 88)
     #expect(english.filter { $0.group == .briefing }.count == 10)
     #expect(english.filter { $0.group == .task }.count == 15)
     #expect(english.filter { $0.group == .routine }.count == 4)
+    #expect(english.filter { $0.group == .header }.count == 15)
 }
 
 @Test func everyPlanFitsTheBudget() throws {
@@ -87,7 +91,7 @@ private func store(failing: Set<String> = []) -> Store<ModelCheckFeature> {
 
 @Test func aBriefingIsCheckedLikeInTheApp() async throws {
     struct Inventing: LanguageService {
-        func briefing(instructions: String, plan: String) async throws -> String { "Water the plants at 9:15, then vacuum." }
+        func wording(instructions: String, prompt: String) async throws -> String { "Water the plants at 9:15, then vacuum." }
         func taskReading(instructions: String, sentence: String) async throws -> TaskReading { TaskReading(name: "Feed the cat", cadence: .every(1, .week)) }
         func routine(instructions: String, description: String) async throws -> Routine {
             var routine = Routine.standard
@@ -124,7 +128,7 @@ private func store(failing: Set<String> = []) -> Store<ModelCheckFeature> {
     let report = try #require(model.report).split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
 
     #expect(model.run.isEnabled)
-    #expect(model.rows.count == 58)
+    #expect(model.rows.count == 88)
     #expect(model.rows.first?.verdict.hasPrefix("pass · 0.00 s") == true)
     #expect(report[0] == "Tony model evaluation")
     #expect(report[1] == "iOS 27.2 · iPhone · 2026-11-10")
@@ -132,11 +136,12 @@ private func store(failing: Set<String> = []) -> Store<ModelCheckFeature> {
     #expect(report[4].hasPrefix("Briefings (fr): 9 of 10 pass"))
     #expect(report[5].hasPrefix("Tasks (en): 14 of 15 pass"))
     #expect(report[8].hasPrefix("Routines (fr): 4 of 4 pass"))
-    #expect(report[10] == "Total: 56 of 58 pass (97%)")
-    #expect(Array(report[12...]).count == 3)
-    #expect(report[12] == "Failures:")
-    #expect(report[13].hasPrefix("- T3 en: no answer:"))
-    #expect(report[14].hasPrefix("- B2 fr: no answer:"))
+    #expect(report[9].hasPrefix("Headers (en): 15 of 15 pass"))
+    #expect(report[12] == "Total: 86 of 88 pass (98%)")
+    #expect(Array(report[14...]).count == 3)
+    #expect(report[14] == "Failures:")
+    #expect(report[15].hasPrefix("- T3 en: no answer:"))
+    #expect(report[16].hasPrefix("- B2 fr: no answer:"))
 }
 
 @MainActor
