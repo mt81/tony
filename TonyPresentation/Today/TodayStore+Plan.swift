@@ -18,10 +18,6 @@ extension TodayStore {
         await show(await coordinator.current)
     }
 
-    func postpone(_ item: DayPlan.Item) async {
-        await record(.later, on: item)
-    }
-
     func refuse(_ item: DayPlan.Item) async {
         await record(.notToday, on: item)
     }

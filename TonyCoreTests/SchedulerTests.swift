@@ -213,6 +213,67 @@ func aTaskWithAnEndDateThatFitsNoDayBeforeItsEndGoesOnItsLastDayWhateverItNeeds(
     #expect(set.map(\.day) == [try Fixtures.november(8)])
 }
 
+/// Every day before Friday 20 November is taken by a meeting.
+private func busyUntilFriday20() throws -> [DateInterval] {
+    try (7...19).map { try Fixtures.busyDay($0) }
+}
+
+private func task(endingFriday20At10 number: Int) throws -> TonyTask {
+    var task = try Fixtures.task(number, "Report", cadence: nil)
+    task.schedule = .onceBetween(start: nil, end: try Fixtures.november(20, hour: 10))
+    return task
+}
+
+@Test func aTaskWithAnEndTimeTakesTheFreeTimeThatEndsBeforeItAndNotALaterOne() throws {
+    // Sheet row 5
+    let task = try task(endingFriday20At10: 1)
+    var scene = try SchedulerScene([task])
+    scene.busyIntervals = try busyUntilFriday20() + [
+        DateInterval(start: try Fixtures.november(20, hour: 7), end: try Fixtures.november(20, hour: 8)),
+        DateInterval(start: try Fixtures.november(20, hour: 9), end: try Fixtures.november(20, hour: 11)),
+        DateInterval(start: try Fixtures.november(20, hour: 12), end: try Fixtures.november(21))
+    ]
+
+    let set = try scene.schedule().set(of: task.id)
+
+    #expect(try set.first?.isAt(20, hour: 8) == true)
+}
+
+enum NothingFitsBeforeTheEndTime: CaseIterable, CustomTestStringConvertible {
+    case budget
+    case requirements
+    case otherTasks
+
+    var testDescription: String { "\(self)" }
+}
+
+@Test(arguments: NothingFitsBeforeTheEndTime.allCases)
+func aTaskWithAnEndTimeThatFitsNoDayStillEndsByItOnThatDayWhateverItNeeds(reason: NothingFitsBeforeTheEndTime) throws {
+    // Sheet row 6
+    let task = try task(endingFriday20At10: 1)
+    var scene = try SchedulerScene([task])
+    scene.busyIntervals = try busyUntilFriday20() + [
+        DateInterval(start: try Fixtures.november(20, hour: 10), end: try Fixtures.november(21))
+    ]
+    switch reason {
+    case .budget:
+        scene.configuration.energy.minimumChargePercent = 101
+    case .requirements:
+        scene.tasks[0].requirements = Requirements(location: .office)
+    case .otherTasks:
+        var retreat = try Fixtures.task(2, "Retreat", cadence: nil, steps: [
+            Subtask(id: try Fixtures.identifier(200), name: "Retreat", duration: 3 * 3600)
+        ])
+        retreat.schedule = .onceAt(exactlyAt: try Fixtures.november(20, hour: 7))
+        scene.tasks.append(retreat)
+    }
+
+    let placed = try #require(try scene.schedule().set(of: task.id).first)
+
+    #expect(placed.day == (try Fixtures.november(20)))
+    #expect(placed.interval.end <= (try Fixtures.november(20, hour: 10)))
+}
+
 // MARK: Meetings
 
 @Test func aMeetingAddedYesterdayOverASubtaskScheduledThenMovesNothing() throws {

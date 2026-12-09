@@ -134,25 +134,16 @@ struct TodayTimeline {
         return wording.isNeglected(task) ? .neglected : .planned
     }
 
-    /// The next task can wait, or be refused when it may be.
+    /// The next task can be refused when it may be.
     private func firstItemActions(_ item: DayPlan.Item, of task: TonyTask) -> [ButtonDataModel] {
-        var actions = [
+        guard task.canBeRefused else { return [] }
+        return [
             ButtonDataModel(
-                title: localized("Later", locale),
-                accessibilityIdentifier: "today-later",
-                action: Action(id: "postpone", parameters: item) { [store] item, _ in Task { await store.postpone(item) } }
+                title: localized("Not today", locale),
+                accessibilityIdentifier: "today-notToday",
+                action: Action(id: "refuse", parameters: item) { [store] item, _ in Task { await store.refuse(item) } }
             )
         ]
-        if task.canBeRefused {
-            actions.append(
-                ButtonDataModel(
-                    title: localized("Not today", locale),
-                    accessibilityIdentifier: "today-notToday",
-                    action: Action(id: "refuse", parameters: item) { [store] item, _ in Task { await store.refuse(item) } }
-                )
-            )
-        }
-        return actions
     }
 
     /// Debug builds: the forecast charge every 4 waking hours, where nothing starts in the 4 hours after.

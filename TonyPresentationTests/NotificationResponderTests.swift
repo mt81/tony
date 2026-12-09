@@ -30,7 +30,7 @@ private struct Setup {
             calendar: Sample.calendar,
             configuration: try .bundled()
         ) { clock.now }
-        let feed = NotificationFeed(coordinator: coordinator, scheduler: scheduler, briefingWriter: BriefingWriter(service: nil), calendar: Sample.calendar, locale: Locale(identifier: "en"))
+        let feed = NotificationFeed(coordinator: coordinator, scheduler: scheduler, briefingWriter: BriefingWriter(service: nil), calendar: Sample.calendar, locale: Locale(identifier: "en")) { clock.now }
         let counter = reloads
         responder = NotificationResponder(coordinator: coordinator, feed: feed) { counter.reload() }
     }
@@ -59,16 +59,19 @@ private func tasks() throws -> [TonyTask] {
     #expect(try await !setup.items().contains { $0.stepID == item.stepID })
 }
 
-/// The notification arrives as its step, planned for 7:00, starts.
-@Test func remindMeLaterMovesTheStepLater() async throws {
-    let setup = try Setup(tasks: try tasks(), after: 3600 + 5 * 60)
+@Test func remindMeLaterSchedulesTheSameNotificationHalfAnHourLaterAndKeepsTheTaskTime() async throws {
+    // Sheet row 10
+    let setup = try Setup(tasks: [try Sample.task(1, "Laundry")], after: 3 * 3600)
     let item = try await setup.firstItem()
+    let listBefore = await setup.repository.schedulerTasks()
 
     await setup.responder.respond(to: .remindMeLater, stepID: item.stepID)
 
-    let moved = try await setup.items().first { $0.taskID == item.taskID }
-    #expect(moved != nil)
-    #expect(moved?.interval.start != item.interval.start)
+    let nineThirty = try Sample.november(10, hour: 9).addingTimeInterval(30 * 60)
+    let reminded = try #require(await setup.scheduler.replacements.last?.first { $0.step?.stepID == item.stepID })
+    #expect(reminded.date == nineThirty)
+    #expect(try await setup.items().first { $0.stepID == item.stepID }?.interval.start == item.interval.start)
+    #expect(await setup.repository.schedulerTasks() == listBefore)
 }
 
 @Test func notTodayTakesTheTaskOutOfToday() async throws {

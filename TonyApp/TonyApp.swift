@@ -94,7 +94,7 @@ struct AppStores {
             NotificationButton(identifier: $0.rawValue, title: $0.title(locale: .current), isDestructive: $0 == .notToday)
         }
         let scheduler = UserNotificationsScheduler(buttons: buttons)
-        notifications = NotificationFeed(coordinator: coordinator, scheduler: scheduler, briefingWriter: briefingWriter, calendar: .current, locale: .current)
+        notifications = NotificationFeed(coordinator: coordinator, scheduler: scheduler, briefingWriter: briefingWriter, calendar: .current, locale: .current) { Date() }
         // Set while the app launches, so a notification action that launches it in the background is delivered.
         let responder = NotificationResponder(coordinator: coordinator, feed: notifications) { WidgetCenter.shared.reloadAllTimelines() }
         notificationPresenter = NotificationPresenter { identifier, stepID in

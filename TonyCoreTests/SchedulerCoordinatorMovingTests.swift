@@ -193,6 +193,28 @@ func aTaskMovedToAnotherDayStartsThereAndLeavesTheDayItWasOn(move: MoveToAnother
     #expect(try #require(kept.first { $0.taskID == early.id }).scheduledAt >= (try Fixtures.november(8, hour: 7, minute: 30)))
 }
 
+@Test func notTodayNeverPutsATaskOverATaskThatStartedBeforeIt() async throws {
+    // Sheet row 4
+    let plants = try Fixtures.task(1, "Plants")
+    var dinner = try Fixtures.task(2, "Dinner", rank: 1, cadence: nil, steps: [
+        Subtask(id: try Fixtures.identifier(200), name: "Dinner", duration: 45 * 60)
+    ])
+    let dinnerStart = try Fixtures.november(8, hour: 17, minute: 30)
+    dinner.schedule = .onceBetween(start: nil, end: nil)
+    // Dinner is movable: the scheduler put it over the meeting, so the meeting never moves it.
+    let dinnerSet = try #require(dinner.schedulerSet(setID: UUID(), scheduledAt: dinnerStart)).with(placement: .overMeeting)
+    // Tomorrow is taken until 18:00, so without Dinner the earliest time that fits Plants is 18:00.
+    let busyUntilSix = CalendarEvent(interval: DateInterval(start: try Fixtures.november(8), end: try Fixtures.november(8, hour: 18)))
+    let setup = try Setup(tasks: [plants, dinner], list: [dinnerSet], events: [busyUntilSix])
+    await setup.coordinator.start()
+    let today = try #require(try await setup.undone(of: plants.id).first)
+
+    try await setup.coordinator.record(.notToday, on: today.planItem)
+
+    let moved = try #require(try await setup.undone(of: plants.id).first)
+    #expect(moved.scheduledAt >= (try Fixtures.november(8, hour: 18, minute: 15)))
+}
+
 @Test func aTaskAddedToTodayByTheUserIsMarkedPlacedByTheUser() async throws {
     // Sheet row 195
     let task = try Fixtures.task(9, "Meal prep", rank: 2, cadence: .every(1, .day), requirements: Requirements(weekdays: [.sunday]))

@@ -290,6 +290,29 @@ func aDoneStepSaysItCanBeUnchecked(language: String, title: String) async throws
 }
 
 @MainActor
+@Test(arguments: [
+    (language: "en_GB", title: "Already moved on", message: "You’ve started the next one, so this step stays done."),
+    (language: "fr_FR", title: "Déjà passé à la suite", message: "Tu as commencé la suivante, donc cette étape reste faite.")
+])
+func uncheckingAStepWhileALaterStepIsDoneShowsAnAlert(language: String, title: String, message: String) async throws {
+    // Sheet row 8
+    let day = try Day(hour: 8, tasks: [try laundry()])
+    let viewModel = await day.open(language: language)
+    await day.store.check(try day.items()[0])
+    await day.store.check(try day.items()[0])
+    let loadID = try Sample.identifier(100)
+    let load = try #require(await day.coordinator.current?.plan.items.first { $0.isDone && $0.stepID == loadID })
+
+    await day.store.uncheck(load)
+
+    let alert = try #require(viewModel.alert)
+    #expect(alert.title == title)
+    #expect(alert.message == message)
+    #expect(alert.dismiss.title == "OK")
+    #expect(await day.repository.taskLog().count == 2)
+}
+
+@MainActor
 @Test func theUncheckButtonUnchecksItsStep() async throws {
     let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")])
     let viewModel = await day.open()
@@ -353,18 +376,14 @@ func aDoneStepSaysItCanBeUnchecked(language: String, title: String) async throws
 // MARK: Answers
 
 @MainActor
-@Test func notTodayRemovesTheTaskAndLaterMovesItPastTheBlock() async throws {
+@Test func notTodayRemovesTheTask() async throws {
     let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants"), try Sample.task(2, "Vacuum")])
     let viewModel = await day.open()
-    #expect(viewModel.taskItems[0].actions.map(\.title) == ["Later", "Not today"])
+    #expect(viewModel.taskItems[0].actions.map(\.title) == ["Not today"])
     #expect(viewModel.taskItems[1].actions.isEmpty)
 
-    await day.store.postpone(try day.items()[0])
-    #expect(viewModel.taskItems.map(\.title) == ["Vacuum", "Plants"])
-    #expect(viewModel.taskItems.map(\.time) == ["8:30", "12:30"])
-
     await day.store.refuse(try day.items()[0])
-    #expect(viewModel.taskItems.map(\.title) == ["Plants"])
+    #expect(viewModel.taskItems.map(\.title) == ["Vacuum"])
 }
 
 @MainActor
@@ -374,7 +393,7 @@ func aDoneStepSaysItCanBeUnchecked(language: String, title: String) async throws
 
     let viewModel = await day.open()
 
-    #expect(viewModel.taskItems.first?.actions.map(\.title) == ["Later"])
+    #expect(viewModel.taskItems.first?.actions.isEmpty == true)
 }
 
 @MainActor
@@ -639,7 +658,7 @@ func aRejectedLineOrNoAnswerLeavesTheFixedLine(language: String, fixed: String) 
     let notifications = FakePermissionProvider(.notifications, status: .notDetermined, answer: .granted)
     let day = try Day(hour: 8, tasks: [], notificationsAccess: notifications)
     let scheduler = FakeNotificationScheduler()
-    let feed = NotificationFeed(coordinator: day.coordinator, scheduler: scheduler, briefingWriter: BriefingWriter(service: nil), calendar: Sample.calendar, locale: Locale(identifier: "en_GB"))
+    let feed = NotificationFeed(coordinator: day.coordinator, scheduler: scheduler, briefingWriter: BriefingWriter(service: nil), calendar: Sample.calendar, locale: Locale(identifier: "en_GB"), now: { .now })
     let following = Task { await feed.follow() }
     let viewModel = await day.open()
     await day.coordinator.start()
@@ -798,8 +817,8 @@ private func dayWithVacuumOverdue() async throws -> Day {
 @Test func anOverdueTaskIsAGoodOneForTodayInBothLanguages() async throws {
     let day = try await dayWithVacuumOverdue()
     _ = await day.open()
-    // Later moves Vacuum away from now, so its line shows its own state.
-    await day.store.postpone(try #require(try day.items().first))
+    // Moving Vacuum away from now, so its line shows its own state.
+    await day.store.move(try #require(try day.items().first), to: try Sample.november(10, hour: 15))
 
     let english = try #require(day.viewModel().taskItems.first { $0.title == "Vacuum" })
     let french = try #require(day.viewModel(language: "fr_FR").taskItems.first { $0.title == "Vacuum" })

@@ -1,12 +1,11 @@
 import Foundation
 
 extension SchedulerCoordinator {
-    /// Answers a scheduled item. Done takes the task to the log; later moves it after the block it is in; not today sends its
-    /// set to the next day that fits. Each changes only the times it touches.
+    /// Answers a scheduled item. Done takes the task to the log; not today sends its set to the next day that fits. Each changes
+    /// only the times it touches.
     public func record(_ action: PlanAction, on item: DayPlan.Item) async throws {
         switch action {
         case .done: try await complete(item.schedulerTaskID)
-        case .later: await edit(item) { agenda, task in agenda.postponed(task) }
         case .notToday: await refuse(item)
         }
     }

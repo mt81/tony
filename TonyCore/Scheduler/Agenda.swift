@@ -20,17 +20,6 @@ struct Agenda {
 
     // MARK: Answering
 
-    /// Later: the task goes to the first free time that fits after the block it is in.
-    func postponed(_ task: SchedulerTask) -> [SchedulerTask] {
-        guard let index = days.firstIndex(where: { $0.interval.holds(task.scheduledAt) }) else { return [] }
-        let block = days[index].blocks.first { $0.interval.holds(task.scheduledAt) }
-        let outside = outsideIntervals(of: [task])
-        guard let placed = firstFit([task], from: index, notBefore: max(now, block?.interval.end ?? task.interval.end), occupied: outside) else {
-            return []
-        }
-        return byUser(settled(placed), setID: task.setID)
-    }
-
     /// Not that day: the set's tasks take the earliest fitting time of the next day they fit on after day `index`, and the
     /// tasks that day from there on move later to keep their order and not overlap.
     func sentToNextDay(_ set: [SchedulerTask], after index: Int, notBefore: Date) -> [SchedulerTask] {

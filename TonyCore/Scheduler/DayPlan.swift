@@ -54,6 +54,5 @@ public struct WeekPlan: Codable, Sendable, Hashable {
 /// What the user can answer to a suggested item.
 public enum PlanAction: String, Codable, Sendable, Hashable, CaseIterable {
     case done
-    case later
     case notToday
 }

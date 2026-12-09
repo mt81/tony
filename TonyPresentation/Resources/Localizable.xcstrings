@@ -423,6 +423,23 @@
         }
       }
     },
+    "Already moved on" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already moved on"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déjà passé à la suite"
+          }
+        }
+      }
+    },
     "Already today" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1927,23 +1944,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La journée est allégée."
-          }
-        }
-      }
-    },
-    "Later" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Later"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plus tard"
           }
         }
       }
@@ -3627,6 +3627,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tu as ajouté %1$@ à aujourd’hui, à %2$@. L’as-tu déjà fait ?"
+          }
+        }
+      }
+    },
+    "You’ve started the next one, so this step stays done." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You’ve started the next one, so this step stays done."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu as commencé la suivante, donc cette étape reste faite."
           }
         }
       }

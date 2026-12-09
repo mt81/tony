@@ -7,10 +7,11 @@ public enum NotificationAction: String, CaseIterable, Sendable {
     case remindMeLater
     case notToday
 
-    var planAction: PlanAction {
+    /// What the plan records; nil for a reminder, which leaves the plan as it is.
+    var planAction: PlanAction? {
         switch self {
         case .doingItNow: .done
-        case .remindMeLater: .later
+        case .remindMeLater: nil
         case .notToday: .notToday
         }
     }

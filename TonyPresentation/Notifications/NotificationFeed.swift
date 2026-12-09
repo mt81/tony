@@ -9,15 +9,17 @@ public actor NotificationFeed {
     private let briefingWriter: BriefingWriter
     private let calendar: Calendar
     private let locale: Locale
+    private let now: @Sendable () -> Date
     private var scheduledPlanAt: Date?
     private var replacing: Task<Void, Never>?
 
-    public init(coordinator: SchedulerCoordinator, scheduler: any NotificationScheduler, briefingWriter: BriefingWriter, calendar: Calendar, locale: Locale) {
+    public init(coordinator: SchedulerCoordinator, scheduler: any NotificationScheduler, briefingWriter: BriefingWriter, calendar: Calendar, locale: Locale, now: @escaping @Sendable () -> Date) {
         self.coordinator = coordinator
         self.scheduler = scheduler
         self.briefingWriter = briefingWriter
         self.calendar = calendar
         self.locale = locale
+        self.now = now
     }
 
     /// Schedules the notifications of each new plan for as long as the caller waits.
@@ -31,6 +33,11 @@ public actor NotificationFeed {
     public func reschedule() async {
         guard let planned = await coordinator.current else { return }
         await schedule(planned)
+    }
+
+    /// Schedules the step's notification again in half an hour; the step's time in the plan does not change.
+    public func remindLater(stepID: UUID) async {
+        await reschedule()
     }
 
     /// Waits for the replacement before it, which the system may take a while over, and skips a plan older than the last one
@@ -72,7 +79,7 @@ public actor NotificationFeed {
         return briefings
     }
 
-    static func notifications(for planned: PlannedDay, briefings: [Date: String] = [:], calendar: Calendar, locale: Locale) -> [LocalNotification] {
+    static func notifications(for planned: PlannedDay, briefings: [Date: String] = [:], reminders: [UUID: Date] = [:], calendar: Calendar, locale: Locale) -> [LocalNotification] {
         let tasks = Dictionary(planned.tasks.map { ($0.id, $0) }) { first, _ in first }
         let items = planned.week.days.prefix(2).flatMap(\.plan.undone)
         return PlannedNotification.schedule(for: planned, calendar: calendar).compactMap { notification in

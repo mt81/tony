@@ -94,7 +94,7 @@ private func dayWithTomorrowsTasks(clock: Date, doneToday: [String] = ["Plants"]
     let scheduler = FakeNotificationScheduler()
     let locale = Locale(identifier: "en_GB")
     let writer = BriefingWriter(service: NamingService())
-    let feed = NotificationFeed(coordinator: coordinator, scheduler: scheduler, briefingWriter: writer, calendar: Sample.calendar, locale: locale)
+    let feed = NotificationFeed(coordinator: coordinator, scheduler: scheduler, briefingWriter: writer, calendar: Sample.calendar, locale: locale, now: { .now })
 
     let following = Task { await feed.follow() }
     try await scheduler.untilReplaced(1)
@@ -121,7 +121,7 @@ func withoutAValidBriefingTheMorningNotificationSaysToCheckThePlan(language: Str
     let (coordinator, _) = try await plannedDay(tasks: [try Sample.task(1, "Plants")])
     let scheduler = FakeNotificationScheduler()
     let writer = BriefingWriter(service: FakeLanguageService())
-    let feed = NotificationFeed(coordinator: coordinator, scheduler: scheduler, briefingWriter: writer, calendar: Sample.calendar, locale: Locale(identifier: language))
+    let feed = NotificationFeed(coordinator: coordinator, scheduler: scheduler, briefingWriter: writer, calendar: Sample.calendar, locale: Locale(identifier: language), now: { .now })
 
     await feed.reschedule()
 
@@ -146,7 +146,7 @@ func withoutAValidBriefingTheMorningNotificationSaysToCheckThePlan(language: Str
     let (coordinator, planned) = try await plannedDay(tasks: [try Sample.task(1, "Plants"), try Sample.task(2, "Dishes")])
     let scheduler = FakeNotificationScheduler()
     let locale = Locale(identifier: "en")
-    let feed = NotificationFeed(coordinator: coordinator, scheduler: scheduler, briefingWriter: BriefingWriter(service: nil), calendar: Sample.calendar, locale: locale)
+    let feed = NotificationFeed(coordinator: coordinator, scheduler: scheduler, briefingWriter: BriefingWriter(service: nil), calendar: Sample.calendar, locale: locale, now: { .now })
 
     await feed.reschedule()
 
@@ -160,7 +160,7 @@ func withoutAValidBriefingTheMorningNotificationSaysToCheckThePlan(language: Str
     var older = newer
     older.plannedAt = newer.plannedAt.addingTimeInterval(-60)
     let scheduler = FakeNotificationScheduler()
-    let feed = NotificationFeed(coordinator: coordinator, scheduler: scheduler, briefingWriter: BriefingWriter(service: nil), calendar: Sample.calendar, locale: Locale(identifier: "en"))
+    let feed = NotificationFeed(coordinator: coordinator, scheduler: scheduler, briefingWriter: BriefingWriter(service: nil), calendar: Sample.calendar, locale: Locale(identifier: "en"), now: { .now })
 
     await feed.schedule(newer)
     await feed.schedule(older)
@@ -206,7 +206,7 @@ private actor HoldingNotificationScheduler: NotificationScheduler {
     let expectedSecond = NotificationFeed.notifications(for: second, calendar: Sample.calendar, locale: locale)
     try #require(expectedFirst != expectedSecond)
     let scheduler = HoldingNotificationScheduler()
-    let feed = NotificationFeed(coordinator: coordinator, scheduler: scheduler, briefingWriter: BriefingWriter(service: nil), calendar: Sample.calendar, locale: locale)
+    let feed = NotificationFeed(coordinator: coordinator, scheduler: scheduler, briefingWriter: BriefingWriter(service: nil), calendar: Sample.calendar, locale: locale, now: { .now })
 
     let scheduling = [Task { await feed.schedule(first) }]
     try await scheduler.untilStarted(1)
@@ -227,7 +227,7 @@ private actor HoldingNotificationScheduler: NotificationScheduler {
     let (repository, coordinator) = try await dayWithTomorrowsTasks(clock: clock)
     let scheduler = FakeNotificationScheduler()
     let locale = Locale(identifier: "en_GB")
-    let feed = NotificationFeed(coordinator: coordinator, scheduler: scheduler, briefingWriter: BriefingWriter(service: NamingService()), calendar: Sample.calendar, locale: locale)
+    let feed = NotificationFeed(coordinator: coordinator, scheduler: scheduler, briefingWriter: BriefingWriter(service: NamingService()), calendar: Sample.calendar, locale: locale, now: { .now })
     await feed.reschedule()
 
     let dishes = try Sample.task(2, "Dishes", cadence: .every(1, .day))
