@@ -2,13 +2,20 @@ import Foundation
 
 extension Scheduler {
     /// Every task with no undone set gets one when it comes due: a repeating task from its due day, a one-time task when
-    /// nothing of it is in the log. Deadlines first, then by score, so the best claim on the time comes first.
-    static func placeNewSets(_ board: inout Board) {
+    /// nothing of it is in the log. The movable tasks a replan took off are placed again in the same pass, each in its
+    /// set. Deadlines first, then by score, so the best claim on the time comes first.
+    static func placeSets(_ board: inout Board, replanningFrom replan: Replan?) {
         let input = board.input
         let withSet = Set(board.sets.tasks.map(\.taskID))
+        let takenOff = replan.map { takeOff(from: $0, board: &board) } ?? [:]
         let due = input.tasks.filter { !withSet.contains($0.id) && $0.dueDay(history: board.history, calendar: input.calendar) != nil }
-        for task in inOrder(due, input: input, history: board.history) {
-            placeNewSet(of: task, on: &board)
+        let again = input.tasks.filter { takenOff[$0.id] != nil }
+        for task in inOrder(due + again, input: input, history: board.history) {
+            if let part = takenOff[task.id], let replan {
+                placeAgain(part, of: task, from: replan.from, on: &board)
+            } else {
+                placeNewSet(of: task, on: &board)
+            }
         }
     }
 
@@ -26,15 +33,33 @@ extension Scheduler {
             return
         }
         let notBefore = max(input.now, dueDay, task.notBefore ?? .distantPast)
-        let lastDay = task.mustHappenBy.map { lastDayIndex(by: $0, board: board) }
-        guard let dueIndex = input.days.firstIndex(where: { $0.interval.end > notBefore }) else {
+        guard let placed = placed(set, of: task, notBefore: notBefore, board: &board) else {
             log("no set of \(task.name) yet: it is due after the days searched")
             return
         }
-        let placed = placeOnFirstDay(set, notBefore: notBefore, through: lastDay, strictness: .strict, board: &board)
-            ?? placedWhereNothingFits(set, dueIndex: dueIndex, lastDay: lastDay, notBefore: notBefore, board: &board)
         board.store(placed)
         log("new set of \(task.name) at \(time(placed[0].scheduledAt, in: board))")
+    }
+
+    private static func placeAgain(_ part: TakenOff, of task: TonyTask, from: Date, on board: inout Board) {
+        guard let first = part.tasks.first else { return }
+        let waits = part.staying.prefix { $0.scheduledAt < first.scheduledAt }.map(\.nextStart)
+        let notBefore = ([from, board.input.now, task.notBefore, waits.max(), board.waitAfterDone(first.setID)] as [Date?]).compactMap { $0 }.max() ?? from
+        guard let placed = placed(part.tasks, of: task, notBefore: notBefore, board: &board) else {
+            board.store(part.wholeSet)
+            log("\(task.name) stays where it was: it is due after the days searched")
+            return
+        }
+        board.store(part.wholeSet.map { old in placed.first { $0.id == old.id } ?? old })
+        log("\(task.name) placed again from \(time(first.scheduledAt, in: board)) to \(time(placed[0].scheduledAt, in: board))")
+    }
+
+    /// The tasks on the first day that fits them by their end date, else where nothing fits. Nil when `notBefore` is after the days searched.
+    private static func placed(_ set: [SchedulerTask], of task: TonyTask, notBefore: Date, board: inout Board) -> [SchedulerTask]? {
+        let lastDay = task.mustHappenBy.map { lastDayIndex(by: $0, board: board) }
+        guard let dueIndex = board.input.days.firstIndex(where: { $0.interval.end > notBefore }) else { return nil }
+        return placeOnFirstDay(set, notBefore: notBefore, through: lastDay, strictness: .strict, board: &board)
+            ?? placedWhereNothingFits(set, dueIndex: dueIndex, lastDay: lastDay, notBefore: notBefore, board: &board)
     }
 
     /// With an end date: on the last day, over the budget if it must. Without: on the due day, whatever it needs.

@@ -115,7 +115,10 @@ private let setID = UUID()
     ]
     let loadDone = Fixtures.done(taskID: laundry.id, at: try Fixtures.november(2, hour: 8), subtaskID: laundry.steps[0].id, setID: setID)
     var halfDone = try SchedulerScene([edited])
-    halfDone.list = [try #require(old.next)]
+    let dryer = try #require(old.next)
+    let fold = try #require(dryer.next).with(scheduledAt: try Fixtures.november(7, hour: 17))
+    // The fold waits for the evening, as the scheduler would have placed it.
+    halfDone.list = [try #require(SchedulerTask.linked([dryer.alone, fold]))]
     halfDone.log = [loadDone]
 
     #expect(try halfDone.schedule() == halfDone.list)

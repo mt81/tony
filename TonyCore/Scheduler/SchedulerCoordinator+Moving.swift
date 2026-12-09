@@ -1,20 +1,10 @@
 import Foundation
 
 extension SchedulerCoordinator {
-    /// Moves the task to start at `start`, or at the first free minute after it that is not past or on a meeting.
+    /// Moves the task to start exactly at `start`, even in the past, on a meeting or on another task.
     /// The later tasks of its set shift by as much, keeping their order and waits.
     public func move(_ item: DayPlan.Item, to start: Date) async {
         await edit(item) { agenda, task in agenda.moved(task, to: start) }
-    }
-
-    /// Moves the task to the nearest free slot of its day that ends before it starts.
-    public func moveEarlier(_ item: DayPlan.Item) async {
-        await edit(item) { agenda, task in agenda.earlierStart(for: task).map { agenda.moved(task, to: $0) } ?? [] }
-    }
-
-    /// Moves the task to the nearest free slot of its day that starts after it ends.
-    public func moveLater(_ item: DayPlan.Item) async {
-        await edit(item) { agenda, task in agenda.laterStart(for: task).map { agenda.moved(task, to: $0) } ?? [] }
     }
 
     /// Not that day: the set goes to the next day that fits, at its earliest fitting time. A set that must happen by the

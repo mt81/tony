@@ -229,19 +229,6 @@ func aTaskWithAnEndDateThatFitsNoDayBeforeItsEndGoesOnItsLastDayWhateverItNeeds(
 
 // MARK: Meetings
 
-@Test func aMeetingAddedTomorrowOverAScheduledSubtaskMovesItToTheNextFreeTime() throws {
-    // Sheet row 24
-    let task = try Fixtures.task(1, "Plants")
-    let placed = try #require(task.schedulerSet(setID: UUID(), scheduledAt: try Fixtures.november(8, hour: 10)))
-    var scene = try SchedulerScene([task])
-    scene.list = [placed]
-    scene.busyIntervals = [DateInterval(start: try Fixtures.november(8, hour: 9, minute: 30), end: try Fixtures.november(8, hour: 11))]
-
-    let moved = try #require(try scene.schedule().first)
-
-    #expect(try moved.isAt(8, hour: 11))
-}
-
 @Test func aMeetingAddedYesterdayOverASubtaskScheduledThenMovesNothing() throws {
     // Sheet row 25
     let task = try Fixtures.task(1, "Plants")
@@ -271,22 +258,6 @@ func aTaskWithAnEndDateThatFitsNoDayBeforeItsEndGoesOnItsLastDayWhateverItNeeds(
 
     #expect(result.set(of: plain.id).map(\.day) == [try Fixtures.november(8)])
     #expect(result.set(of: deadline.id).map(\.scheduledAt) == [saturday])
-}
-
-@Test func aDayModeTurnedOffPlacesNothingBackOnThatDay() throws {
-    // Sheet row 30
-    let plain = try Fixtures.task(1, "Plants")
-    let saturday = try Fixtures.november(7, hour: 10)
-    var scene = try SchedulerScene([plain], day: 5)
-    scene.list = [try #require(plain.schedulerSet(setID: UUID(), scheduledAt: saturday))]
-    scene.modes = [try Fixtures.november(7): .skip]
-    scene.list = try scene.schedule()
-
-    scene.modes = [:]
-    let result = try scene.schedule()
-
-    #expect(result == scene.list)
-    #expect(result.set(of: plain.id).map(\.day) == [try Fixtures.november(8)])
 }
 
 // MARK: The days shown

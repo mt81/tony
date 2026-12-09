@@ -13,6 +13,7 @@ struct SchedulerScene {
     var busyIntervals: [DateInterval] = []
     var weather: WeatherCondition?
     var now: Date
+    var replanFrom: Date?
     var dayCount = 14
     var configuration: SchedulerConfiguration
 
@@ -58,6 +59,7 @@ struct SchedulerScene {
             days: days,
             modes: modes,
             now: now,
+            replanFrom: replanFrom,
             energy: energy,
             calendar: Fixtures.calendar,
             configuration: configuration

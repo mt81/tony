@@ -117,7 +117,7 @@ struct PlanInputs {
         return await sources.weatherSource.condition(on: now, at: place)
     }
 
-    func schedulerInput(list: [SchedulerTask]) -> SchedulerInput {
+    func schedulerInput(list: [SchedulerTask], replanFrom: Date? = nil) -> SchedulerInput {
         SchedulerInput(
             tasks: tasks,
             list: list,
@@ -125,6 +125,7 @@ struct PlanInputs {
             days: days,
             modes: modes,
             now: now,
+            replanFrom: replanFrom,
             energy: energy,
             calendar: calendar,
             configuration: configuration

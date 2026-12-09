@@ -85,11 +85,6 @@ public struct AgendaItem: View {
             .contentShape(.rect)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier(ifPresent: item.accessibilityIdentifier)
-            .accessibilityActions {
-                ForEach([item.moveEarlier, item.moveLater].compactMap(\.self), id: \.title) { move in
-                    Button(move.title) { move.action.execute() }
-                }
-            }
         }
         .padding(.vertical, item.state == .waiting ? TonySpacing.small : 0)
         .opacity(item.state == .waiting ? TonyOpacity.dimmed : 1)

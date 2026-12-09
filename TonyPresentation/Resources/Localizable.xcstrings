@@ -2193,40 +2193,6 @@
         }
       }
     },
-    "Move earlier" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move earlier"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Déplacer plus tôt"
-          }
-        }
-      }
-    },
-    "Move later" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move later"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Déplacer plus tard"
-          }
-        }
-      }
-    },
     "Name" : {
       "extractionState" : "stale",
       "localizations" : {

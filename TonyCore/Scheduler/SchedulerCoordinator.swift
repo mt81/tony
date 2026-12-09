@@ -18,6 +18,8 @@ public actor SchedulerCoordinator {
     /// Moves on twice around each change an action makes to what is kept, so a run that read it half-changed is dropped.
     private var version = 0
     private var needsUpdate = false
+    /// Set when a day mode is turned off: the next run places every movable task from then on again.
+    private var replanFrom: Date?
     private var updating: Task<Void, Never>?
     private var listening: Task<Void, Never>?
     private var subscribers: [UUID: AsyncStream<PlannedDay>.Continuation] = [:]
@@ -89,10 +91,13 @@ public actor SchedulerCoordinator {
         await update()
     }
 
-    /// Turns today's day mode on, in place of the one on; nil takes it off.
+    /// Turns today's day mode on, in place of the one on; nil takes it off, and the tasks are placed again from now.
     public func setMode(_ mode: DayMode?) async {
         await changing {
             try? await repository.save(mode, on: calendar.startOfDay(for: now()))
+            if mode == nil {
+                replanFrom = now()
+            }
         }
         await update()
     }
@@ -130,9 +135,10 @@ public actor SchedulerCoordinator {
             Logger.shared.log(.error, [.plan], "schedule not made: the configuration, tasks, list or log cannot be read")
             return
         }
-        let list = Scheduler.schedule(inputs.schedulerInput(list: inputs.list))
+        let list = Scheduler.schedule(inputs.schedulerInput(list: inputs.list, replanFrom: replanFrom))
         // An action that came in meanwhile is scheduled in the next pass.
         guard version == seen else { return }
+        replanFrom = nil
         if Set(list) != Set(inputs.list) {
             try? await repository.save(list)
         }

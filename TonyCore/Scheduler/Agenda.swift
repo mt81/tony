@@ -10,46 +10,12 @@ struct Agenda {
 
     // MARK: Moving
 
-    /// The task and the ones after it in its set, at the start the user chose, or at the first free minute after it that
-    /// is not past, on a meeting or on a task of another set. Windows are not checked.
+    /// The task and the ones after it in its set, shifted so the task starts exactly at the time the user chose, even in the
+    /// past, on a meeting or on another task.
     func moved(_ task: SchedulerTask, to start: Date) -> [SchedulerTask] {
         guard let set = sets.set(containing: task.id), let index = set.firstIndex(where: { $0.id == task.id }) else { return [] }
-        let blocked = blocked(outside: task.setID).sorted { $0.start < $1.start }
-        var newStart = max(start, now)
-        // Each pass starts after one interval in the way; there are no more passes than intervals.
-        for _ in 0...blocked.count {
-            guard let clash = blocked.first(where: { $0.overlaps(DateInterval(start: newStart, duration: task.duration)) }) else { break }
-            newStart = clash.end
-        }
-        let shift = newStart.timeIntervalSince(task.scheduledAt)
+        let shift = start.timeIntervalSince(task.scheduledAt)
         return set[index...].map { $0.with(scheduledAt: $0.scheduledAt.addingTimeInterval(shift), placedByUser: true) }
-    }
-
-    /// The start of the nearest free slot, as long as the task, that ends by the time the task starts; nil when there is none
-    /// between now and the task.
-    func earlierStart(for task: SchedulerTask) -> Date? {
-        guard let day = day(of: task) else { return nil }
-        let blocked = blocked(outside: task.setID)
-        let starts = ([task.scheduledAt] + blocked.map(\.start)).map { $0.addingTimeInterval(-task.duration) }
-        return starts
-            .filter { start in
-                start >= max(now, day.start) && start.addingTimeInterval(task.duration) <= task.scheduledAt
-                    && !blocked.contains { $0.overlaps(DateInterval(start: start, duration: task.duration)) }
-            }
-            .max()
-    }
-
-    /// The start of the nearest free slot, as long as the task, that starts once the task ends; nil when there is none before the day ends.
-    func laterStart(for task: SchedulerTask) -> Date? {
-        guard let day = day(of: task) else { return nil }
-        let blocked = blocked(outside: task.setID)
-        let starts = [task.interval.end] + blocked.map(\.end)
-        return starts
-            .filter { start in
-                start >= max(now, task.interval.end) && start.addingTimeInterval(task.duration) <= day.end
-                    && !blocked.contains { $0.overlaps(DateInterval(start: start, duration: task.duration)) }
-            }
-            .min()
     }
 
     // MARK: Answering
@@ -90,16 +56,6 @@ struct Agenda {
     /// The tasks of the set acted on marked placed by the user; the others, pushed out of its way, as they are.
     private func byUser(_ tasks: [SchedulerTask], setID: UUID?) -> [SchedulerTask] {
         tasks.map { $0.setID == setID ? $0.with(placedByUser: true) : $0 }
-    }
-
-    private func day(of task: SchedulerTask) -> DateInterval? {
-        days.first { $0.interval.holds(task.scheduledAt) }?.interval
-    }
-
-    /// Meetings and the tasks of other sets.
-    private func blocked(outside setID: UUID) -> [DateInterval] {
-        days.flatMap { $0.blocks.filter { $0.availability == .busy }.map(\.interval) }
-            + sets.tasks.filter { $0.setID != setID }.map(\.interval)
     }
 
     private func outsideIntervals(of set: [SchedulerTask]) -> [DateInterval] {

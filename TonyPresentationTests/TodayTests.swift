@@ -1252,7 +1252,7 @@ extension AgendaItemDataModel {
     #expect(viewModel.timeline.isEmpty)
     #expect(viewModel.nextDays.count == 6)
     #expect(!tasks.isEmpty)
-    #expect(tasks.allSatisfy { $0.actions.isEmpty && $0.moveEarlier == nil && $0.moveLater == nil })
+    #expect(tasks.allSatisfy { $0.actions.isEmpty })
     #expect(viewModel.nextDays.flatMap(\.entries).allSatisfy { !$0.isMovable })
 }
 #endif
@@ -1556,19 +1556,6 @@ private func tiredDayOff(language: String = "en_GB") async throws -> Day {
 // MARK: Moving
 
 @MainActor
-@Test func eachTaskCanBeMovedEarlierOrLaterInBothLanguages() async throws {
-    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")])
-    let english = await day.open()
-    let french = day.viewModel(language: "fr_FR")
-
-    let item = try #require(english.taskItems.first)
-    #expect(item.moveEarlier?.title == "Move earlier")
-    #expect(item.moveLater?.title == "Move later")
-    #expect(french.taskItems.first?.moveEarlier?.title == "Déplacer plus tôt")
-    #expect(french.taskItems.first?.moveLater?.title == "Déplacer plus tard")
-}
-
-@MainActor
 @Test func onlyTasksCanBeMoved() async throws {
     let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants"), try Sample.task(2, "Vacuum")], meetings: try morningMeetings())
     let viewModel = await day.open()
@@ -1617,20 +1604,6 @@ private func tiredDayOff(language: String = "en_GB") async throws -> Day {
 
     #expect(viewModel.taskItems.first?.state == .now)
     #expect(viewModel.taskItems.first?.time == "8:00")
-}
-
-@MainActor
-@Test func moveLaterMovesTheTaskToTheNextFreeSlot() async throws {
-    let day = try Day(hour: 8, tasks: [try Sample.task(1, "Plants")])
-    let viewModel = await day.open()
-    let before = viewModel.taskItems.first?.state
-
-    try #require(viewModel.taskItems.first?.moveLater).action.execute()
-    await day.store.settle()
-
-    #expect(viewModel.taskItems.first?.state == .neglected)
-    #expect(viewModel.taskItems.first?.time == "8:30")
-    #expect(before == .now)
 }
 
 // MARK: Planning ahead
@@ -1716,29 +1689,4 @@ private func time(_ date: Date, language: String = "en_GB") -> String {
 
     #expect(try !viewModel.outline(of: "SAT").contains("Gym"))
     #expect(try viewModel.outline(of: "SUN").contains("Gym"))
-}
-
-@MainActor
-@Test func aLaterDayTaskCanBeMovedEarlierOrLaterInBothLanguages() async throws {
-    let (day, _, _) = try await dayWithGymOnSaturday()
-    let english = await day.open()
-    let french = day.viewModel(language: "fr_FR")
-
-    #expect(try english.laterTask("Gym", on: "SAT").moveEarlier?.title == "Move earlier")
-    #expect(try english.laterTask("Gym", on: "SAT").moveLater?.title == "Move later")
-    #expect(try french.laterTask("Gym", on: "SAM.").moveEarlier?.title == "Déplacer plus tôt")
-    #expect(try french.laterTask("Gym", on: "SAM.").moveLater?.title == "Déplacer plus tard")
-}
-
-@MainActor
-@Test func moveLaterOnALaterDayMovesTheTaskToTheNextFreeSlotThatDay() async throws {
-    let (day, _, _) = try await dayWithGymOnSaturday()
-    let viewModel = await day.open()
-    let before = try #require(try viewModel.laterTask("Gym", on: "SAT").time)
-
-    try #require(try viewModel.laterTask("Gym", on: "SAT").moveLater).action.execute()
-    await day.store.settle()
-
-    #expect(try viewModel.laterTask("Gym", on: "SAT").time != before)
-    #expect(try viewModel.laterTask("Gym", on: "SAT").time == "7:30")
 }

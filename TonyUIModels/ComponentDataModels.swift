@@ -79,9 +79,6 @@ public enum AgendaItemDataModel: Equatable {
         public var check: ButtonDataModel? = nil
         public var actions: [ButtonDataModel] = []
         public var accessibilityIdentifier: String? = nil
-        /// Accessibility actions that move the item to the nearest free slot before or after it.
-        public var moveEarlier: ButtonDataModel? = nil
-        public var moveLater: ButtonDataModel? = nil
     }
 
     @MemberwiseInit(.public)

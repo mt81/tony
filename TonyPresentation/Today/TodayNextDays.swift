@@ -69,15 +69,12 @@ struct TodayNextDays {
     }
 
     private func taskItem(_ item: DayPlan.Item, of task: TonyTask) -> AgendaItemDataModel.TaskItem {
-        let moves = store.moveButtons(for: item, locale: locale)
         return AgendaItemDataModel.TaskItem(
             title: task.name,
             time: item.interval.start.formatted(context.timeStyle),
             colour: task.areaColour(among: planned.tasks),
             actions: task.canBeRefused ? [notThatDay(item)] : [],
-            accessibilityIdentifier: "later-item-\(task.name)",
-            moveEarlier: moves.earlier,
-            moveLater: moves.later
+            accessibilityIdentifier: "later-item-\(task.name)"
         )
     }
 

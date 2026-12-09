@@ -43,16 +43,6 @@ extension TodayStore {
         await show(await coordinator.current)
     }
 
-    func moveEarlier(_ item: DayPlan.Item) async {
-        await coordinator.moveEarlier(item)
-        await show(await coordinator.current)
-    }
-
-    func moveLater(_ item: DayPlan.Item) async {
-        await coordinator.moveLater(item)
-        await show(await coordinator.current)
-    }
-
     func addToToday(_ taskID: UUID) async {
         await coordinator.addToToday(taskID)
         state.addedTaskID = taskID

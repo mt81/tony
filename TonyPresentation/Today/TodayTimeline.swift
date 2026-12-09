@@ -112,7 +112,6 @@ struct TodayTimeline {
         if store.flags.showsCharge, let charge = item.charge {
             time += " · " + context.percent(charge)
         }
-        let moves = store.moveButtons(for: item, locale: locale)
         return AgendaItemDataModel.TaskItem(
             title: title,
             time: hasPassed ? nil : time,
@@ -125,9 +124,7 @@ struct TodayTimeline {
                 action: Action(id: "check", parameters: item) { [store] item, _ in Task { await store.check(item) } }
             ),
             actions: isFirst ? firstItemActions(item, of: task) : [],
-            accessibilityIdentifier: "today-item-\(title)",
-            moveEarlier: moves.earlier,
-            moveLater: moves.later
+            accessibilityIdentifier: "today-item-\(title)"
         )
     }
 

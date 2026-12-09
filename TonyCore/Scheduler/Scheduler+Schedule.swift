@@ -14,6 +14,8 @@ public struct SchedulerInput: Sendable {
     /// The mode of each day that has one, by the start of the day.
     public var modes: [Date: DayMode]
     public var now: Date
+    /// A run that places every movable task from that time on again.
+    public var replanFrom: Date?
     public var energy: EnergyContext
     public var calendar: Calendar
     public var configuration: SchedulerConfiguration
@@ -21,13 +23,15 @@ public struct SchedulerInput: Sendable {
 
 extension Scheduler {
     /// The one scheduling function: the scheduler list after this run. Placed tasks keep their time, except:
-    /// a future task a meeting now overlaps moves to the next free time that fits; the tasks a day mode takes off a day go to
-    /// the next day that fits. A task with no undone set gets a new one. A task scheduled before now, or placed by the user, is not touched.
+    /// when a meeting now overlaps a movable task, or the input asks for it, every movable task from then on is placed again;
+    /// the tasks a day mode takes off a day go to the next day that fits. A task with no undone set gets a new one.
+    /// A task scheduled before now, at a set time or placed by the user is not touched.
     static func schedule(_ input: SchedulerInput) -> [SchedulerTask] {
         var board = Board(input, heads: input.list)
         dropSetsOfDeletedTasks(&board)
-        moveOffMeetings(&board)
-        placeNewSets(&board)
+        let replan = replanStart(board)
+        holdBackForWaits(&board)
+        placeSets(&board, replanningFrom: replan)
         applyDayModes(&board)
         return board.list
     }
@@ -41,25 +45,30 @@ extension Scheduler {
         }
     }
 
-    /// A future task that a meeting overlaps moves, alone, to the next free time that fits; the tasks after it in its set
-    /// move only as far as their waits need.
-    private static func moveOffMeetings(_ board: inout Board) {
-        let busy = board.input.days.flatMap { $0.blocks.filter { $0.availability == .busy }.map(\.interval) }
-        guard !busy.isEmpty else { return }
+    /// The earliest of the start of a meeting that overlaps a movable task and the time the input asks to replan from.
+    private static func replanStart(_ board: Board) -> Replan? {
+        let input = board.input
+        let busy = input.days.flatMap { $0.blocks.filter { $0.availability == .busy }.map(\.interval) }
+        let movable = board.sets.tasks.filter { $0.isMovable(at: input.now) }
+        let meeting = busy.filter { block in movable.contains { $0.interval.overlaps(block) } }.map(\.start).min()
+        let starts = [meeting.map { Replan(from: $0, reason: "a meeting overlaps a task") },
+                      input.replanFrom.map { Replan(from: $0, reason: "a day mode was turned off") }]
+        return starts.compactMap { $0 }.min { $0.from < $1.from }
+    }
+
+    /// A movable task that now starts before the wait of the task before it moves to the first time that fits after it.
+    private static func holdBackForWaits(_ board: inout Board) {
         for setID in board.sets.setIDs {
             var current = board.sets[setID]
-            for index in current.indices {
+            for index in current.indices.dropFirst() {
                 let task = current[index]
-                guard task.isMovable(at: board.input.now) else { continue }
-                let earliest = index > 0 ? current[index - 1].nextStart : task.scheduledAt
-                let needed = max(task.scheduledAt, earliest)
-                guard needed > task.scheduledAt || busy.contains(where: { $0.overlaps(task.interval) }) else { continue }
-                let moved = placeOnFirstDay([task], notBefore: needed, strictness: .overBudget, board: &board)?.first
-                    ?? task.with(scheduledAt: needed)
-                guard moved.scheduledAt != task.scheduledAt else { continue }
+                let earliest = current[index - 1].nextStart
+                guard task.isMovable(at: board.input.now), earliest > task.scheduledAt else { continue }
+                let moved = placeOnFirstDay([task], notBefore: earliest, strictness: .overBudget, board: &board)?.first
+                    ?? task.with(scheduledAt: earliest)
                 current[index] = moved
                 board.store(current)
-                log("\(task.name) moved to \(time(moved.scheduledAt, in: board)): \(needed > task.scheduledAt ? "after the wait of the task before it" : "a meeting overlaps it")")
+                log("\(task.name) moved to \(time(moved.scheduledAt, in: board)): after the wait of the task before it")
             }
         }
     }
