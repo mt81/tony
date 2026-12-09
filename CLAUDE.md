@@ -20,7 +20,11 @@ This file is how to work on Tony. General rules for design, code, tests, agents 
 1. Read the issue, its dependencies, the Solution Document's Design section, the Notion pages the issue points to and the code around the change. Start only after its dependencies are merged.
 2. Ask Matteo about any requirement that is ambiguous, missing or contradictory. Never fill a requirement gap with a guess.
 3. Before code that calls a system framework or external service, check names, types and behaviour in its official documentation. The documentation wins over the issue; flag the conflict.
-4. Tests first, per part when the chunk has parts. Write the tests from the spec, compiling and failing, then show Matteo a table: # · suite · test · happy, edge or error. Commit them, unpushed, and implement only after he approves.
+4. Tests first, per part when the chunk has parts:
+   - List every test in a Claude Sheet: one row per test with the conditions and the expected result in plain words, its status (new, kept, changed, removed with the reason) and its suite. No duplicates: cases that differ only in data are one row.
+   - Matteo reviews the sheet and marks each row approved. Only approved rows become tests.
+   - Write the approved tests, compiling and failing, each with a `// Sheet row N` line, and commit them unpushed. Implement only after that.
+   - When the chunk's PR is merged, copy the sheet's kept rows into the Notion Tests folder, one database per app feature, with Approved ticked only on approved rows.
 5. Read all the code the change touches and the code that uses it. Find the simplest design for that code as a whole, not the smallest diff: list the parts, their layer, their one job and the contracts.
 6. Implement it, refactoring the code around the change until it reads as if written for this design from the start: no duplication, dead code, workarounds or leftovers. No exceptions.
 7. Check everything in "Before every push", then open the PR.
