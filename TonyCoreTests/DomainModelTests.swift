@@ -52,9 +52,6 @@ func taskWithAScheduleAndDaysRoundTrips(schedule: Schedule) throws {
     try expectRoundTrip(Requirements(location: .home, windows: [.evening], weekdays: [.monday, .sunday], neededWeather: [.rain]))
 }
 
-// #117: rewritten from the test sheet
-// completionRoundTrips: Completion is gone; a SchedulerTask round trip comes with the test sheet.
-
 @Test func routineRoundTrips() throws {
     try expectRoundTrip(Fixtures.routine())
 }

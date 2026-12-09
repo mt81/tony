@@ -10,13 +10,6 @@ enum Fixtures {
         return calendar
     }()
 
-    /// The same calendar with weeks starting on Sunday.
-    static let sundayFirstCalendar: Calendar = {
-        var sundayFirst = Fixtures.calendar
-        sundayFirst.firstWeekday = 1
-        return sundayFirst
-    }()
-
     /// Day 2 is Monday 2 November 2026, so days 2 to 8 are one Monday-to-Sunday week.
     static func november(_ day: Int, hour: Int = 0, minute: Int = 0) throws -> Date {
         let components = DateComponents(year: 2026, month: 11, day: day, hour: hour, minute: minute)

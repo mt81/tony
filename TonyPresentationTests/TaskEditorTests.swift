@@ -368,152 +368,22 @@ func everyDayWithDaysIsNeverCustom(weekdays: Set<Locale.Weekday>, repeats: TaskE
     #expect(state.editedTask.schedule == .onceBetween(start: try Sample.november(10), end: nil))
 }
 
-// MARK: Type and goal
+// MARK: Deadline
 
-#if false // #117: rewritten from the test sheet
-@Test func theGoalTypeMakesAGoalAndTheTaskTypeBringsBackTheRepeats() throws {
-    var state = try reviewing()
-    _ = TaskEditor.reduce(&state, .occurrenceChanged(.everyMonth))
-
-    _ = TaskEditor.reduce(&state, .typeChanged(.goal))
-    #expect(state.editedTask.kind == .goal)
-
-    _ = TaskEditor.reduce(&state, .typeChanged(.task))
-    #expect(state.task.schedule == .repeating(.every(1, .month)))
-}
-#endif
-
-#if false // #117: rewritten from the test sheet
-@Test func theDeadlineIsKeptWhileTheTypeIsTried() throws {
+@Test func theDeadlineIsKeptWhileTheOccurrenceIsTried() throws {
+    // Review sheet row 35
     var state = try reviewing()
     let deadline = try Sample.november(20)
-    for action: TaskEditor.Action in [.occurrenceChanged(.once), .deadlineToggled(true), .deadlineChanged(deadline), .typeChanged(.goal)] {
+    for action: TaskEditor.Action in [.occurrenceChanged(.once), .deadlineKindChanged(.anytimeBefore), .deadlineChanged(deadline)] {
         _ = TaskEditor.reduce(&state, action)
     }
-    #expect(state.editedTask.mustHappenBy == nil)
 
-    _ = TaskEditor.reduce(&state, .typeChanged(.task))
+    _ = TaskEditor.reduce(&state, .occurrenceChanged(.everyWeek))
+    _ = TaskEditor.reduce(&state, .occurrenceChanged(.once))
 
-    #expect(state.editedTask.mustHappenBy == deadline)
+    #expect(state.deadlineKind == .anytimeBefore)
+    #expect(state.deadline == deadline)
 }
-#endif
-
-#if false // #117: rewritten from the test sheet
-@Test func aNewGoalIsWeeklyWithATargetOfOne() throws {
-    var state = try reviewing()
-
-    _ = TaskEditor.reduce(&state, .typeChanged(.goal))
-
-    #expect(state.task.schedule == .goal(Goal(target: 1, period: .week)))
-}
-#endif
-
-#if false // #117: rewritten from the test sheet
-@Test func backToWeeklyRestoresTheWeeklyTarget() throws {
-    var state = try reviewing()
-    _ = TaskEditor.reduce(&state, .typeChanged(.goal))
-    _ = TaskEditor.reduce(&state, .targetChanged(5))
-
-    _ = TaskEditor.reduce(&state, .periodChanged(.day))
-    _ = TaskEditor.reduce(&state, .periodChanged(.week))
-
-    #expect(state.task.schedule == .goal(Goal(target: 5, period: .week)))
-}
-#endif
-
-#if false // #117: rewritten from the test sheet
-@Test func theGoalIsKeptWhileTheTypeIsTried() throws {
-    var state = try reviewing()
-    _ = TaskEditor.reduce(&state, .typeChanged(.goal))
-    _ = TaskEditor.reduce(&state, .targetChanged(5))
-
-    _ = TaskEditor.reduce(&state, .typeChanged(.task))
-    _ = TaskEditor.reduce(&state, .occurrenceChanged(.everyDay))
-    _ = TaskEditor.reduce(&state, .typeChanged(.goal))
-
-    #expect(state.task.schedule == .goal(Goal(target: 5, period: .week)))
-}
-#endif
-
-#if false // #117: rewritten from the test sheet
-@Test func theDaysAreKeptWhenTheTypeChanges() throws {
-    var state = try reviewing()
-    _ = TaskEditor.reduce(&state, .dayToggled(.sunday, isOn: false))
-
-    _ = TaskEditor.reduce(&state, .typeChanged(.goal))
-    #expect(state.task.requirements.weekdays == [.monday, .tuesday, .wednesday, .thursday, .friday, .saturday])
-
-    _ = TaskEditor.reduce(&state, .typeChanged(.task))
-    #expect(state.task.requirements.weekdays == [.monday, .tuesday, .wednesday, .thursday, .friday, .saturday])
-}
-#endif
-
-#if false // #117: rewritten from the test sheet
-@Test func aDailyGoalHasATargetOfOne() throws {
-    var state = try reviewing()
-    _ = TaskEditor.reduce(&state, .typeChanged(.goal))
-    _ = TaskEditor.reduce(&state, .targetChanged(5))
-
-    _ = TaskEditor.reduce(&state, .periodChanged(.day))
-
-    #expect(state.task.schedule == .goal(Goal(target: 1, period: .day)))
-}
-#endif
-
-#if false // #117: rewritten from the test sheet
-/// A weekly target is 1 to 7 and at most the allowed days; turning days off lowers it.
-@Test(arguments: [
-    (requested: 7, turnedOff: [Locale.Weekday](), expected: 7),
-    (requested: 4, turnedOff: [], expected: 4),
-    (requested: 9, turnedOff: [], expected: 7),
-    (requested: 0, turnedOff: [], expected: 1),
-    (requested: 7, turnedOff: [.saturday, .sunday], expected: 5),
-    (requested: 3, turnedOff: [.sunday], expected: 3),
-    (requested: 4, turnedOff: [.tuesday, .wednesday, .thursday, .friday], expected: 3)
-])
-func theWeeklyTargetStaysWithinTheAllowedDays(requested: Int, turnedOff: [Locale.Weekday], expected: Int) throws {
-    var state = try reviewing()
-    _ = TaskEditor.reduce(&state, .typeChanged(.goal))
-    _ = TaskEditor.reduce(&state, .targetChanged(requested))
-
-    for day in turnedOff {
-        _ = TaskEditor.reduce(&state, .dayToggled(day, isOn: false))
-    }
-
-    #expect(state.task.schedule == .goal(Goal(target: expected, period: .week)))
-}
-#endif
-
-#if false // #117: rewritten from the test sheet
-@Test func aTargetAboveTheAllowedDaysIsLoweredToThem() throws {
-    var state = try reviewing()
-    _ = TaskEditor.reduce(&state, .typeChanged(.goal))
-    for day: Locale.Weekday in [.tuesday, .wednesday, .thursday, .friday] {
-        _ = TaskEditor.reduce(&state, .dayToggled(day, isOn: false))
-    }
-
-    _ = TaskEditor.reduce(&state, .targetChanged(6))
-
-    #expect(state.task.schedule == .goal(Goal(target: 3, period: .week)))
-}
-#endif
-
-#if false // #117: rewritten from the test sheet
-@Test func aSentenceWithAGoalAndDaysFillsBoth() throws {
-    var state = try newEditor()
-    _ = TaskEditor.reduce(&state, .sentenceChanged("Gym 3 times a week on Monday, Wednesday and Friday"))
-    _ = TaskEditor.reduce(&state, .sentenceSent)
-    let draft = TaskDraft(name: "Gym", cadence: nil, goal: Goal(target: 3, period: .week), requirements: Requirements(weekdays: [.monday, .wednesday, .friday]))
-
-    _ = TaskEditor.reduce(&state, .sentenceRead(draft, stepIDs: []))
-    #expect(state.task.schedule == .goal(Goal(target: 3, period: .week)))
-    #expect(state.task.requirements.weekdays == [.monday, .wednesday, .friday])
-
-    _ = TaskEditor.reduce(&state, .typeChanged(.task))
-    _ = TaskEditor.reduce(&state, .typeChanged(.goal))
-    #expect(state.task.schedule == .goal(Goal(target: 3, period: .week)))
-}
-#endif
 
 @Test func aSentenceWithARepeatAndDaysFillsBoth() throws {
     var state = try newEditor()
@@ -526,25 +396,6 @@ func theWeeklyTargetStaysWithinTheAllowedDays(requested: Int, turnedOff: [Locale
     #expect(state.occurrence == .everyTwoWeeks)
     #expect(state.task.requirements.weekdays == [.saturday])
 }
-
-// MARK: Counted from
-
-#if false // #117: rewritten from the test sheet
-@Test func aFixedScheduleStartsTodayUntilItsStartIsChanged() throws {
-    var state = try reviewing()
-    _ = TaskEditor.reduce(&state, .occurrenceChanged(.everyMonth))
-
-    _ = TaskEditor.reduce(&state, .countedFromChanged(isFixed: true))
-    #expect(state.task.cadence == Cadence(interval: Cadence.Interval(count: 1, unit: .month), countedFrom: .schedule(from: try Sample.november(10))))
-
-    _ = TaskEditor.reduce(&state, .scheduleStartChanged(try Sample.november(15)))
-    _ = TaskEditor.reduce(&state, .occurrenceChanged(.everyYear))
-    #expect(state.task.cadence == Cadence(interval: Cadence.Interval(count: 1, unit: .year), countedFrom: .schedule(from: try Sample.november(15))))
-
-    _ = TaskEditor.reduce(&state, .countedFromChanged(isFixed: false))
-    #expect(state.task.cadence == .every(1, .year))
-}
-#endif
 
 // MARK: When it fits
 
@@ -616,14 +467,14 @@ func theWeeklyTargetStaysWithinTheAllowedDays(requested: Int, turnedOff: [Locale
 
 // MARK: Saving
 
-#if false // #117: rewritten from the test sheet
-@Test func editedTaskFoldsInKindDeadlineAndStepNames() throws {
+@Test func editedTaskTrimsTheNameAndFoldsInTheDeadline() throws {
+    // Review sheet row 36
     var state = try reviewing()
     let deadline = try Sample.november(20)
     for action: TaskEditor.Action in [
         .nameChanged(" Plants "),
-        .typeChanged(.goal),
-        .deadlineToggled(true),
+        .occurrenceChanged(.once),
+        .deadlineKindChanged(.anytimeBefore),
         .deadlineChanged(deadline)
     ] {
         _ = TaskEditor.reduce(&state, action)
@@ -632,27 +483,9 @@ func theWeeklyTargetStaysWithinTheAllowedDays(requested: Int, turnedOff: [Locale
     let task = state.editedTask
 
     #expect(task.name == "Plants")
-    #expect(task.kind == .goal)
-    #expect(task.schedule == .goal(Goal(target: 1, period: .week)))
-    #expect(task.mustHappenBy == nil)
+    #expect(task.schedule == .onceBetween(start: state.today, end: deadline))
     #expect(task.steps.map(\.name) == ["Plants"])
 }
-#endif
-
-#if false // #117: rewritten from the test sheet
-@Test(arguments: [
-    (TaskEditor.Occurrence.once, TonyTask.Kind.oneTime),
-    (.everyWeek, .recurring),
-    (.weekdays, .recurring)
-] as [(TaskEditor.Occurrence, TonyTask.Kind)])
-func theKindFollowsTheRepeats(repeats: TaskEditor.Occurrence, kind: TonyTask.Kind) throws {
-    var state = try reviewing()
-
-    _ = TaskEditor.reduce(&state, .occurrenceChanged(repeats))
-
-    #expect(state.editedTask.kind == kind)
-}
-#endif
 
 @Test(arguments: [
     (name: "", weekday: nil, isValid: false),

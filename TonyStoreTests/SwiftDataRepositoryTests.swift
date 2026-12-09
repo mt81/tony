@@ -19,12 +19,23 @@ private func task(_ name: String) -> TonyTask {
     )
 }
 
-// #117: rewritten from the test sheet
-#if false
-private func completion(of task: TonyTask, after seconds: TimeInterval = 0) -> Completion {
-    Completion(id: UUID(), taskID: task.id, date: referenceDate.addingTimeInterval(seconds), outcome: .done)
+private func subtask(of taskID: UUID, completedAt: Date) -> SchedulerTask {
+    SchedulerTask(
+        id: UUID(),
+        taskID: taskID,
+        subtaskID: UUID(),
+        setID: UUID(),
+        name: "Step",
+        icon: "star",
+        duration: 30 * 60,
+        minimumGapToNextStep: 0,
+        requirements: Requirements(),
+        effort: Effort(),
+        timing: .flexible(notBefore: nil, by: nil),
+        scheduledAt: completedAt.addingTimeInterval(-30 * 60),
+        completedAt: completedAt
+    )
 }
-#endif
 
 /// Saves the named tasks in order and returns them as stored.
 private func repository(with names: [String]) async throws -> (SwiftDataRepository, [TonyTask]) {
@@ -78,36 +89,6 @@ private func repository(with names: [String]) async throws -> (SwiftDataReposito
     #expect(stored.map(\.rank) == [0, 1])
 }
 
-// #117: rewritten from the test sheet
-#if false
-@Test func deletingATaskRemovesItAndItsCompletions() async throws {
-    let (repository, tasks) = try await repository(with: ["Laundry", "Plants"])
-    try await repository.save(completion(of: tasks[0]))
-    try await repository.save(completion(of: tasks[1]))
-
-    try await repository.deleteTask(id: tasks[0].id)
-
-    #expect(try await repository.tasks().map(\.name) == ["Plants"])
-    #expect(try await repository.completions().map(\.taskID) == [tasks[1].id])
-}
-#endif
-
-// #117: rewritten from the test sheet
-#if false
-@Test func deletingCompletionsRemovesOnlyThose() async throws {
-    let (repository, tasks) = try await repository(with: ["Laundry", "Plants"])
-    let kept = completion(of: tasks[1])
-    let deleted = [completion(of: tasks[0]), completion(of: tasks[0], after: 60)]
-    for completion in deleted + [kept] {
-        try await repository.save(completion)
-    }
-
-    try await repository.deleteCompletions(ids: Set(deleted.map(\.id)))
-
-    #expect(try await repository.completions() == [kept])
-}
-#endif
-
 @Test func reorderingPutsTheTasksInTheGivenOrder() async throws {
     let (repository, tasks) = try await repository(with: ["A", "B", "C"])
 
@@ -126,19 +107,19 @@ private func repository(with names: [String]) async throws -> (SwiftDataReposito
     #expect(try await repository.tasks().map(\.name) == ["E", "B", "C", "D", "A"])
 }
 
-// #117: rewritten from the test sheet
-#if false
-@Test func completionsComeBackOldestFirst() async throws {
-    let (repository, tasks) = try await repository(with: ["Laundry"])
-    let later = completion(of: tasks[0], after: 3600)
-    let earlier = completion(of: tasks[0])
+@Test func theTaskLogComesBackOldestCompletionFirst() async throws {
+    // Review sheet row 33
+    let repository = try SwiftDataRepository.inMemory()
+    let taskID = UUID()
+    let completionTimes = [referenceDate.addingTimeInterval(10 * 3600), referenceDate.addingTimeInterval(8 * 3600), referenceDate.addingTimeInterval(9 * 3600)]
+    for completedAt in completionTimes {
+        try await repository.complete(subtask(of: taskID, completedAt: completedAt))
+    }
 
-    try await repository.save(later)
-    try await repository.save(earlier)
+    let log = try await repository.taskLog()
 
-    #expect(try await repository.completions() == [earlier, later])
+    #expect(log.map(\.completedAt) == completionTimes.sorted())
 }
-#endif
 
 @Test func routineIsSavedAndReplaced() async throws {
     let repository = try SwiftDataRepository.inMemory()
@@ -193,29 +174,6 @@ private func repository(with names: [String]) async throws -> (SwiftDataReposito
 
     #expect(try await second.tasks().map(\.name) == ["Laundry"])
 }
-
-// #117: rewritten from the test sheet
-#if false
-@Test func thePlanIsSavedAndReplaced() async throws {
-    let repository = try SwiftDataRepository.inMemory()
-    let item = DayPlan.Item(
-        taskID: UUID(),
-        stepID: UUID(),
-        interval: DateInterval(start: referenceDate, duration: 1800),
-        reason: .earliestFit,
-        charge: 82
-    )
-    var plan = SavedPlan(day: referenceDate, madeAt: referenceDate, pinned: [item], mode: .lighter)
-
-    #expect(try await repository.savedPlan() == nil)
-
-    try await repository.save(plan)
-    plan.pinned = []
-    try await repository.save(plan)
-
-    #expect(try await repository.savedPlan() == plan)
-}
-#endif
 
 // MARK: Health
 

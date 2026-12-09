@@ -76,11 +76,6 @@ func theRulesReadRepeatsAndDaysTogether(_ sentenceCase: SentenceCase) {
     ))
 }
 
-// #117: rewritten from the test sheet
-// aGoalIsSensibleWithinItsPeriodAndDays, theModelsGoalIsValidWhateverItsDays, theKindFollowsTheCadence,
-// theModelsGoalAndDaysStandWhenTheRulesReadNoRepeat, theModelsTargetIsLoweredToItsDays,
-// aFixedScheduleStartsOnTheFirstDayThatMatches, aFixedScheduleWithoutADayStartsToday: goals, kinds and fixed schedules are gone.
-
 // MARK: With the model
 
 private struct FixedService: LanguageService {

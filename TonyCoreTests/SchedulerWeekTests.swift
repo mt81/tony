@@ -126,15 +126,15 @@ func aTighterBudgetPlacesFewerTasksOnTheDay(budget: TighterBudget) throws {
     #expect(moved.scheduledAt <= end)
 }
 
-@Test func notTodayWithNoLaterDayInSevenThatFitsReadsTheNextWeeksUntilADayFits() async throws {
+@Test func notTodayWithNoneOfTheNextSevenDaysFittingGoesOnTheFirstDayThatFits() async throws {
     // Sheet row 114
     let chore = try Fixtures.task(1, "Chore")
-    let nextSevenDays = CalendarEvent(interval: DateInterval(start: try Fixtures.november(8), end: try Fixtures.november(15)))
-    let setup = try Setup(tasks: [chore], events: [nextSevenDays])
+    let busyUntilDay12 = CalendarEvent(interval: DateInterval(start: try Fixtures.november(8), end: try Fixtures.november(19)))
+    let setup = try Setup(tasks: [chore], events: [busyUntilDay12])
     await setup.coordinator.start()
     let planned = try #require(try await setup.undone(of: chore.id).first)
 
     try await setup.coordinator.record(.notToday, on: planned.planItem)
 
-    #expect(try #require(await setup.kept().first).day == (try Fixtures.november(15)))
+    #expect(try #require(await setup.kept().first).day == (try Fixtures.november(19)))
 }

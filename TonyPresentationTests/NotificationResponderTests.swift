@@ -115,9 +115,11 @@ func eachActionReschedulesAndReloadsTheWidgetsOnce(action: NotificationAction) a
     #expect(await setup.scheduler.replacements.count == 1)
 }
 
-#if false // #117: rewritten from the test sheet
 @Test func aStepPlannedForTomorrowIsAnsweredWhenTomorrowComesAndTheCoordinatorStartsAgain() async throws {
-    let setup = try Setup(tasks: [try Sample.task(1, "Plants", cadence: .every(1, .day))])
+    // Review sheet row 40
+    var plants = try Sample.task(1, "Plants")
+    plants.schedule = .onceBetween(start: try Sample.november(11, hour: 0), end: nil)
+    let setup = try Setup(tasks: [plants])
     await setup.coordinator.start()
     let tomorrow = try #require(await setup.coordinator.current?.week.days[1].plan.undone.first)
     setup.clock.set(tomorrow.interval.start.addingTimeInterval(5 * 60))
@@ -127,7 +129,6 @@ func eachActionReschedulesAndReloadsTheWidgetsOnce(action: NotificationAction) a
     let log = await setup.repository.taskLog()
     #expect(log.contains { $0.subtaskID == tomorrow.stepID && $0.completedAt != nil })
 }
-#endif
 
 @Test func aFailedRecordReschedulesButDoesNotReloadTheWidgets() async throws {
     let setup = try Setup(tasks: try tasks())

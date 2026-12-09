@@ -446,19 +446,3 @@ private func compose(_ sentence: String, language: String = "en", languageServic
     #expect(laundry.occurrence.menu.choices.selectedID == TaskEditor.Occurrence.everyTwoWeeks.rawValue)
     #expect(laundryStore.state.editor?.task.steps.map(\.name) == ["Load", "Fold"])
 }
-
-#if false // #117: rewritten from the test sheet
-@MainActor
-@Test(arguments: [
-    ("en", "Gym 3 times a week on Monday, Wednesday and Friday", "Goal", "3", ["Monday", "Wednesday", "Friday"]),
-    ("fr", "Salle de sport 3 fois par semaine le lundi, le mercredi et le vendredi", "Objectif", "3", ["Lundi", "Mercredi", "Vendredi"])
-])
-func aSentenceCanGiveAGoalAndItsDays(language: String, sentence: String, type: String, target: String, days: [String]) async throws {
-    let (store, form) = try await compose(sentence, language: language)
-
-    #expect(form.type.value == type)
-    #expect(form.goal?.target.valueText == target)
-    #expect(form.days.chips.filter(\.isOn).map(\.title) == days)
-    #expect(store.state.editor?.editedTask.kind == .goal)
-}
-#endif

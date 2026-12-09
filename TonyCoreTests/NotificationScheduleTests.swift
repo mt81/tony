@@ -112,9 +112,6 @@ func eachStepStillToStartGetsANotificationAtItsStart(nowHour: Int, nowMinute: In
     #expect(steps.map(\.date) == [try Fixtures.november(11, hour: 9)])
 }
 
-// #117: rewritten from the test sheet
-// aProposedRestGetsNone and whileYesterdaysTasksAreUncheckedTheDraftsStepsComeAsWell: rests and yesterday's question are gone.
-
 @Test func theMorningSummariesComeEvenWhenThePlanHasNoWeek() throws {
     let day = try planned(now: try Fixtures.november(10, hour: 5), emptyWeek: true)
 
