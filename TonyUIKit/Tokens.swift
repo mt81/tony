@@ -1,4 +1,5 @@
 import SwiftUI
+import TonyUIModels
 
 extension Bundle {
     static let design = #bundle
@@ -75,6 +76,7 @@ public enum TonySpacing {
 public enum TonyRadius {
     /// A meeting's colour bar in the agenda.
     public static let bar: CGFloat = 4
+    public static let timelineSection: CGFloat = 8
     public static let track: CGFloat = 5
     public static let card: CGFloat = 14
     /// A question Tony asks in the agenda.
@@ -114,6 +116,8 @@ public enum TonySize {
     public static let nowLine: CGFloat = 2
     /// The strip with the date on the left of a day in the agenda.
     public static let dateRail: CGFloat = 45
+    /// The coloured rail on the left of a timeline section.
+    public static let timelineRail: CGFloat = 3
     public static let compactButton: CGFloat = 36
     public static let track: CGFloat = 10
     public static let tonyHeader: CGFloat = 128
@@ -123,6 +127,13 @@ public enum TonySize {
     public static let illustrationArtwork: CGFloat = 130
     /// The narrowest a chip that holds a symbol and its name can be.
     public static let chipMinimum: CGFloat = 96
+}
+
+extension Color {
+    /// A colour handed over in a data model.
+    public init(_ colour: RGBColour) {
+        self.init(red: colour.red, green: colour.green, blue: colour.blue)
+    }
 }
 
 /// Tony's artwork, in its own colours. It is decorative, so VoiceOver skips it.
