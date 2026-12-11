@@ -14,13 +14,13 @@ struct TimelineItemView: View {
         case .task(let task):
             row(title: task.title, detail: task.detail) {
                 Circle()
-                    .strokeBorder(AgendaItem.colour(task.colour), lineWidth: TonySize.agendaCheckboxBorder)
+                    .strokeBorder(Color(task.colour), lineWidth: TonySize.agendaCheckboxBorder)
                     .frame(width: TonySize.agendaCheckbox, height: TonySize.agendaCheckbox)
             }
         case .event(let event):
             row(title: event.title, detail: event.time) {
                 RoundedRectangle(cornerRadius: TonyRadius.bar)
-                    .fill(event.colour.map { Color(red: $0.red, green: $0.green, blue: $0.blue) } ?? TonyColor.line)
+                    .fill(Color(event.colour))
                     .frame(width: TonySize.eventBarWidth, height: TonySize.eventBarHeight)
             }
         }

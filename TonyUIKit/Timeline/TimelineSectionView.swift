@@ -11,7 +11,7 @@ public struct TimelineSectionView: View {
 
     public var body: some View {
         HStack(spacing: 0) {
-            Self.colour(model.rail)
+            Color(model.railColour)
                 .frame(width: TonySize.timelineRail)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: TonySpacing.inset) {
@@ -54,14 +54,6 @@ public struct TimelineSectionView: View {
                 }
             }
             .foregroundStyle(TonyColor.ink)
-        }
-    }
-
-    private static func colour(_ rail: TimelineSectionDataModel.Rail) -> Color {
-        switch rail {
-        case .overdue: TonyColor.timelineOverdue
-        case .today: TonyColor.timelineToday
-        case .upcoming: TonyColor.muted
         }
     }
 }

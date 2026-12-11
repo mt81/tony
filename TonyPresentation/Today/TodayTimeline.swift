@@ -85,7 +85,7 @@ struct TodayTimeline {
             let item = AgendaItemDataModel.EventItem(
                 title: title,
                 time: ([context.times(of: event)] + [charge].compactMap(\.self)).joined(separator: " · "),
-                colour: event.calendarColour.map(CalendarColour.init),
+                colour: event.calendarColour.map(RGBColour.init),
                 isOver: isOver,
                 accessibilityLabel: isOver ? localized("\(start), \(title), over", locale) : nil
             )

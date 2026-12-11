@@ -11,12 +11,6 @@ public struct TimelineDataModel: Equatable, Sendable {
 /// One card of the timeline: its rail colour, its header and its items, top to bottom.
 @MemberwiseInit(.public)
 public struct TimelineSectionDataModel: Equatable, Identifiable, Sendable {
-    public enum Rail: Sendable, CaseIterable {
-        case overdue
-        case today
-        case upcoming
-    }
-
     public enum Header: Equatable, Sendable {
         /// A day: its number and weekday, "11" and "WED".
         case day(number: String, weekday: String, accessibilityLabel: String)
@@ -25,7 +19,7 @@ public struct TimelineSectionDataModel: Equatable, Identifiable, Sendable {
     }
 
     public var id: String
-    public var rail: Rail
+    public var railColour: RGBColour
     public var header: Header
     public var items: [TimelineItemDataModel]
 }
@@ -39,8 +33,7 @@ public enum TimelineItemDataModel: Equatable, Identifiable, Sendable {
         public var id: String
         public var title: String
         public var time: String
-        /// Nil when the calendar has no colour.
-        public var colour: CalendarColour?
+        public var colour: RGBColour
     }
 
     @MemberwiseInit(.public)
@@ -48,7 +41,7 @@ public enum TimelineItemDataModel: Equatable, Identifiable, Sendable {
         public var id: String
         public var title: String
         public var detail: String?
-        public var colour: AreaColour
+        public var colour: RGBColour
     }
 
     public var id: String {

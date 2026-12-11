@@ -18,7 +18,7 @@ public struct AgendaItem: View {
             task(item)
         case .event(let event):
             row(title: event.title, meta: event.time) {
-                bar(event.colour.map { Color(red: $0.red, green: $0.green, blue: $0.blue) } ?? TonyColor.line)
+                bar(event.colour.map(Color.init) ?? TonyColor.line)
             }
             .opacity(event.isOver ? TonyOpacity.dimmed : 1)
             .accessibilityElement(children: .combine)
@@ -190,15 +190,15 @@ public enum AgendaSamples {
             .init(
                 title: "Sync with the Paris team",
                 time: "7:15 – 7:45",
-                colour: CalendarColour(red: 0.69, green: 0.32, blue: 0.87),
+                colour: RGBColour(red: 0.69, green: 0.32, blue: 0.87),
                 isOver: true,
                 accessibilityLabel: "7:15, Sync with the Paris team, over"
             )
         ),
         .done(.init(title: "Empty the dishwasher", accessibilityLabel: "7:40, Empty the dishwasher, done", uncheck: ButtonDataModel(title: "Mark Empty the dishwasher as not done", action: Action(id: "preview") { _ in }))),
         .task(.init(title: "Start a load of laundry", time: "8:30", colour: .blue, state: .now, check: check)),
-        .event(.init(title: "Daily scrum", time: "10:00 – 10:15", colour: CalendarColour(red: 0.11, green: 0.68, blue: 0.97))),
-        .event(.init(title: "Weekly sync", time: "10:15 – 10:45", colour: CalendarColour(red: 0.69, green: 0.32, blue: 0.87))),
+        .event(.init(title: "Daily scrum", time: "10:00 – 10:15", colour: RGBColour(red: 0.11, green: 0.68, blue: 0.97))),
+        .event(.init(title: "Weekly sync", time: "10:15 – 10:45", colour: RGBColour(red: 0.69, green: 0.32, blue: 0.87))),
         .task(.init(title: "Move laundry to the dryer", time: "11:15", colour: .blue, state: .waiting, check: check)),
         .charge(time: "12:00", value: "62%"),
         .task(.init(title: "Water the plants", time: "3:30", reason: "Its turn today", colour: .green, state: .neglected, check: check)),

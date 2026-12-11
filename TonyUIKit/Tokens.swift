@@ -1,4 +1,5 @@
 import SwiftUI
+import TonyUIModels
 
 extension Bundle {
     static let design = #bundle
@@ -36,9 +37,6 @@ public enum TonyColor {
     /// The strip with the date on the left of today in the agenda, and of a later day.
     public static let railToday = Color("RailToday", bundle: .design)
     public static let railUpcoming = Color("RailUpcoming", bundle: .design)
-    /// The rail on the left of a timeline section: today, and tasks whose day has passed.
-    public static let timelineToday = Color("TimelineToday", bundle: .design)
-    public static let timelineOverdue = Color("TimelineOverdue", bundle: .design)
     /// The area colours (`color/area/*`): of a task's ring in the agenda.
     public static let areaYellow = Color("AreaYellow", bundle: .design)
     public static let areaGreen = Color("AreaGreen", bundle: .design)
@@ -129,6 +127,13 @@ public enum TonySize {
     public static let illustrationArtwork: CGFloat = 130
     /// The narrowest a chip that holds a symbol and its name can be.
     public static let chipMinimum: CGFloat = 96
+}
+
+extension Color {
+    /// A colour handed over in a data model.
+    public init(_ colour: RGBColour) {
+        self.init(red: colour.red, green: colour.green, blue: colour.blue)
+    }
 }
 
 /// Tony's artwork, in its own colours. It is decorative, so VoiceOver skips it.

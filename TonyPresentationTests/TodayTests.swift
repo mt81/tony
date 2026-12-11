@@ -241,7 +241,7 @@ private func morningMeetings() throws -> [CalendarEvent] {
     }
 
     #expect(viewModel.events == ["13:00 – 14:00 Planning review", "15:00 – 15:30 Busy"])
-    #expect(colours == [CalendarColour(red: 0.1, green: 0.7, blue: 0.97)])
+    #expect(colours == [RGBColour(red: 0.1, green: 0.7, blue: 0.97)])
 }
 
 @MainActor
@@ -1085,10 +1085,10 @@ extension AgendaItemDataModel {
     let saturday = try #require(viewModel.nextDays.first { $0.date.weekday == "SAT" })
 
     #expect(saturday.items.compactMap(\.summary) == ["Early call · 7:00 – 7:30", "Plants · 7:30", "Late call · 21:00 – 21:30"])
-    let colours = saturday.items.map { item -> CalendarColour? in
+    let colours = saturday.items.map { item -> RGBColour? in
         if case .event(let event) = item { event.colour } else { nil }
     }
-    #expect(colours == [CalendarColour(red: 0.1, green: 0.7, blue: 0.97), nil, nil])
+    #expect(colours == [RGBColour(red: 0.1, green: 0.7, blue: 0.97), nil, nil])
     #expect(viewModel.events.isEmpty)
 }
 
