@@ -31,7 +31,7 @@ extension TonyTask {
     }
 }
 
-extension RGBColour {
+extension CalendarColour {
     init(_ colour: CalendarEvent.Colour) {
         self.init(red: colour.red, green: colour.green, blue: colour.blue)
     }

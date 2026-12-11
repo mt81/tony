@@ -38,9 +38,9 @@ public enum AreaColour: Hashable, Sendable, CaseIterable {
     case yellow, green, blue, orange, teal, indigo
 }
 
-/// A colour in sRGB, each part from 0 to 1.
+/// A calendar's own colour, in sRGB from 0 to 1.
 @MemberwiseInit(.public)
-public struct RGBColour: Hashable, Sendable {
+public struct CalendarColour: Hashable, Sendable {
     public var red: Double
     public var green: Double
     public var blue: Double
@@ -87,7 +87,7 @@ public enum AgendaItemDataModel: Equatable {
         /// Its start and end, with its forecast charge in debug builds.
         public var time: String
         /// Its calendar's colour; nil when the calendar has none.
-        public var colour: RGBColour?
+        public var colour: CalendarColour?
         /// A meeting that is over is dimmed.
         public var isOver: Bool = false
         /// Its time, title and that it is over; nil while it is to come.

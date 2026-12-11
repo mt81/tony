@@ -111,7 +111,7 @@ public struct AreasChart: View {
             }
             .agendaCard(date: AgendaDateDataModel(weekday: "WED", day: "11", accessibilityLabel: "Wednesday 11 November"), isToday: true, isFirst: true, isLast: true)
             VStack(spacing: TonySpacing.inset) {
-                AgendaItem(.event(.init(title: "Daily scrum", time: "10:00 – 10:15", colour: RGBColour(red: 0.11, green: 0.68, blue: 0.97))))
+                AgendaItem(.event(.init(title: "Daily scrum", time: "10:00 – 10:15", colour: CalendarColour(red: 0.11, green: 0.68, blue: 0.97))))
                 AgendaItem(.task(.init(title: "Gym", time: "18:00", colour: .orange)))
             }
             .agendaCard(date: AgendaDateDataModel(weekday: "THU", day: "12", accessibilityLabel: "Thursday 12 November"), isToday: false, isFirst: true, isLast: true)

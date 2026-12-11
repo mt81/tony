@@ -3,6 +3,14 @@ import MemberwiseInit
 
 // Data models of the timeline: sections (cards) holding calendar events and tasks.
 
+/// A colour in sRGB, each part from 0 to 1.
+@MemberwiseInit(.public)
+public struct RGBColour: Hashable, Sendable {
+    public var red: Double
+    public var green: Double
+    public var blue: Double
+}
+
 @MemberwiseInit(.public)
 public struct TimelineDataModel: Equatable, Sendable {
     public var sections: [TimelineSectionDataModel]

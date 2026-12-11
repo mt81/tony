@@ -47,7 +47,7 @@ struct TodayNextDays {
         planned.events.enumerated().compactMap { index, event in
             guard context.calendar.isDate(event.interval.start, inSameDayAs: day.date) else { return nil }
             let item = AgendaItemDataModel.event(
-                .init(title: wording.eventTitle(event), time: context.times(of: event), colour: event.calendarColour.map(RGBColour.init))
+                .init(title: wording.eventTitle(event), time: context.times(of: event), colour: event.calendarColour.map(CalendarColour.init))
             )
             return (event.interval.start, Entry(id: "\(idPrefix)-event-\(index)", item: item, startAfter: event.interval.end))
         }
