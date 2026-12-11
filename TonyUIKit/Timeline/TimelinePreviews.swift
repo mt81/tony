@@ -58,24 +58,4 @@ enum TimelineSamples {
 
     static let timeline = TimelineDataModel(sections: [overdue, today, tomorrow])
 }
-
-#Preview("Timeline") {
-    ScrollView {
-        TimelineView(TimelineSamples.timeline)
-    }
-    .tonyPreview(padding: TonySpacing.small)
-}
-
-#Preview("Timeline, largest text") {
-    ScrollView {
-        TimelineView(TimelineSamples.timeline)
-    }
-    .tonyPreview(padding: TonySpacing.small)
-    .dynamicTypeSize(.accessibility5)
-}
-
-#Preview("Timeline section") {
-    TimelineSectionView(TimelineSamples.overdue)
-        .tonyPreview(padding: TonySpacing.small)
-}
 #endif

@@ -57,3 +57,15 @@ public struct TimelineSectionView: View {
         }
     }
 }
+
+#if DEBUG
+#Preview("Timeline section, titled") {
+    TimelineSectionView(TimelineSamples.overdue)
+        .tonyPreview(padding: TonySpacing.small)
+}
+
+#Preview("Timeline section, day") {
+    TimelineSectionView(TimelineSamples.tomorrow)
+        .tonyPreview(padding: TonySpacing.small)
+}
+#endif

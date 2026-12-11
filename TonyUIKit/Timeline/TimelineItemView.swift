@@ -46,3 +46,16 @@ struct TimelineItemView: View {
         .accessibilityElement(children: .combine)
     }
 }
+
+#if DEBUG
+#Preview("Timeline items") {
+    VStack(spacing: TonySpacing.inset) {
+        ForEach(TimelineSamples.today.items) { item in
+            TimelineItemView(item)
+        }
+    }
+    .padding(TonySpacing.inset)
+    .background(TonyColor.surfaceRaised)
+    .tonyPreview()
+}
+#endif
