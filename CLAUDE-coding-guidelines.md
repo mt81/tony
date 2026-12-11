@@ -2,6 +2,32 @@
 
 Tony's development and coding rules, one section per subject.
 
+## Code
+
+- Layers are targets: Core, Store, Adapters (system services), Presentation, UI models, UI components, screens, Debug (developer screens), Log, app. `make check-imports` and member import visibility enforce them: a module uses only what it imports.
+- `guard` with early returns. `@unchecked Sendable`, `nonisolated(unsafe)` or `@preconcurrency` only with a one-line reason.
+- No force unwraps, `try!` or `fatalError` in shipping code. Tests may `#require`.
+- Debug-only code is `#if DEBUG`. No `///` that restates a name or signature.
+- Frameworks load resources with `#bundle`, never `Bundle.main`.
+- Planner and energy tunables (guessed numbers) live in one JSON file, not in code.
+
+## Tests
+
+- Swift Testing, except XCTest for UI tests.
+- Where the spec is silent and only the code answers, tag the test `toVerify` and list it for Matteo. A spec test the code fails gets `withKnownIssue` with the reason.
+- Planner behaviour: fixtures and table-driven tests (`@Test(arguments:)`).
+- One exception to "no test-only code in shipping code", in Debug builds only: the `-now` and `-tasks` launch flags, so UI tests start on a frozen clock and a store in memory instead of creating tasks through the UI.
+- Fixtures never use Matteo's real records.
+- Debug-only code gets no tests.
+
+## Text and style
+
+- No hardcoded user-facing text: String Catalog, English and French together. A missing string is a bug.
+- Model prompts: one English text file per prompt, beside the others, answering in the passed locale's language. Parsing and prompts checked in both languages.
+- Developer screens' text is English, not translated. They ship: a Debug tab in Debug builds, a shake in Release.
+- No hardcoded colours, fonts, sizes or radii: tokens and components from Figma.
+- Shell scripts and Makefile: named variables, one action per line.
+
 ## Messages from Core to the user
 
 - Core tells the user something (a refused action, for example) by throwing a typed error. It never returns wording.

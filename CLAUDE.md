@@ -41,13 +41,13 @@ This file is how to work on Tony. General rules for design, code, tests, agents 
 - Matteo approves every new dependency, external service, network request, entitlement, capability, permission prompt or background mode. Pin exact versions. Prefer Apple frameworks; otherwise bring library candidates (reliability, ease, adoption, maintenance, licence, recommendation).
 - New UI (screen, sheet, component, new state or section) is drawn first as a Figma wireframe beside the existing frames and approved by Matteo. Build only what he approved.
 - Figma costs credits: read single nodes, one screenshot after composing and one after a fix, few `use_figma` calls, copy existing frames and components. No Figma AI generation without asking.
+- Flag misleading text instead of inventing fixes.
 
 ## Tools
 
 - Build, test and run through the `Makefile`; read it for the exact `xcodebuild` options before calling `xcodebuild` yourself.
 - One test: `-only-testing:<TestTarget>/<suite>/<test>()`, with the parentheses. While coding, run only the suites the change touches; the full run is the pre-push hook's.
 - The Xcode project's folders are synchronized: a file added to a target's folder joins that target. Never edit the project file by hand for that.
-- Frameworks load resources with `#bundle`, never `Bundle.main`.
 - Debug builds take `-now HH:mm` to freeze the clock today, and `-tasks` to start on a store in memory holding only those tasks. UI tests launch through `XCUIApplication.tony(tasks:now:)`; a test creates tasks through the UI only when that is what it tests.
 - Claude can build, install and launch on Matteo's connected iPhone (`xcrun devicectl`), but can't use it. `needs device` checks are Matteo's: list what to check, never report it as verified.
 - Once per clone: `git config core.hooksPath .githooks`, so pushes run the pre-push hook.
@@ -71,30 +71,6 @@ Tests and builds only when code changed. If it did not (documentation only), run
 2. App changes: `make run` and the changed feature's UI tests, never the whole suite.
 3. Visual changes: English and French, iPhone and iPad, largest Dynamic Type.
 4. Read the diff: no secrets, debug code, leftovers or unrelated changes, no restated comments, no duplicated blocks, and net lines justified.
-
-## Code
-
-- Layers are targets: Core, Store, Adapters (system services), Presentation, UI models, UI components, screens, Debug (developer screens), Log, app. `make check-imports` and member import visibility enforce them: a module uses only what it imports.
-- `guard` with early returns. `@unchecked Sendable`, `nonisolated(unsafe)` or `@preconcurrency` only with a one-line reason.
-- No force unwraps, `try!` or `fatalError` in shipping code. Tests may `#require`.
-- Debug-only code is `#if DEBUG`. No `///` that restates a name or signature.
-
-## Tests
-
-- Swift Testing, except XCTest for UI tests.
-- Where the spec is silent and only the code answers, tag the test `toVerify` and list it for Matteo. A spec test the code fails gets `withKnownIssue` with the reason.
-- Planner behaviour: fixtures and table-driven tests (`@Test(arguments:)`).
-- One exception to "no test-only code in shipping code", in Debug builds only: the `-now` and `-tasks` launch flags, so UI tests start on a frozen clock and a store in memory instead of creating tasks through the UI.
-- Fixtures never use Matteo's real records.
-
-## Text and style
-
-- No hardcoded user-facing text: String Catalog, English and French together. A missing string is a bug.
-- Model prompts: one English text file per prompt, beside the others, answering in the passed locale's language. Parsing and prompts checked in both languages.
-- Developer screens' text is English, not translated. They ship: a Debug tab in Debug builds, a shake in Release.
-- No hardcoded colours, fonts, sizes or radii: tokens and components from Figma.
-- Shell scripts and Makefile: named variables, one action per line.
-- Flag misleading text instead of inventing fixes.
 
 ## This file
 
