@@ -9,13 +9,13 @@ Tony's development and coding rules, one section per subject.
 - No force unwraps, `try!` or `fatalError` in shipping code. Tests may `#require`.
 - Debug-only code is `#if DEBUG`. No `///` that restates a name or signature.
 - Frameworks load resources with `#bundle`, never `Bundle.main`.
-- Planner and energy tunables (guessed numbers) live in one JSON file, not in code.
+- Scheduler and energy tunables (guessed numbers) live in one JSON file, not in code.
 
 ## Tests
 
 - Swift Testing, except XCTest for UI tests.
 - Where the spec is silent and only the code answers, tag the test `toVerify` and list it for Matteo. A spec test the code fails gets `withKnownIssue` with the reason.
-- Planner behaviour: fixtures and table-driven tests (`@Test(arguments:)`).
+- Scheduler behaviour: fixtures and table-driven tests (`@Test(arguments:)`).
 - One exception to "no test-only code in shipping code", in Debug builds only: the `-now` and `-tasks` launch flags, so UI tests start on a frozen clock and a store in memory instead of creating tasks through the UI.
 - Fixtures never use Matteo's real records.
 - Debug-only code gets no tests.
