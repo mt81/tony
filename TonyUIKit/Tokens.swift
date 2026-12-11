@@ -36,6 +36,9 @@ public enum TonyColor {
     /// The strip with the date on the left of today in the agenda, and of a later day.
     public static let railToday = Color("RailToday", bundle: .design)
     public static let railUpcoming = Color("RailUpcoming", bundle: .design)
+    /// The rail on the left of a timeline section: today, and tasks whose day has passed.
+    public static let timelineToday = Color("TimelineToday", bundle: .design)
+    public static let timelineOverdue = Color("TimelineOverdue", bundle: .design)
     /// The area colours (`color/area/*`): of a task's ring in the agenda.
     public static let areaYellow = Color("AreaYellow", bundle: .design)
     public static let areaGreen = Color("AreaGreen", bundle: .design)
@@ -75,6 +78,7 @@ public enum TonySpacing {
 public enum TonyRadius {
     /// A meeting's colour bar in the agenda.
     public static let bar: CGFloat = 4
+    public static let timelineSection: CGFloat = 8
     public static let track: CGFloat = 5
     public static let card: CGFloat = 14
     /// A question Tony asks in the agenda.
@@ -114,6 +118,8 @@ public enum TonySize {
     public static let nowLine: CGFloat = 2
     /// The strip with the date on the left of a day in the agenda.
     public static let dateRail: CGFloat = 45
+    /// The coloured rail on the left of a timeline section.
+    public static let timelineRail: CGFloat = 3
     public static let compactButton: CGFloat = 36
     public static let track: CGFloat = 10
     public static let tonyHeader: CGFloat = 128
