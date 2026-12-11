@@ -32,6 +32,7 @@ This file is how to work on Tony. General rules for design, code, tests, agents 
 
 ## Decisions
 
+- Do only what the task asks: no changes outside it, no solution of my own, UI above all. Matteo designs the solution with me before work starts; when the task leaves something open, ask.
 - Matteo owns architecture. Follow the Solution Document and the conventions of the code around the change.
 - His approval is needed to add, replace or restructure patterns, technologies, integrations or targets, and to change a decision of the Solution Document. Bring problem, options, tradeoffs, recommendation; wait.
 - Local implementation choices within the patterns are yours; don't ask about them.
