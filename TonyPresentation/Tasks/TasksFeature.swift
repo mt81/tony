@@ -1,5 +1,4 @@
 import Foundation
-import MemberwiseInit
 import TonyCore
 import TonyUIModels
 
@@ -39,7 +38,6 @@ public enum TasksFeature: Feature {
         case editor(TaskEditor.Effect)
     }
 
-    @MemberwiseInit(.public)
     public struct Environment: Sendable {
         public var repository: any Repository
         public var catalog: (any TaskCatalog)?
@@ -52,6 +50,24 @@ public enum TasksFeature: Feature {
         public var suggestionDelay: Duration = .milliseconds(400)
         /// Told when the tasks change, so the next days are planned again; nil when nothing follows the plan.
         public var coordinator: SchedulerCoordinator? = nil
+
+        public init(
+            repository: any Repository,
+            catalog: (any TaskCatalog)?,
+            languageService: (any LanguageService)? = nil,
+            locale: Locale,
+            calendar: Calendar,
+            suggestionDelay: Duration = .milliseconds(400),
+            coordinator: SchedulerCoordinator? = nil
+        ) {
+            self.repository = repository
+            self.catalog = catalog
+            self.languageService = languageService
+            self.locale = locale
+            self.calendar = calendar
+            self.suggestionDelay = suggestionDelay
+            self.coordinator = coordinator
+        }
     }
 
     /// The lists the tasks are shown in.

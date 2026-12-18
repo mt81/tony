@@ -1,15 +1,19 @@
 import Foundation
-import MemberwiseInit
 
 /// A debug screen that shows what the calendar and the weather give the scheduler today.
-@MemberwiseInit(.public)
 public struct CalendarDebugScreenDataModel {
-    @MemberwiseInit(.public)
     public struct Row: Identifiable, Hashable, Sendable {
         public var id: Date
         public var time: String
         public var detail: String
         public var isBusy: Bool
+
+        public init(id: Date, time: String, detail: String, isBusy: Bool) {
+            self.id = id
+            self.time = time
+            self.detail = detail
+            self.isBusy = isBusy
+        }
     }
 
     public var title: String
@@ -23,6 +27,28 @@ public struct CalendarDebugScreenDataModel {
     public var plannedAt: String?
     public var rows: [Row]
     public var onAppear: any Executable<Void>
+
+    public init(
+        title: String,
+        access: String,
+        weather: String,
+        places: [ButtonDataModel],
+        requestAccess: ButtonDataModel?,
+        refresh: ButtonDataModel,
+        plannedAt: String?,
+        rows: [Row],
+        onAppear: any Executable<Void>
+    ) {
+        self.title = title
+        self.access = access
+        self.weather = weather
+        self.places = places
+        self.requestAccess = requestAccess
+        self.refresh = refresh
+        self.plannedAt = plannedAt
+        self.rows = rows
+        self.onAppear = onAppear
+    }
 }
 
 extension CalendarDebugScreenDataModel: Equatable {

@@ -4,8 +4,6 @@ PROJECT := Tony.xcodeproj
 SIMULATOR ?= iPhone 18 Pro
 DESTINATION := platform=iOS Simulator,name=$(SIMULATOR)
 DERIVED := build/DerivedData
-# MemberwiseInit is a macro package; command-line builds run its macros only with this flag.
-MACROS := -skipMacroValidation
 APP := $(DERIVED)/Build/Products/Debug-iphonesimulator/Tony.app
 
 .PHONY: test test-ui check-imports build run clean
@@ -14,17 +12,17 @@ APP := $(DERIVED)/Build/Products/Debug-iphonesimulator/Tony.app
 test: check-imports
 	xcodebuild -project $(PROJECT) -scheme TonyUnitTests \
 		-destination '$(DESTINATION)' \
-		-derivedDataPath $(DERIVED) $(MACROS) -quiet test
+		-derivedDataPath $(DERIVED) -quiet test
 
 # Each module imports only what its layer allows; TonyApp and TonyWidgets compose and have no rule.
 IMPORT := ^[[:space:]]*(@preconcurrency[[:space:]]+)?import[[:space:]]+
 
 TonyLog_IMPORTS           := Foundation Observation Synchronization os
-TonyCore_IMPORTS          := Foundation MemberwiseInit Yams Synchronization TonyLog
+TonyCore_IMPORTS          := Foundation Yams Synchronization TonyLog
 TonyStore_IMPORTS         := Foundation SwiftData TonyCore TonyLog
 TonyAdapters_IMPORTS      := Foundation TonyCore TonyLog EventKit HealthKit UserNotifications FoundationModels BackgroundTasks os
-TonyPresentation_IMPORTS  := Foundation MemberwiseInit Observation TonyCore TonyLog TonyUIModels
-TonyUIModels_IMPORTS      := Foundation MemberwiseInit
+TonyPresentation_IMPORTS  := Foundation Observation TonyCore TonyLog TonyUIModels
+TonyUIModels_IMPORTS      := Foundation
 TonyUIKit_IMPORTS         := SwiftUI UIKit CoreText TonyUIModels
 TonyScreens_IMPORTS       := SwiftUI Foundation TonyPresentation TonyUIKit TonyUIModels
 TonyDebug_IMPORTS         := SwiftUI UIKit TonyPresentation TonyUIKit TonyUIModels TonyLog
@@ -46,13 +44,13 @@ check-imports:
 build:
 	xcodebuild -project $(PROJECT) -scheme TonyApp \
 		-destination '$(DESTINATION)' \
-		-derivedDataPath $(DERIVED) $(MACROS) -quiet build
+		-derivedDataPath $(DERIVED) -quiet build
 
 # Drives the app in the simulator: slower than `make test`, run it when a screen changes.
 test-ui:
 	xcodebuild -project $(PROJECT) -scheme TonyApp \
 		-destination '$(DESTINATION)' \
-		-derivedDataPath $(DERIVED) $(MACROS) -quiet test
+		-derivedDataPath $(DERIVED) -quiet test
 
 run: build
 	xcrun simctl boot '$(SIMULATOR)' 2>/dev/null || true

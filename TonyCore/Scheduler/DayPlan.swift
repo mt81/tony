@@ -1,8 +1,6 @@
 import Foundation
-import MemberwiseInit
 
 /// What the scheduler suggests for a day, with the tasks already done, in time order.
-@MemberwiseInit
 public struct DayPlan: Codable, Sendable, Hashable {
     /// Why an item sits where it does. Tony puts this into words; the timeline shows it under the title.
     public enum Reason: String, Codable, Sendable, Hashable, CaseIterable {
@@ -12,7 +10,6 @@ public struct DayPlan: Codable, Sendable, Hashable {
         case earliestFit
     }
 
-    @MemberwiseInit(.public)
     public struct Item: Codable, Sendable, Hashable, Identifiable {
         public var schedulerTaskID: UUID
         public var taskID: UUID
@@ -38,9 +35,7 @@ public struct DayPlan: Codable, Sendable, Hashable {
 }
 
 /// Days with the tasks the scheduler gave them.
-@MemberwiseInit
 public struct WeekPlan: Codable, Sendable, Hashable {
-    @MemberwiseInit(.public)
     public struct Day: Codable, Sendable, Hashable {
         /// The start of the day.
         public var date: Date

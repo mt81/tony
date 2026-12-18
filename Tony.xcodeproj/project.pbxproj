@@ -36,10 +36,6 @@
 		90EE689A2C3130FE9C99D24E /* TonyLog.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 4AE7BB266777E6F6D3103EFD /* TonyLog.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		94D56C2118F58E8070C6CF31 /* TonyUIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 48CD8C5F5EF43B0362C7AD07 /* TonyUIKit.framework */; };
 		980646D8C60CA37DE001382E /* TonyWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C7046FE42E4BC915F63A57D1 /* TonyWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		A1B2C3D4E5F6071829304A71 /* MemberwiseInit in Frameworks */ = {isa = PBXBuildFile; productRef = A1B2C3D4E5F6071829304A61 /* MemberwiseInit */; };
-		A1B2C3D4E5F6071829304A72 /* MemberwiseInit in Frameworks */ = {isa = PBXBuildFile; productRef = A1B2C3D4E5F6071829304A62 /* MemberwiseInit */; };
-		A1B2C3D4E5F6071829304A73 /* MemberwiseInit in Frameworks */ = {isa = PBXBuildFile; productRef = A1B2C3D4E5F6071829304A63 /* MemberwiseInit */; };
-		A1B2C3D4E5F6071829304A74 /* MemberwiseInit in Frameworks */ = {isa = PBXBuildFile; productRef = A1B2C3D4E5F6071829304A64 /* MemberwiseInit */; };
 		A1B2C3D4E5F6071829304A81 /* Yams in Frameworks */ = {isa = PBXBuildFile; productRef = A1B2C3D4E5F6071829304A82 /* Yams */; };
 		A8F9F7CF50DA325756E68731 /* TonyCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7CE18201EBE0DFB0CD1F370B /* TonyCore.framework */; };
 		B12150805029CA047872145E /* TonyPresentation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 36E925D340CC8E0B1C558AC2 /* TonyPresentation.framework */; };
@@ -551,7 +547,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				17C74DC10CDB15D3B4A77188 /* TonyLog.framework in Frameworks */,
-				A1B2C3D4E5F6071829304A73 /* MemberwiseInit in Frameworks */,
 				843158E1973F0EEF8E306D58 /* TonyCore.framework in Frameworks */,
 				41570366FB3A25A0D87F0DA9 /* TonyUIModels.framework in Frameworks */,
 			);
@@ -578,7 +573,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				E268B54F96EBEC2650149B79 /* TonyLog.framework in Frameworks */,
-				A1B2C3D4E5F6071829304A71 /* MemberwiseInit in Frameworks */,
 				A1B2C3D4E5F6071829304A81 /* Yams in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -606,7 +600,6 @@
 				D5DA8A71DC1614E49201A788 /* TonyDebug.framework in Frameworks */,
 				061995EF0C4E28AE1C0EF70F /* TonyAdapters.framework in Frameworks */,
 				F788FFC9A0C0A402AB641F36 /* TonyLog.framework in Frameworks */,
-				A1B2C3D4E5F6071829304A74 /* MemberwiseInit in Frameworks */,
 				C15EF5186B7675D6A2ECE4B3 /* TonyCore.framework in Frameworks */,
 				D7B096CE7B257BBA14C8CD9D /* TonyPresentation.framework in Frameworks */,
 				66A8DB9C1780DA1C76D7A16B /* TonyScreens.framework in Frameworks */,
@@ -684,7 +677,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A1B2C3D4E5F6071829304A72 /* MemberwiseInit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -849,7 +841,6 @@
 			);
 			name = TonyApp;
 			packageProductDependencies = (
-				A1B2C3D4E5F6071829304A64 /* MemberwiseInit */,
 			);
 			productName = Tony;
 			productReference = 8FF3AB73EDEE9CBF4764965E /* Tony.app */;
@@ -876,7 +867,6 @@
 			);
 			name = TonyPresentation;
 			packageProductDependencies = (
-				A1B2C3D4E5F6071829304A63 /* MemberwiseInit */,
 			);
 			productName = TonyPresentation;
 			productReference = 36E925D340CC8E0B1C558AC2 /* TonyPresentation.framework */;
@@ -1125,7 +1115,6 @@
 			);
 			name = TonyUIModels;
 			packageProductDependencies = (
-				A1B2C3D4E5F6071829304A62 /* MemberwiseInit */,
 			);
 			productName = TonyUIModels;
 			productReference = 92E1DB3C7EFBF2E4C7182485 /* TonyUIModels.framework */;
@@ -1174,7 +1163,6 @@
 			);
 			name = TonyCore;
 			packageProductDependencies = (
-				A1B2C3D4E5F6071829304A61 /* MemberwiseInit */,
 				A1B2C3D4E5F6071829304A82 /* Yams */,
 			);
 			productName = TonyCore;
@@ -1206,7 +1194,6 @@
 			);
 			mainGroup = 2215C7F6F285C1F18DD63FEF;
 			packageReferences = (
-				A1B2C3D4E5F6071829304A5B /* XCRemoteSwiftPackageReference "swift-memberwise-init-macro" */,
 				A1B2C3D4E5F6071829304A80 /* XCRemoteSwiftPackageReference "Yams" */,
 			);
 			productRefGroup = 5FA8F5E077A1002A01BC8921 /* Products */;
@@ -3244,14 +3231,6 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		A1B2C3D4E5F6071829304A5B /* XCRemoteSwiftPackageReference "swift-memberwise-init-macro" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/gohanlon/swift-memberwise-init-macro";
-			requirement = {
-				kind = exactVersion;
-				version = 0.6.0;
-			};
-		};
 		A1B2C3D4E5F6071829304A80 /* XCRemoteSwiftPackageReference "Yams" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/jpsim/Yams";
@@ -3263,26 +3242,6 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		A1B2C3D4E5F6071829304A61 /* MemberwiseInit */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = A1B2C3D4E5F6071829304A5B /* XCRemoteSwiftPackageReference "swift-memberwise-init-macro" */;
-			productName = MemberwiseInit;
-		};
-		A1B2C3D4E5F6071829304A62 /* MemberwiseInit */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = A1B2C3D4E5F6071829304A5B /* XCRemoteSwiftPackageReference "swift-memberwise-init-macro" */;
-			productName = MemberwiseInit;
-		};
-		A1B2C3D4E5F6071829304A63 /* MemberwiseInit */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = A1B2C3D4E5F6071829304A5B /* XCRemoteSwiftPackageReference "swift-memberwise-init-macro" */;
-			productName = MemberwiseInit;
-		};
-		A1B2C3D4E5F6071829304A64 /* MemberwiseInit */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = A1B2C3D4E5F6071829304A5B /* XCRemoteSwiftPackageReference "swift-memberwise-init-macro" */;
-			productName = MemberwiseInit;
-		};
 		A1B2C3D4E5F6071829304A82 /* Yams */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = A1B2C3D4E5F6071829304A80 /* XCRemoteSwiftPackageReference "Yams" */;

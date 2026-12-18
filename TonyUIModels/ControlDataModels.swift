@@ -1,10 +1,8 @@
 import Foundation
-import MemberwiseInit
 
 // What a view needs to draw itself, and the functions it calls when the user acts on it.
 // The values are already final: text is localised and formatted, and nothing is left for the view to decide.
 
-@MemberwiseInit(.public)
 public struct ButtonDataModel {
     public enum Role: Sendable {
         case normal
@@ -18,6 +16,22 @@ public struct ButtonDataModel {
     public var isEnabled: Bool = true
     public var accessibilityIdentifier: String? = nil
     public var action: any Executable<Void>
+
+    public init(
+        title: String,
+        systemImage: String? = nil,
+        role: Role = .normal,
+        isEnabled: Bool = true,
+        accessibilityIdentifier: String? = nil,
+        action: any Executable<Void>
+    ) {
+        self.title = title
+        self.systemImage = systemImage
+        self.role = role
+        self.isEnabled = isEnabled
+        self.accessibilityIdentifier = accessibilityIdentifier
+        self.action = action
+    }
 }
 
 extension ButtonDataModel: Equatable {
@@ -31,7 +45,6 @@ extension ButtonDataModel: Equatable {
     }
 }
 
-@MemberwiseInit(.public)
 public struct TextFieldDataModel {
     public var title: String
     public var text: String
@@ -41,6 +54,22 @@ public struct TextFieldDataModel {
     public var onChange: any Executable<String>
     /// Run when the user presses return; nil when return does nothing special.
     public var onSubmit: (any Executable<Void>)? = nil
+
+    public init(
+        title: String,
+        text: String,
+        prompt: String? = nil,
+        accessibilityIdentifier: String? = nil,
+        onChange: any Executable<String>,
+        onSubmit: (any Executable<Void>)? = nil
+    ) {
+        self.title = title
+        self.text = text
+        self.prompt = prompt
+        self.accessibilityIdentifier = accessibilityIdentifier
+        self.onChange = onChange
+        self.onSubmit = onSubmit
+    }
 }
 
 extension TextFieldDataModel: Equatable {
@@ -54,7 +83,6 @@ extension TextFieldDataModel: Equatable {
     }
 }
 
-@MemberwiseInit(.public)
 public struct ToggleDataModel: Identifiable {
     public var id: String
     public var title: String
@@ -63,6 +91,22 @@ public struct ToggleDataModel: Identifiable {
     public var isOn: Bool
     public var accessibilityIdentifier: String? = nil
     public var onChange: any Executable<Bool>
+
+    public init(
+        id: String,
+        title: String,
+        value: String? = nil,
+        isOn: Bool,
+        accessibilityIdentifier: String? = nil,
+        onChange: any Executable<Bool>
+    ) {
+        self.id = id
+        self.title = title
+        self.value = value
+        self.isOn = isOn
+        self.accessibilityIdentifier = accessibilityIdentifier
+        self.onChange = onChange
+    }
 }
 
 extension ToggleDataModel: Equatable {
@@ -73,13 +117,20 @@ extension ToggleDataModel: Equatable {
 }
 
 /// A toggle drawn as a round chip with a short label, such as a weekday's initial; the title is what VoiceOver reads.
-@MemberwiseInit(.public)
 public struct LabelToggleDataModel: Identifiable {
     public var id: String
     public var label: String
     public var title: String
     public var isOn: Bool
     public var onChange: any Executable<Bool>
+
+    public init(id: String, label: String, title: String, isOn: Bool, onChange: any Executable<Bool>) {
+        self.id = id
+        self.label = label
+        self.title = title
+        self.isOn = isOn
+        self.onChange = onChange
+    }
 }
 
 extension LabelToggleDataModel: Equatable {
@@ -89,7 +140,6 @@ extension LabelToggleDataModel: Equatable {
 }
 
 /// A toggle drawn as a symbol; the title is what VoiceOver reads.
-@MemberwiseInit(.public)
 public struct IconToggleDataModel: Identifiable {
     public var id: String
     /// An SF Symbol, without its fill variant: the view fills it when on.
@@ -98,6 +148,22 @@ public struct IconToggleDataModel: Identifiable {
     public var isOn: Bool
     public var accessibilityIdentifier: String? = nil
     public var onChange: any Executable<Bool>
+
+    public init(
+        id: String,
+        systemImage: String,
+        title: String,
+        isOn: Bool,
+        accessibilityIdentifier: String? = nil,
+        onChange: any Executable<Bool>
+    ) {
+        self.id = id
+        self.systemImage = systemImage
+        self.title = title
+        self.isOn = isOn
+        self.accessibilityIdentifier = accessibilityIdentifier
+        self.onChange = onChange
+    }
 }
 
 extension IconToggleDataModel: Equatable {
@@ -107,7 +173,6 @@ extension IconToggleDataModel: Equatable {
     }
 }
 
-@MemberwiseInit(.public)
 public struct StepperDataModel {
     public var title: String
     /// Beside the title, when the title does not say the value: "3 a week".
@@ -116,6 +181,22 @@ public struct StepperDataModel {
     public var range: ClosedRange<Int>
     public var step: Int = 1
     public var onChange: any Executable<Int>
+
+    public init(
+        title: String,
+        valueText: String? = nil,
+        value: Int,
+        range: ClosedRange<Int>,
+        step: Int = 1,
+        onChange: any Executable<Int>
+    ) {
+        self.title = title
+        self.valueText = valueText
+        self.value = value
+        self.range = range
+        self.step = step
+        self.onChange = onChange
+    }
 }
 
 extension StepperDataModel: Equatable {
@@ -129,20 +210,31 @@ extension StepperDataModel: Equatable {
     }
 }
 
-@MemberwiseInit(.public)
 public struct PickerDataModel {
-    @MemberwiseInit(.public)
     public struct Option: Identifiable, Hashable, Sendable {
         public var id: String
         public var title: String
         /// The choice that means "nothing": a menu draws a separator after it.
         public var isNone: Bool = false
+
+        public init(id: String, title: String, isNone: Bool = false) {
+            self.id = id
+            self.title = title
+            self.isNone = isNone
+        }
     }
 
     public var title: String
     public var options: [Option]
     public var selectedID: String
     public var onSelect: any Executable<String>
+
+    public init(title: String, options: [Option], selectedID: String, onSelect: any Executable<String>) {
+        self.title = title
+        self.options = options
+        self.selectedID = selectedID
+        self.onSelect = onSelect
+    }
 }
 
 extension PickerDataModel: Equatable {
@@ -152,7 +244,6 @@ extension PickerDataModel: Equatable {
 }
 
 /// A form row that shows its value and opens a menu to pick another, in place.
-@MemberwiseInit(.public)
 public struct MenuRowDataModel: Equatable {
     public var title: String
     public var value: String
@@ -173,7 +264,6 @@ extension MenuRowDataModel {
 }
 
 /// A form row whose menu ticks any number of values and stays open while the user ticks. Ticking none is its own item.
-@MemberwiseInit(.public)
 public struct MultiMenuRowDataModel: Equatable {
     public var title: String
     public var value: String
@@ -181,10 +271,23 @@ public struct MultiMenuRowDataModel: Equatable {
     /// The item that means "nothing": ticked while no other is, and a separator follows it.
     public var none: ToggleDataModel
     public var items: [ToggleDataModel]
+
+    public init(
+        title: String,
+        value: String,
+        accessibilityIdentifier: String? = nil,
+        none: ToggleDataModel,
+        items: [ToggleDataModel]
+    ) {
+        self.title = title
+        self.value = value
+        self.accessibilityIdentifier = accessibilityIdentifier
+        self.none = none
+        self.items = items
+    }
 }
 
 /// A form row that shows or hides what belongs to it, in place.
-@MemberwiseInit(.public)
 public struct DisclosureDataModel {
     public var title: String
     /// What is inside, said in a few words, while it is collapsed.
@@ -192,6 +295,20 @@ public struct DisclosureDataModel {
     public var isExpanded: Bool
     public var accessibilityIdentifier: String? = nil
     public var toggle: any Executable<Bool>
+
+    public init(
+        title: String,
+        value: String,
+        isExpanded: Bool,
+        accessibilityIdentifier: String? = nil,
+        toggle: any Executable<Bool>
+    ) {
+        self.title = title
+        self.value = value
+        self.isExpanded = isExpanded
+        self.accessibilityIdentifier = accessibilityIdentifier
+        self.toggle = toggle
+    }
 }
 
 extension DisclosureDataModel: Equatable {
@@ -202,13 +319,19 @@ extension DisclosureDataModel: Equatable {
 }
 
 /// Picks a day, and a time when asked to.
-@MemberwiseInit(.public)
 public struct DatePickerDataModel {
     public var title: String
     public var date: Date
     /// Picks the time too.
     public var includesTime: Bool = false
     public var onChange: any Executable<Date>
+
+    public init(title: String, date: Date, includesTime: Bool = false, onChange: any Executable<Date>) {
+        self.title = title
+        self.date = date
+        self.includesTime = includesTime
+        self.onChange = onChange
+    }
 }
 
 extension DatePickerDataModel: Equatable {
@@ -218,11 +341,16 @@ extension DatePickerDataModel: Equatable {
 }
 
 /// Picks a time of day. Only the hour and minute of the date count.
-@MemberwiseInit(.public)
 public struct TimePickerDataModel {
     public var title: String
     public var time: Date
     public var onChange: any Executable<Date>
+
+    public init(title: String, time: Date, onChange: any Executable<Date>) {
+        self.title = title
+        self.time = time
+        self.onChange = onChange
+    }
 }
 
 extension TimePickerDataModel: Equatable {
@@ -231,13 +359,19 @@ extension TimePickerDataModel: Equatable {
     }
 }
 
-@MemberwiseInit(.public)
 public struct AlertDataModel: Equatable {
     public var title: String
     public var message: String? = nil
     /// Buttons shown before the dismiss button.
     public var actions: [ButtonDataModel] = []
     public var dismiss: ButtonDataModel
+
+    public init(title: String, message: String? = nil, actions: [ButtonDataModel] = [], dismiss: ButtonDataModel) {
+        self.title = title
+        self.message = message
+        self.actions = actions
+        self.dismiss = dismiss
+    }
 }
 
 /// Two optional executables are equal when both are missing, or both are there and equal.
@@ -250,8 +384,12 @@ private func isEqual(_ lhs: (any Executable)?, _ rhs: (any Executable)?) -> Bool
 }
 
 /// Rows of a list the user dragged: where they were, and where they go.
-@MemberwiseInit(.public)
 public struct Move: Equatable, Sendable {
     public var source: IndexSet
     public var destination: Int
+
+    public init(source: IndexSet, destination: Int) {
+        self.source = source
+        self.destination = destination
+    }
 }

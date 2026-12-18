@@ -1,8 +1,6 @@
 import Foundation
-import MemberwiseInit
 
 /// Everything one run of the scheduler is made from.
-@MemberwiseInit
 public struct SchedulerInput: Sendable {
     public var tasks: [TonyTask]
     /// The first undone task of each set; each links to the rest of its set.

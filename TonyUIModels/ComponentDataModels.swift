@@ -1,9 +1,7 @@
 import Foundation
-import MemberwiseInit
 
 // Data models of Tony's own components.
 
-@MemberwiseInit(.public)
 public struct ChipDataModel: Hashable, Sendable {
     public enum Style: Sendable, CaseIterable {
         case neutral
@@ -14,9 +12,13 @@ public struct ChipDataModel: Hashable, Sendable {
 
     public var title: String
     public var style: Style = .neutral
+
+    public init(title: String, style: Style = .neutral) {
+        self.title = title
+        self.style = style
+    }
 }
 
-@MemberwiseInit(.public)
 public struct TaskRowDataModel: Identifiable {
     public var id: UUID
     /// The task's emoji.
@@ -31,6 +33,30 @@ public struct TaskRowDataModel: Identifiable {
     /// Counts the task done now.
     public var done: ButtonDataModel
     public var delete: ButtonDataModel
+
+    public init(
+        id: UUID,
+        icon: String,
+        title: String,
+        subtitle: String,
+        status: ChipDataModel,
+        isNeglected: Bool,
+        accessibilityIdentifier: String,
+        open: any Executable<Void>,
+        done: ButtonDataModel,
+        delete: ButtonDataModel
+    ) {
+        self.id = id
+        self.icon = icon
+        self.title = title
+        self.subtitle = subtitle
+        self.status = status
+        self.isNeglected = isNeglected
+        self.accessibilityIdentifier = accessibilityIdentifier
+        self.open = open
+        self.done = done
+        self.delete = delete
+    }
 }
 
 /// The Figma area colours (`color/area/*`): a task keeps one, by its place in the list.
@@ -39,24 +65,33 @@ public enum AreaColour: Hashable, Sendable, CaseIterable {
 }
 
 /// A calendar's own colour, in sRGB from 0 to 1.
-@MemberwiseInit(.public)
 public struct CalendarColour: Hashable, Sendable {
     public var red: Double
     public var green: Double
     public var blue: Double
+
+    public init(red: Double, green: Double, blue: Double) {
+        self.red = red
+        self.green = green
+        self.blue = blue
+    }
 }
 
 /// A question Tony asks, in the agenda or on the page: its text, the button that answers it, and Dismiss.
-@MemberwiseInit(.public)
 public struct QuestionDataModel: Equatable {
     public var text: String
     public var answer: ButtonDataModel
     public var dismiss: ButtonDataModel
+
+    public init(text: String, answer: ButtonDataModel, dismiss: ButtonDataModel) {
+        self.text = text
+        self.answer = answer
+        self.dismiss = dismiss
+    }
 }
 
 /// One row of a day in the agenda.
 public enum AgendaItemDataModel: Equatable {
-    @MemberwiseInit(.public)
     public struct TaskItem: Equatable {
         public enum State: Hashable, Sendable {
             case planned
@@ -79,9 +114,28 @@ public enum AgendaItemDataModel: Equatable {
         public var check: ButtonDataModel? = nil
         public var actions: [ButtonDataModel] = []
         public var accessibilityIdentifier: String? = nil
+
+        public init(
+            title: String,
+            time: String? = nil,
+            reason: String? = nil,
+            colour: AreaColour,
+            state: State = .planned,
+            check: ButtonDataModel? = nil,
+            actions: [ButtonDataModel] = [],
+            accessibilityIdentifier: String? = nil
+        ) {
+            self.title = title
+            self.time = time
+            self.reason = reason
+            self.colour = colour
+            self.state = state
+            self.check = check
+            self.actions = actions
+            self.accessibilityIdentifier = accessibilityIdentifier
+        }
     }
 
-    @MemberwiseInit(.public)
     public struct EventItem: Equatable {
         public var title: String
         /// Its start and end, with its forecast charge in debug builds.
@@ -92,16 +146,35 @@ public enum AgendaItemDataModel: Equatable {
         public var isOver: Bool = false
         /// Its time, title and that it is over; nil while it is to come.
         public var accessibilityLabel: String? = nil
+
+        public init(
+            title: String,
+            time: String,
+            colour: CalendarColour?,
+            isOver: Bool = false,
+            accessibilityLabel: String? = nil
+        ) {
+            self.title = title
+            self.time = time
+            self.colour = colour
+            self.isOver = isOver
+            self.accessibilityLabel = accessibilityLabel
+        }
     }
 
     /// A step done.
-    @MemberwiseInit(.public)
     public struct DoneItem: Equatable {
         public var title: String
         /// Its time, its title and that it is done.
         public var accessibilityLabel: String
         /// Takes the check back.
         public var uncheck: ButtonDataModel
+
+        public init(title: String, accessibilityLabel: String, uncheck: ButtonDataModel) {
+            self.title = title
+            self.accessibilityLabel = accessibilityLabel
+            self.uncheck = uncheck
+        }
     }
 
     case done(DoneItem)
@@ -116,26 +189,40 @@ public enum AgendaItemDataModel: Equatable {
 }
 
 /// The date on the left of a day in the agenda.
-@MemberwiseInit(.public)
 public struct AgendaDateDataModel: Hashable, Sendable {
     /// Short and in capitals: WED.
     public var weekday: String
     public var day: String
     public var accessibilityLabel: String
+
+    public init(weekday: String, day: String, accessibilityLabel: String) {
+        self.weekday = weekday
+        self.day = day
+        self.accessibilityLabel = accessibilityLabel
+    }
 }
 
-@MemberwiseInit(.public)
 public struct StatDataModel: Hashable, Sendable {
     public var value: String
     public var label: String
+
+    public init(value: String, label: String) {
+        self.value = value
+        self.label = label
+    }
 }
 
-@MemberwiseInit(.public)
 public struct AreaRowDataModel: Hashable, Sendable {
     public var name: String
     /// From 0 to 1.
     public var progress: Double
     public var status: String
+
+    public init(name: String, progress: Double, status: String) {
+        self.name = name
+        self.progress = progress
+        self.status = status
+    }
 }
 
 extension TaskRowDataModel: Equatable {
@@ -154,23 +241,41 @@ extension TaskRowDataModel: Equatable {
 }
 
 /// A box to type a sentence in, with a button that sends it.
-@MemberwiseInit(.public)
 public struct ComposerDataModel: Equatable {
     public var text: TextFieldDataModel
     /// Disabled while there is nothing to send.
     public var send: ButtonDataModel
     /// The sentence was sent and its answer has not come back.
     public var isSending: Bool
+
+    public init(text: TextFieldDataModel, send: ButtonDataModel, isSending: Bool) {
+        self.text = text
+        self.send = send
+        self.isSending = isSending
+    }
 }
 
 /// Where access to the calendar or Health stands, the button that asks for it, if any, and the ✕ that closes the card, if it can be.
-@MemberwiseInit(.public)
 public struct AccessCardDataModel: Equatable {
     public var title: String
     public var text: String
     public var textAccessibilityIdentifier: String? = nil
     public var allow: ButtonDataModel?
     public var close: ButtonDataModel? = nil
+
+    public init(
+        title: String,
+        text: String,
+        textAccessibilityIdentifier: String? = nil,
+        allow: ButtonDataModel?,
+        close: ButtonDataModel? = nil
+    ) {
+        self.title = title
+        self.text = text
+        self.textAccessibilityIdentifier = textAccessibilityIdentifier
+        self.allow = allow
+        self.close = close
+    }
 }
 
 /// A large drawing that says what a screen is about.
@@ -179,12 +284,15 @@ public enum Illustration: Sendable, CaseIterable {
 }
 
 /// A toolbar button that opens a menu; a checked item shows a checkmark.
-@MemberwiseInit(.public)
 public struct MenuDataModel: Equatable {
-    @MemberwiseInit(.public)
     public struct Item: Equatable {
         public var button: ButtonDataModel
         public var isChecked: Bool = false
+
+        public init(button: ButtonDataModel, isChecked: Bool = false) {
+            self.button = button
+            self.isChecked = isChecked
+        }
     }
 
     /// The VoiceOver label of the button.
@@ -192,27 +300,43 @@ public struct MenuDataModel: Equatable {
     public var systemImage: String
     public var items: [Item]
     public var accessibilityIdentifier: String? = nil
+
+    public init(title: String, systemImage: String, items: [Item], accessibilityIdentifier: String? = nil) {
+        self.title = title
+        self.systemImage = systemImage
+        self.items = items
+        self.accessibilityIdentifier = accessibilityIdentifier
+    }
 }
 
 /// A line that says what is on, with a button that undoes it.
-@MemberwiseInit(.public)
 public struct NoticeLineDataModel: Equatable {
     public var text: String
     public var undo: ButtonDataModel
+
+    public init(text: String, undo: ButtonDataModel) {
+        self.text = text
+        self.undo = undo
+    }
 }
 
 /// The floating + when it opens a menu of ways to add.
-@MemberwiseInit(.public)
 public struct FloatingMenuDataModel: Equatable {
     /// The VoiceOver label of the +.
     public var title: String
     public var systemImage: String
     public var items: [ButtonDataModel]
     public var accessibilityIdentifier: String? = nil
+
+    public init(title: String, systemImage: String, items: [ButtonDataModel], accessibilityIdentifier: String? = nil) {
+        self.title = title
+        self.systemImage = systemImage
+        self.items = items
+        self.accessibilityIdentifier = accessibilityIdentifier
+    }
 }
 
 /// A task to pick from a list: icon, name, cadence line and a chip, the whole row a button.
-@MemberwiseInit(.public)
 public struct TaskPickRowDataModel: Identifiable, Equatable {
     public var id: UUID
     public var icon: String
@@ -221,20 +345,45 @@ public struct TaskPickRowDataModel: Identifiable, Equatable {
     public var chip: ChipDataModel?
     /// Its title is the row's VoiceOver label.
     public var pick: ButtonDataModel
+
+    public init(id: UUID, icon: String, title: String, subtitle: String, chip: ChipDataModel?, pick: ButtonDataModel) {
+        self.id = id
+        self.icon = icon
+        self.title = title
+        self.subtitle = subtitle
+        self.chip = chip
+        self.pick = pick
+    }
 }
 
-@MemberwiseInit(.public)
 public struct TaskPickSectionDataModel: Identifiable, Equatable {
     public var id: String
     public var title: String
     public var rows: [TaskPickRowDataModel]
+
+    public init(id: String, title: String, rows: [TaskPickRowDataModel]) {
+        self.id = id
+        self.title = title
+        self.rows = rows
+    }
 }
 
 /// The sheet that adds an existing task to today: a search field and the tasks, by section.
-@MemberwiseInit(.public)
 public struct AddToTodayDataModel: Equatable {
     public var title: String
     public var search: TextFieldDataModel
     public var sections: [TaskPickSectionDataModel]
     public var close: ButtonDataModel
+
+    public init(
+        title: String,
+        search: TextFieldDataModel,
+        sections: [TaskPickSectionDataModel],
+        close: ButtonDataModel
+    ) {
+        self.title = title
+        self.search = search
+        self.sections = sections
+        self.close = close
+    }
 }

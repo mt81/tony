@@ -1,8 +1,6 @@
 import Foundation
-import MemberwiseInit
 
 /// The "Task" of the solution document. Named `TonyTask` so that Swift's own `Task` keeps its meaning.
-@MemberwiseInit(.public)
 public struct TonyTask: Codable, Sendable, Hashable, Identifiable {
     public var id: UUID
     public var name: String
@@ -14,6 +12,28 @@ public struct TonyTask: Codable, Sendable, Hashable, Identifiable {
     public var createdAt: Date
     /// How hard the task is; a step's own effort wins over it.
     public var effort: Effort = Effort()
+
+    public init(
+        id: UUID,
+        name: String,
+        icon: String,
+        schedule: Schedule,
+        rank: Int,
+        requirements: Requirements = Requirements(),
+        steps: [Subtask] = [],
+        createdAt: Date,
+        effort: Effort = Effort()
+    ) {
+        self.id = id
+        self.name = name
+        self.icon = icon
+        self.schedule = schedule
+        self.rank = rank
+        self.requirements = requirements
+        self.steps = steps
+        self.createdAt = createdAt
+        self.effort = effort
+    }
 }
 
 extension TonyTask {

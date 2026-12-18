@@ -1,9 +1,7 @@
 import Foundation
-import MemberwiseInit
 
 /// What the energy model knows of the days being planned: the charge at the start of the first day,
 /// the nights, and the load that does not depend on the plan (work, meetings, the commute, steps already done).
-@MemberwiseInit
 public struct EnergyContext: Sendable, Hashable {
     public var morning: EnergyState
     public var sleep: [SleepPeriod]

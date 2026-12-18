@@ -1,5 +1,4 @@
 import Foundation
-import MemberwiseInit
 import TonyCore
 import TonyUIModels
 
@@ -35,11 +34,16 @@ public enum CalendarDebugFeature: Feature {
         Place(name: "Oslo", latitude: 59.91, longitude: 10.75)
     ]
 
-    @MemberwiseInit(.public)
     public struct Environment: Sendable {
         public var permissions: PermissionStore
         public var repository: any Repository
         public var coordinator: SchedulerCoordinator
+
+        public init(permissions: PermissionStore, repository: any Repository, coordinator: SchedulerCoordinator) {
+            self.permissions = permissions
+            self.repository = repository
+            self.coordinator = coordinator
+        }
     }
 
     public static func reduce(_ state: inout State, _ action: Action) -> [Effect] {

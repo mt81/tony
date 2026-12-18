@@ -1,5 +1,4 @@
 import Foundation
-import MemberwiseInit
 import TonyCore
 import TonyUIModels
 
@@ -31,13 +30,24 @@ public enum ModelCheckFeature: Feature {
         case run(index: Int, EvaluationCase)
     }
 
-    @MemberwiseInit(.public)
     public struct Environment: Sendable {
         public var languageService: any LanguageService
         public var availability: @Sendable () async -> String
         /// The system the report is a baseline for, such as "iOS 27.2 (26B123)".
         public var system: @Sendable () async -> String
         public var extensionChecks: @Sendable () async -> [String]
+
+        public init(
+            languageService: any LanguageService,
+            availability: @escaping @Sendable () async -> String,
+            system: @escaping @Sendable () async -> String,
+            extensionChecks: @escaping @Sendable () async -> [String]
+        ) {
+            self.languageService = languageService
+            self.availability = availability
+            self.system = system
+            self.extensionChecks = extensionChecks
+        }
     }
 
     public static func reduce(_ state: inout State, _ action: Action) -> [Effect] {

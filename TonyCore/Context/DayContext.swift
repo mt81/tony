@@ -1,15 +1,11 @@
 import Foundation
-import MemberwiseInit
 
-@MemberwiseInit
 public struct DayConditions: Codable, Sendable, Hashable {
     public var weather: WeatherCondition? = nil
 }
 
 /// One day as the scheduler sees it: time blocks in order, covering the whole day.
-@MemberwiseInit
 public struct DayContext: Codable, Sendable, Hashable {
-    @MemberwiseInit
     public struct Block: Codable, Sendable, Hashable {
         public var interval: DateInterval
         public var location: Location

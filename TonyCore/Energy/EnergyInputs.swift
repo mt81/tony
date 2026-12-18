@@ -1,15 +1,12 @@
 import Foundation
-import MemberwiseInit
 
 /// One stretch of sleep, with the moments the sleeper woke up during it.
-@MemberwiseInit
 public struct SleepPeriod: Codable, Sendable, Hashable {
     public var interval: DateInterval
     public var awakenings: [Date] = []
 }
 
 /// Something that drains or recharges energy while awake.
-@MemberwiseInit
 public struct EnergyActivity: Codable, Sendable, Hashable {
     public enum Kind: Codable, Sendable, Hashable {
         case meeting
@@ -37,7 +34,6 @@ public struct EnergyActivity: Codable, Sendable, Hashable {
 }
 
 /// What the energy model reads for a stretch of time. Plain values: where they come from is the caller's business.
-@MemberwiseInit
 public struct EnergyInputs: Sendable, Hashable {
     public var sleep: [SleepPeriod] = []
     var activities: [EnergyActivity] = []

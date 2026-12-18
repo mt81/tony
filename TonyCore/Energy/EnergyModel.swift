@@ -1,8 +1,6 @@
 import Foundation
-import MemberwiseInit
 
 /// The sleep reservoir at one moment (SAFTE, Hursh et al. 2004). One unit is one minute of effective sleep.
-@MemberwiseInit
 public struct EnergyState: Codable, Sendable, Hashable {
     var reservoir: Double
     /// The most the reservoir holds now; lasting sleep debt lowers it.

@@ -1,5 +1,4 @@
 import Foundation
-import MemberwiseInit
 import TonyCore
 import TonyUIModels
 
@@ -7,7 +6,6 @@ import TonyUIModels
 /// Each value comes from a reducer that takes the whole state, so a view redraws only when what it reads changes.
 @MainActor
 public struct TodayViewModel {
-    @MemberwiseInit
     public struct TimelineEntry: Identifiable, Equatable {
         public var id: String
         public var item: AgendaItemDataModel
