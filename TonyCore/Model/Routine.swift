@@ -1,8 +1,6 @@
 import Foundation
-import MemberwiseInit
 
 /// The usual week. Times of day are hour and minute components, resolved against a calendar when a day is built.
-@MemberwiseInit(.public)
 public struct Routine: Codable, Sendable, Hashable {
     public var homeDays: Set<Locale.Weekday>
     public var officeDays: Set<Locale.Weekday>
@@ -15,6 +13,28 @@ public struct Routine: Codable, Sendable, Hashable {
     public var lunchEnd: DateComponents = Routine.standardLunchEnd
     /// Where the weather is read; nil until the user saves one.
     public var place: Place? = nil
+
+    public init(
+        homeDays: Set<Locale.Weekday>,
+        officeDays: Set<Locale.Weekday>,
+        workStart: DateComponents,
+        workEnd: DateComponents,
+        wakeTime: DateComponents,
+        bedtime: DateComponents,
+        lunchStart: DateComponents = Routine.standardLunchStart,
+        lunchEnd: DateComponents = Routine.standardLunchEnd,
+        place: Place? = nil
+    ) {
+        self.homeDays = homeDays
+        self.officeDays = officeDays
+        self.workStart = workStart
+        self.workEnd = workEnd
+        self.wakeTime = wakeTime
+        self.bedtime = bedtime
+        self.lunchStart = lunchStart
+        self.lunchEnd = lunchEnd
+        self.place = place
+    }
 
     public static let standardLunchStart = DateComponents(hour: 12, minute: 30)
     public static let standardLunchEnd = DateComponents(hour: 13, minute: 30)

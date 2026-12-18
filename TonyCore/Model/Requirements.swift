@@ -1,8 +1,6 @@
 import Foundation
-import MemberwiseInit
 
 /// Where and when something fits. The empty value means anywhere, any time, any weather.
-@MemberwiseInit(.public)
 public struct Requirements: Codable, Sendable, Hashable {
     public var location: Location? = nil
     public var windows: Set<Window> = []
@@ -10,6 +8,18 @@ public struct Requirements: Codable, Sendable, Hashable {
     public var weekdays: Set<Locale.Weekday> = []
     /// The weather it can happen in; empty for any weather.
     public var neededWeather: Set<WeatherCondition> = []
+
+    public init(
+        location: Location? = nil,
+        windows: Set<Window> = [],
+        weekdays: Set<Locale.Weekday> = [],
+        neededWeather: Set<WeatherCondition> = []
+    ) {
+        self.location = location
+        self.windows = windows
+        self.weekdays = weekdays
+        self.neededWeather = neededWeather
+    }
 }
 
 extension Requirements {

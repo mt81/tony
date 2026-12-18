@@ -1,5 +1,4 @@
 import Foundation
-import MemberwiseInit
 
 public enum HeaderState: String, Sendable, Hashable {
     case dayStart = "day_start"
@@ -16,14 +15,18 @@ public enum HeaderLoad: String, Sendable, Hashable {
 }
 
 /// What the model is asked to word for Today's header line, and the check of its answer.
-@MemberwiseInit(.public)
 public struct HeaderRequest: Sendable, Hashable {
     /// A task of today as the header reads it.
-    @MemberwiseInit(.public)
     public struct Entry: Sendable, Hashable {
         public var title: String
         public var start: Date
         public var completedAt: Date?
+
+        public init(title: String, start: Date, completedAt: Date?) {
+            self.title = title
+            self.start = start
+            self.completedAt = completedAt
+        }
     }
 
     public var instructions: String
@@ -31,6 +34,14 @@ public struct HeaderRequest: Sendable, Hashable {
     public var load: HeaderLoad
     public var task: String?
     public var titlesToday: [String]
+
+    public init(instructions: String, state: HeaderState, load: HeaderLoad, task: String?, titlesToday: [String]) {
+        self.instructions = instructions
+        self.state = state
+        self.load = load
+        self.task = task
+        self.titlesToday = titlesToday
+    }
 
     /// The header's request for today's tasks, done ones included, as of `now`. The states are checked in order.
     public static func today(instructions: String, entries: [Entry], now: Date, calendar: Calendar) -> HeaderRequest {

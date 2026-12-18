@@ -1,12 +1,13 @@
 import Foundation
-import MemberwiseInit
 
 /// How a repeating task comes due again: one interval after it was last done, or after it was created when never done.
-@MemberwiseInit(.public)
 public struct Cadence: Codable, Sendable, Hashable {
     public var interval: Interval
 
-    @MemberwiseInit(.public)
+    public init(interval: Interval) {
+        self.interval = interval
+    }
+
     public struct Interval: Codable, Sendable, Hashable {
         public enum Unit: String, Codable, Sendable, Hashable, CaseIterable {
             case day
@@ -17,6 +18,11 @@ public struct Cadence: Codable, Sendable, Hashable {
 
         public var count: Int
         public var unit: Unit
+
+        public init(count: Int, unit: Unit) {
+            self.count = count
+            self.unit = unit
+        }
     }
 
     public static func every(_ count: Int, _ unit: Interval.Unit) -> Cadence {

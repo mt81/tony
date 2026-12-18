@@ -1,14 +1,16 @@
 import Foundation
-import MemberwiseInit
 
 /// Everything needed to word one day's briefing and to check the wording: the plan as text, already in the user's language,
 /// and the facts a briefing may name.
-@MemberwiseInit(.public)
 public struct BriefingRequest: Sendable, Hashable {
-    @MemberwiseInit(.public)
     public struct Item: Sendable, Hashable {
         public var time: String
         public var title: String
+
+        public init(time: String, title: String) {
+            self.time = time
+            self.title = title
+        }
     }
 
     public var instructions: String
@@ -21,6 +23,22 @@ public struct BriefingRequest: Sendable, Hashable {
     public var allowedMinutes: Set<Int>
     /// The user's tasks that are not planned today. A briefing must not name them.
     public var otherTaskNames: [String]
+
+    public init(
+        instructions: String,
+        header: [String],
+        items: [Item],
+        footer: [String],
+        allowedMinutes: Set<Int>,
+        otherTaskNames: [String]
+    ) {
+        self.instructions = instructions
+        self.header = header
+        self.items = items
+        self.footer = footer
+        self.allowedMinutes = allowedMinutes
+        self.otherTaskNames = otherTaskNames
+    }
 
     /// The prompt stays well under the model's context window: about four characters make a token.
     public static let characterBudget = 1200

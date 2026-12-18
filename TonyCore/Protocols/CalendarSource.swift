@@ -1,5 +1,4 @@
 import Foundation
-import MemberwiseInit
 
 /// The user's calendars, as far as planning and the timeline need them: when the user is busy, and the events' titles,
 /// never their place or people (D15). Access is asked through the calendar's `PermissionProvider`.
@@ -18,7 +17,6 @@ extension CalendarSource {
 }
 
 /// The few facts read from a calendar event: its time, status, title and calendar colour. It has no place or people.
-@MemberwiseInit(.public)
 public struct CalendarEvent: Codable, Sendable, Hashable {
     public enum ShowsAs: String, Codable, Sendable, CaseIterable {
         case busy
@@ -38,12 +36,35 @@ public struct CalendarEvent: Codable, Sendable, Hashable {
     /// The colour of the event's calendar; nil when it has none.
     public var calendarColour: Colour? = nil
 
+    public init(
+        interval: DateInterval,
+        title: String = "",
+        isAllDay: Bool = false,
+        showsAs: ShowsAs = .busy,
+        isCancelled: Bool = false,
+        isDeclined: Bool = false,
+        calendarColour: Colour? = nil
+    ) {
+        self.interval = interval
+        self.title = title
+        self.isAllDay = isAllDay
+        self.showsAs = showsAs
+        self.isCancelled = isCancelled
+        self.isDeclined = isDeclined
+        self.calendarColour = calendarColour
+    }
+
     /// A colour in sRGB, each part from 0 to 1.
-    @MemberwiseInit(.public)
     public struct Colour: Codable, Sendable, Hashable {
         public var red: Double
         public var green: Double
         public var blue: Double
+
+        public init(red: Double, green: Double, blue: Double) {
+            self.red = red
+            self.green = green
+            self.blue = blue
+        }
     }
 
     /// Timed events the user has not declined count as busy, tentative ones included.

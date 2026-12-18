@@ -1,8 +1,6 @@
 import Foundation
-import MemberwiseInit
 
 /// One night's sleep as Tony keeps it: its main stretch and totals, never Health's samples.
-@MemberwiseInit(.public)
 public struct Night: Codable, Sendable, Hashable {
     public enum Source: String, Codable, Sendable, CaseIterable {
         /// Asleep samples, from an Apple Watch or another sleep tracker.
@@ -20,20 +18,44 @@ public struct Night: Codable, Sendable, Hashable {
     public var source: Source
     /// The average heart rate over the night while no steps were counted; nil without heart rate.
     public var averageHeartRate: Double? = nil
+
+    public init(
+        day: Date,
+        interval: DateInterval,
+        minutesAsleep: Int,
+        awakenings: Int,
+        source: Source,
+        averageHeartRate: Double? = nil
+    ) {
+        self.day = day
+        self.interval = interval
+        self.minutesAsleep = minutesAsleep
+        self.awakenings = awakenings
+        self.source = source
+        self.averageHeartRate = averageHeartRate
+    }
 }
 
 /// One day's workouts as Tony keeps them: when each one was and how intense.
-@MemberwiseInit(.public)
 public struct WorkoutDay: Codable, Sendable, Hashable {
     /// The start of the day.
     public var day: Date
     public var workouts: [Workout]
+
+    public init(day: Date, workouts: [Workout]) {
+        self.day = day
+        self.workouts = workouts
+    }
 }
 
-@MemberwiseInit(.public)
 public struct Workout: Codable, Sendable, Hashable {
     public var interval: DateInterval
     public var intensity: EnergyActivity.WorkoutIntensity
+
+    public init(interval: DateInterval, intensity: EnergyActivity.WorkoutIntensity) {
+        self.interval = interval
+        self.intensity = intensity
+    }
 }
 
 extension Night {

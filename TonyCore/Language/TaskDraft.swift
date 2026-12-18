@@ -1,8 +1,6 @@
 import Foundation
-import MemberwiseInit
 
 /// A task as read from one sentence. It fills the task form; nothing is saved before the user confirms.
-@MemberwiseInit(.public)
 public struct TaskDraft: Sendable, Hashable {
     public var name: String
     /// One emoji; nil when the sentence gave none.
@@ -15,6 +13,24 @@ public struct TaskDraft: Sendable, Hashable {
     /// The effort the sentence makes clear; the rest is left to the catalogue.
     public var effort: EffortReading = EffortReading()
 
+    public init(
+        name: String,
+        icon: String? = nil,
+        cadence: Cadence?,
+        requirements: Requirements = Requirements(),
+        subtasks: [StepTemplate] = [],
+        deadline: Date? = nil,
+        effort: EffortReading = EffortReading()
+    ) {
+        self.name = name
+        self.icon = icon
+        self.cadence = cadence
+        self.requirements = requirements
+        self.subtasks = subtasks
+        self.deadline = deadline
+        self.effort = effort
+    }
+
     public var schedule: Schedule {
         if let cadence { return .repeating(cadence) }
         return .onceBetween(start: nil, end: deadline)
@@ -22,7 +38,6 @@ public struct TaskDraft: Sendable, Hashable {
 }
 
 /// What the model read in a sentence, before it is checked and dated.
-@MemberwiseInit(.public)
 public struct TaskReading: Sendable, Hashable {
     public var name: String
     public var icon: String = ""
@@ -32,6 +47,24 @@ public struct TaskReading: Sendable, Hashable {
     /// The day it must happen by, as calendar fields; nil when it has none.
     public var deadline: DateComponents? = nil
     public var effort: EffortReading = EffortReading()
+
+    public init(
+        name: String,
+        icon: String = "",
+        cadence: Cadence? = nil,
+        requirements: Requirements = Requirements(),
+        subtasks: [StepTemplate] = [],
+        deadline: DateComponents? = nil,
+        effort: EffortReading = EffortReading()
+    ) {
+        self.name = name
+        self.icon = icon
+        self.cadence = cadence
+        self.requirements = requirements
+        self.subtasks = subtasks
+        self.deadline = deadline
+        self.effort = effort
+    }
 }
 
 /// Reads a sentence as a task. The rules read the cadence; the model reads everything else, and the cadence when the rules find none.
